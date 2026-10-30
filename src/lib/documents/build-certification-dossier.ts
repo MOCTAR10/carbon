@@ -5,6 +5,7 @@
 
 import { query } from '@/lib/db'
 import { generateOGECDossierPDF, OGECDossierData } from '@/lib/documents/OGECDossierPDF'
+import { SPLIT_ENTRIES_SQL } from '@/lib/scope-split'
 
 export async function buildCertificationDossier(certId: number): Promise<Buffer> {
   // Load certification request + company + assessment
@@ -32,8 +33,7 @@ export async function buildCertificationDossier(certId: number): Promise<Buffer>
   // Load top emission sources
   const emissionsResult = await query(
     `SELECT scope, category, SUM(total_co2eq)::numeric as co2eq
-     FROM emission_entries
-     WHERE assessment_id = $1
+     FROM ${SPLIT_ENTRIES_SQL} e
      GROUP BY scope, category
      ORDER BY co2eq DESC
      LIMIT 10`,

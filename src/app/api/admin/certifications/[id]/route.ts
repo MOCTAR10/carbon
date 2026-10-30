@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { createNotification, notifyCompanyUsers } from '@/lib/notifications'
+import { splitUpstream } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,14 +53,15 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     const entriesResult = await query(
       `SELECT id, scope, category, subcategory, factor_name,
               quantity, unit, factor_value, total_co2eq, month, year,
-              ghg_category, description, source_characterization
+              ghg_category, description, source_characterization, emission_factor_id, upstream_value, upstream_co2eq
        FROM emission_entries
        WHERE assessment_id = $1
        ORDER BY scope, category, factor_name`,
       [r.assessment_id]
     )
 
-    const entries = entriesResult.rows.map(e => ({
+    // GHG Protocol: the upstream part of scope 1/2 sources is scope 3 category 3
+    const entries = splitUpstream(entriesResult.rows).map(e => ({
       id: e.id,
       scope: parseInt(e.scope),
       category: e.category,

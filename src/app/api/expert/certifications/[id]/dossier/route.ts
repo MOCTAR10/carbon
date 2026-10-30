@@ -19,6 +19,7 @@ import { query } from '@/lib/db'
 import { PRIVATE_UPLOAD_DIR } from '@/lib/certification'
 import { buildCertificationDossier } from '@/lib/documents/build-certification-dossier'
 import { buildExpertReport, ReportUnavailableError } from '@/lib/documents/build-expert-report'
+import { splitUpstream } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
 
@@ -71,12 +72,13 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 
     // Emission detail (semicolon-separated + BOM so Excel FR opens it correctly)
     const entries = await query(
-      `SELECT scope, category, subcategory, factor_name, quantity, unit, factor_value, total_co2eq, month, year, description
+      `SELECT scope, category, subcategory, factor_name, quantity, unit, factor_value, total_co2eq, month, year, description,
+              emission_factor_id, upstream_value, upstream_co2eq
        FROM emission_entries WHERE assessment_id = $1 ORDER BY scope, category, factor_name, month`,
       [cert.assessment_id]
     )
     const header = ['Scope', 'Catégorie', 'Sous-catégorie', 'Facteur', 'Quantité', 'Unité', 'Facteur (kgCO2e/unité)', 'Total (kgCO2e)', 'Mois', 'Année', 'Description']
-    const rows = entries.rows.map(e => [e.scope, e.category, e.subcategory, e.factor_name, e.quantity, e.unit, e.factor_value, e.total_co2eq, e.month, e.year, e.description])
+    const rows = splitUpstream(entries.rows).map(e => [e.scope, e.category, e.subcategory, e.factor_name, e.quantity, e.unit, e.factor_value, e.total_co2eq, e.month, e.year, e.description])
     files['03_Detail_emissions.csv'] = strToU8('﻿' + [header, ...rows].map(r => r.map(csvCell).join(';')).join('\r\n'))
 
     // Supporting documents uploaded by the company, grouped by emission source

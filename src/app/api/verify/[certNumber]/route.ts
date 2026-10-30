@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { SPLIT_ENTRIES_SQL } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,8 +38,7 @@ export async function GET(_req: NextRequest, { params }: { params: { certNumber:
     // Top emission sources
     const entriesResult = await query(
       `SELECT category, scope, SUM(total_co2eq) AS total_co2eq
-       FROM emission_entries
-       WHERE assessment_id = $1
+       FROM ${SPLIT_ENTRIES_SQL} e
        GROUP BY category, scope
        ORDER BY SUM(total_co2eq) DESC
        LIMIT 10`,

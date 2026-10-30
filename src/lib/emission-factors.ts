@@ -260,6 +260,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
 // Subcategory labels in French
 export const SUBCATEGORY_LABELS: Record<string, string> = {
   'fuels_stationary': 'Combustibles fossiles (sources fixes)',
+  'upstream_energy': 'Amont des combustibles et de l’énergie',
   'fuels_organic': 'Combustibles organiques',
   'fuels_mobile': 'Combustibles (sources mobiles)',
   'marine_fuels': 'Combustibles marins',
@@ -270,6 +271,7 @@ export const SUBCATEGORY_LABELS: Record<string, string> = {
   'process': 'Procédés industriels',
   'flaring_venting': 'Torchage et ventage',
   'effluents_biogas': 'Effluents et biogaz',
+  'agriculture': 'Agriculture et élevage',
   'metals': 'Métaux',
   'plastics': 'Plastiques',
   'glass': 'Verre',
@@ -311,6 +313,7 @@ export const SCOPE_MAPPING: Record<string, { scope: number; ghgCategory: string;
   'fuels_mobile': { scope: 1, ghgCategory: '1-2 Émissions directes de combustion mobile', isoCategory: '1-2' },
   'marine_fuels': { scope: 1, ghgCategory: '1-2 Émissions directes de combustion mobile', isoCategory: '1-2' },
   'flaring_venting': { scope: 1, ghgCategory: '1-1 Émissions directes de combustion fixe', isoCategory: '1-1' },
+  'agriculture': { scope: 1, ghgCategory: '1-5 Émissions directes de l’agriculture et des sols', isoCategory: '1-5' },
   'effluents_biogas': { scope: 1, ghgCategory: '1-4 Émissions directes fugitives', isoCategory: '1-4' },
   'refrigerants': { scope: 1, ghgCategory: '1-4 Émissions directes fugitives', isoCategory: '1-4' },
   'process': { scope: 1, ghgCategory: '1-3 Émissions directes de procédé', isoCategory: '1-3' },

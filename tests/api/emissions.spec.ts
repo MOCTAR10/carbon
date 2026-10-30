@@ -1,5 +1,6 @@
 import { test, expect, createSite, createAssessment, saveEntries, bilanWithData, YEAR } from '../support/fixtures'
 import { ALL_EMISSION_FACTORS, SCOPE_MAPPING } from '../../src/lib/emission-factors'
+import { scopesOf, UPSTREAM_GHG_CATEGORY } from '../../src/lib/scope-split'
 
 const round2 = (n: number) => Math.round(n * 100) / 100
 
@@ -25,7 +26,9 @@ test.describe('Calcul des émissions (moteur serveur)', () => {
       const scope = (SCOPE_MAPPING[f.subcategory] ?? { scope: 3 }).scope
       const total = round2(qty * f.factorTotal)
       expected.total += total
-      expected[`s${scope}` as 's1' | 's2' | 's3'] += total
+      // Scope 1/2 = combustion, their upstream part goes to scope 3
+      const [s1, s2, s3] = scopesOf({ ...f, scope }, qty)
+      expected.s1 += s1; expected.s2 += s2; expected.s3 += s3
       if (!row) { mismatches.push(`${f.id}: absent`); continue }
       if (Math.abs(parseFloat(row.total_co2eq) - total) > 0.011) mismatches.push(`${f.id}: ${row.total_co2eq} ≠ ${total}`)
       if (row.scope !== scope) mismatches.push(`${f.id}: scope ${row.scope} ≠ ${scope}`)
@@ -38,6 +41,34 @@ test.describe('Calcul des émissions (moteur serveur)', () => {
     expect(parseFloat(a.scope2_co2eq)).toBeCloseTo(expected.s2, 0)
     expect(parseFloat(a.scope3_co2eq)).toBeCloseTo(expected.s3, 0)
     expect(parseFloat(a.total_co2eq)).toBeCloseTo(parseFloat(a.scope1_co2eq) + parseFloat(a.scope2_co2eq) + parseFloat(a.scope3_co2eq), 0)
+  })
+
+  test('GHG Protocol : l’amont (WTT) d’un combustible va en scope 3 catégorie 3, le total ne change pas', async ({ company }) => {
+    const site = await createSite(company.api)
+    const asmt = await createAssessment(company.api, site.id)
+    const library = (await (await company.api.get('/api/emission-factors')).json()).factors as { id: string; factorUpstream: number; factorTotal: number; scope: number }[]
+    const diesel = library.find(f => f.scope === 1 && f.factorUpstream > 0)!
+    const elec = library.find(f => f.scope === 2 && f.factorUpstream === 0)!
+    const res = await saveEntries(company.api, asmt.id, [
+      { emissionFactorId: diesel.id, quantity: 1000, month: 1, year: YEAR },
+      { emissionFactorId: elec.id, quantity: 1000, month: 1, year: YEAR },
+    ])
+    expect(res.status(), await res.text()).toBe(201)
+    const up = 1000 * diesel.factorUpstream
+    const a = await (await company.api.get(`/api/assessments/${asmt.id}`)).json()
+    expect(parseFloat(a.total_co2eq)).toBeCloseTo(1000 * (diesel.factorTotal + elec.factorTotal), 0)
+    expect(parseFloat(a.scope1_co2eq)).toBeCloseTo(1000 * diesel.factorTotal - up, 0)
+    expect(parseFloat(a.scope2_co2eq)).toBeCloseTo(1000 * elec.factorTotal, 0)
+    expect(parseFloat(a.scope3_co2eq)).toBeCloseTo(up, 0)
+
+    // The report lists the upstream as its own 3-3 line, consistent with the summary
+    const report = await (await company.api.get(`/api/reports/${asmt.id}`)).json()
+    expect(report.byGhgCategory[UPSTREAM_GHG_CATEGORY].total).toBeCloseTo(up, 0)
+    expect(report.byIsoCategory['3-3'].total).toBeCloseTo(up, 0)
+    const sum = (k: 'scope1' | 'scope2' | 'scope3') => report.byMonth.reduce((t: number, m: Record<string, number>) => t + m[k], 0)
+    expect(sum('scope1')).toBeCloseTo(report.summary.scope1, 0)
+    expect(sum('scope3')).toBeCloseTo(report.summary.scope3, 0)
+    expect(report.upstreamVsCombustion[report.entries[0].category].upstream).toBeGreaterThan(0)
   })
 
   test('valeurs forgées par le client (total, scope, facteur) ignorées', async ({ company }) => {

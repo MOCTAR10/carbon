@@ -4,9 +4,11 @@
 //   3. Audit checks: missing months, outliers and unit slips, double counting, wrong-country electricity,
 //      energy intensity, year-on-year consistency, proofs, retired factors.
 //   4. Analysis: hotspots and factor uncertainty (IPCC 2006 vol.1 ch.3, approach 1 propagation).
-//   5. Pre-certification checklist.
+//   5. Scope 3 screening: the 15 GHG Protocol categories, relevance by sector, justified exclusions.
+//   6. Justifications of the alerts, for the expert, and the pre-certification checklist.
 import type { LibraryFactor } from '@/lib/factor-library'
 import { CATEGORY_LABELS, SUBCATEGORY_LABELS } from '@/lib/emission-factors'
+import { upstreamPerUnit } from '@/lib/scope-split'
 
 export type Answers = Record<string, boolean>
 
@@ -26,6 +28,8 @@ export interface Question {
   sectors?: string[]
   siteTypes?: string[]
   always?: boolean
+  /** Help in the words of a sector, replacing `help` */
+  sectorHelp?: Record<string, string>
 }
 
 const AGRO = ['agriculture', 'agroalimentaire']
@@ -33,25 +37,75 @@ const HOSPITALITY = ['tourisme', 'education', 'sante']
 
 export const QUESTIONS: Question[] = [
   { id: 'grid', label: 'Le site est-il raccordé au réseau électrique ?', help: 'Factures SEEG ou du fournisseur local, en kWh.', always: true },
-  { id: 'generator', label: 'Utilisez-vous un groupe électrogène ?', help: 'Secours ou production : litres de gazole achetés ou consommés.', sectors: ['petrole_gaz', 'mines', 'foresterie', 'construction', 'telecom', 'sante', 'tourisme', 'industrie', 'agroalimentaire', 'banque', 'commerce'], siteTypes: ['chantier', 'usine', 'datacenter', 'clinique', 'hotel', 'exploitation_agricole', 'agence', 'supermarche'] },
-  { id: 'cooling', label: 'Le site est-il climatisé ou équipé de chambres froides ?', help: 'Les recharges de fluide frigorigène (fuites) figurent sur les fiches d’intervention.', siteTypes: ['bureau', 'agence', 'boutique', 'magasin', 'supermarche', 'hotel', 'clinique', 'datacenter', 'restaurant', 'laboratoire', 'entrepot'], sectors: ['banque', 'telecom', 'tech', 'administration', 'commerce'] },
-  { id: 'vehicles', label: 'Des véhicules ou engins de l’entreprise sont-ils rattachés au site ?', help: 'Carburant des véhicules de service, pick-up, camions, engins de chantier.', sectors: ['petrole_gaz', 'mines', 'foresterie', 'construction', 'transport', 'agriculture', 'commerce', 'telecom', 'eau', 'energie'], siteTypes: ['chantier', 'garage', 'logistique', 'exploitation_agricole', 'usine'] },
+  { id: 'generator', label: 'Utilisez-vous un groupe électrogène ?', help: 'Secours ou production : litres de gazole achetés ou consommés.',
+    sectorHelp: { telecom: 'Groupes des sites radio et pylônes isolés : litres par site, chaque mois.', banque: 'Groupes de secours du siège et des agences : litres achetés.', sante: 'Groupes de secours des blocs et services : relevés de cuve.', mines: 'Groupes des camps et installations : litres par mois.', petrole_gaz: 'Groupes des camps, plateformes et installations : litres par mois.' },
+    sectors: ['petrole_gaz', 'mines', 'foresterie', 'construction', 'telecom', 'sante', 'tourisme', 'industrie', 'agroalimentaire', 'banque', 'commerce'], siteTypes: ['chantier', 'usine', 'datacenter', 'clinique', 'hotel', 'exploitation_agricole', 'agence', 'supermarche'] },
+  { id: 'cooling', label: 'Le site est-il climatisé ou équipé de chambres froides ?', help: 'Les recharges de fluide frigorigène (fuites) figurent sur les fiches d’intervention.',
+    sectorHelp: { banque: 'Climatisation du siège, des agences et de la salle serveurs : fiches de recharge du frigoriste.', telecom: 'Climatisation des shelters et salles techniques : fiches de recharge.', commerce: 'Chambres froides, vitrines réfrigérées, climatisation : fiches de recharge.', peche: 'Cales réfrigérées, chambres froides, machines à glace : fiches de recharge.' },
+    siteTypes: ['bureau', 'agence', 'boutique', 'magasin', 'supermarche', 'hotel', 'clinique', 'datacenter', 'restaurant', 'laboratoire', 'entrepot'], sectors: ['banque', 'telecom', 'tech', 'administration', 'commerce'] },
+  { id: 'vehicles', label: 'Des véhicules ou engins de l’entreprise sont-ils rattachés au site ?', help: 'Carburant des véhicules de service, pick-up, camions, engins de chantier.',
+    sectorHelp: { transport: 'Camions, bus, taxis de la flotte : cartes carburant ou litres par véhicule.', foresterie: 'Engins forestiers, débusqueuses, grumiers : litres sortis de la cuve.', mines: 'Engins miniers, dumpers, pick-up : litres sortis de la cuve.', construction: 'Engins de chantier et camions : litres sortis de la cuve.', agriculture: 'Tracteurs, engins et pick-up : litres sortis de la cuve.' },
+    sectors: ['petrole_gaz', 'mines', 'foresterie', 'construction', 'transport', 'agriculture', 'commerce', 'telecom', 'eau', 'energie'], siteTypes: ['chantier', 'garage', 'logistique', 'exploitation_agricole', 'usine'] },
   { id: 'cooking', label: 'Cuisinez-vous au gaz, au charbon de bois ou au bois ?', help: 'Bouteilles de butane, charbon de bois : kg ou tonnes achetés.', siteTypes: ['restaurant', 'hotel', 'ecole', 'clinique'], sectors: HOSPITALITY },
   { id: 'heat', label: 'Avez-vous des chaudières, fours ou séchoirs ?', help: 'Gaz naturel, fioul, charbon, bois ou granulés brûlés pour la chaleur.', siteTypes: ['usine'], sectors: ['industrie', 'agroalimentaire', 'chimie', 'foresterie', 'emballage'] },
-  { id: 'vessels', label: 'Exploitez-vous des navires, barges ou bateaux ?', help: 'Soutes de fioul ou de gasoil marin, y compris navires de soutien offshore.', sectors: ['petrole_gaz', 'peche', 'transport'] },
+  { id: 'vessels', label: 'Exploitez-vous des navires, barges ou bateaux ?', help: 'Soutes de fioul ou de gasoil marin, y compris navires de soutien offshore.', sectors: ['petrole_gaz', 'peche'] },
   { id: 'flaring', label: 'Le site a-t-il des torchères ou des évents de gaz ?', help: 'Volumes de gaz torché ou ventilé (m³), relevés de production.', sectors: ['petrole_gaz'] },
   { id: 'effluents', label: 'Traitez-vous des effluents sur site (lagunes, bassins, digesteur) ?', help: 'Huileries (POME), agro-industrie, stations d’épuration : DCO ou volumes.', sectors: [...AGRO, 'eau', 'chimie'], siteTypes: ['usine'] },
   { id: 'process', label: 'Avez-vous des procédés chimiques ou de calcination ?', help: 'Ciment, chaux, calcaire, réactions chimiques émettant du CO₂ ou du N₂O.', sectors: ['chimie', 'mines'] },
+  { id: 'sf6', label: 'Avez-vous des postes électriques haute tension (disjoncteurs ou cellules au SF₆) ?', help: 'Recharges de SF₆ lors de la maintenance, en kg.', sectors: ['energie', 'mines', 'industrie', 'petrole_gaz', 'eau'] },
+  { id: 'aircraft', label: 'Exploitez-vous vos propres hélicoptères ou avions ?', help: 'Kérosène ou AvGas avitaillé pour vos appareils (les billets de ligne vont dans les missions).', sectors: ['petrole_gaz', 'mines'] },
+  { id: 'farming', label: 'Épandez-vous des engrais ou de la chaux sur vos terres ?', help: 'Plantations, cultures, pépinières : tonnes d’engrais (formule NPK, urée) et de chaux.', sectors: ['agriculture'], siteTypes: ['exploitation_agricole'] },
+  { id: 'livestock', label: 'Élevez-vous du bétail (bovins, chèvres, moutons) ?', help: 'Effectif moyen du troupeau sur l’année.', sectors: ['agriculture'] },
+  { id: 'medical', label: 'Utilisez-vous du protoxyde d’azote (anesthésie, analgésie) ?', help: 'Factures de gaz médicaux, en kg.', sectors: ['sante'], siteTypes: ['clinique'] },
   { id: 'camp', label: 'Du personnel est-il logé sur site (base-vie, camp) ?', help: 'Nombre de résidents permanents : assainissement (fosses, latrines).', sectors: ['petrole_gaz', 'mines', 'foresterie'], siteTypes: ['chantier'] },
-  { id: 'materials', label: 'Achetez-vous des matières ou matériaux en quantité ?', help: 'Métaux, plastiques, emballages, béton, ciment, papier…', sectors: ['industrie', 'construction', 'emballage', 'agroalimentaire', 'chimie', 'commerce'], siteTypes: ['usine', 'chantier'] },
+  { id: 'materials', label: 'Achetez-vous des matières ou matériaux en quantité ?', help: 'Métaux, plastiques, emballages, béton, ciment, papier…',
+    sectorHelp: { construction: 'Ciment, béton, acier, granulats, bitume achetés pour les chantiers : tonnes.', emballage: 'Plastiques, papier-carton, métal, verre transformés : tonnes.' },
+    sectors: ['industrie', 'construction', 'emballage', 'agroalimentaire', 'chimie', 'commerce'], siteTypes: ['usine', 'chantier'] },
   { id: 'food', label: 'Servez-vous des repas (cantine, restaurant, hôtel) ?', help: 'Tonnes de denrées achetées.', siteTypes: ['restaurant', 'hotel', 'ecole', 'clinique'], sectors: ['tourisme'] },
-  { id: 'freight', label: 'Faites-vous transporter des marchandises ?', help: 'Achats livrés, expéditions, export : tonnes × km par mode.', sectors: ['commerce', 'industrie', 'agroalimentaire', 'mines', 'foresterie', 'petrole_gaz', 'transport', 'construction'], siteTypes: ['entrepot', 'logistique', 'usine', 'supermarche', 'magasin'] },
-  { id: 'travel', label: 'Votre personnel prend-il l’avion pour des missions ?', help: 'Billets : distance ou trajets par classe.', sectors: ['petrole_gaz', 'mines', 'banque', 'ong', 'organisations_int', 'administration', 'tech', 'telecom'] },
+  { id: 'freight', label: 'Faites-vous transporter des marchandises ?', help: 'Achats livrés, expéditions, export : tonnes × km par mode.',
+    sectorHelp: { foresterie: 'Grumes et sciages jusqu’au port (camion, train, barge, navire) : tonnes × km.', mines: 'Minerai jusqu’au port (train, navire) : tonnes × km.', agroalimentaire: 'Matières premières importées et livraisons : tonnes × km.', commerce: 'Marchandises importées (conteneurs) et livraisons aux magasins : tonnes × km.' },
+    sectors: ['commerce', 'industrie', 'agroalimentaire', 'mines', 'foresterie', 'petrole_gaz', 'transport', 'construction'], siteTypes: ['entrepot', 'logistique', 'usine', 'supermarche', 'magasin'] },
+  { id: 'travel', label: 'Votre personnel prend-il l’avion pour des missions ?', help: 'Billets : distance ou trajets par classe.',
+    sectorHelp: { organisations_int: 'Missions du personnel et des consultants : relevé annuel de l’agence de voyage.', ong: 'Missions du personnel : relevé annuel de l’agence de voyage.' },
+    sectors: ['petrole_gaz', 'mines', 'banque', 'ong', 'organisations_int', 'administration', 'tech', 'telecom'] },
   { id: 'commute', label: 'Suivez-vous les trajets domicile-travail ?', help: 'Navettes, bus du personnel, véhicules personnels (km).', always: true },
-  { id: 'waste', label: 'Le site produit-il des déchets ?', help: 'Ordures, DIB, déchets dangereux : tonnes enlevées.', always: true },
+  { id: 'waste', label: 'Le site produit-il des déchets ?', help: 'Ordures, DIB, déchets dangereux : tonnes enlevées.', always: true,
+    sectorHelp: { sante: 'Déchets de soins (DASRI) et ordures : tonnes enlevées (bordereaux).', construction: 'Déblais, gravats, chutes de chantier : tonnes évacuées.' } },
   { id: 'water', label: 'Consommez-vous de l’eau du réseau ?', help: 'Factures d’eau (m³).', always: true },
   { id: 'capital', label: 'Avez-vous acquis des équipements durables cette année ?', help: 'Véhicules, informatique, mobilier, bâtiments (amortis).', always: true },
 ]
+
+/** Help text for the company's sector */
+export const helpFor = (q: Question, ctx: Context) => (ctx.sector && q.sectorHelp?.[ctx.sector]) || q.help
+
+/** The postes that usually weigh most, by sector: a starting point for non-specialists */
+export const SECTOR_GUIDE: Record<string, string> = {
+  petrole_gaz: 'torchage et ventage, combustion des installations (gaz, gazole), navires de soutien et hélicoptères. En scope 3, l’usage des hydrocarbures vendus (catégorie 11) domine.',
+  mines: 'gazole des engins et des groupes, procédés, fret du minerai jusqu’au port. En scope 3, la transformation et l’usage du minerai vendu.',
+  foresterie: 'gazole des engins et des grumiers, groupes des scieries, fret des grumes et sciages jusqu’au port.',
+  agriculture: 'engrais azotés et chaulage, élevage, gazole des engins, effluents (POME pour l’huile de palme).',
+  peche: 'carburant des navires, froid et fluides frigorigènes, transport réfrigéré.',
+  eau: 'électricité du pompage et du traitement, effluents et boues, réactifs.',
+  energie: 'combustibles des centrales, SF₆ des postes électriques. En scope 3, l’amont des combustibles.',
+  industrie: 'combustibles des fours et chaudières, électricité, procédés, matières premières et fret.',
+  construction: 'ciment, béton et acier achetés, gazole des engins, fret des matériaux.',
+  chimie: 'procédés (CO₂, N₂O), combustibles, matières premières, effluents.',
+  agroalimentaire: 'matières agricoles achetées, chaudières et séchoirs, froid, emballages, effluents.',
+  emballage: 'matières (plastiques, papier, métal), électricité des lignes, fin de vie des emballages vendus.',
+  commerce: 'électricité et froid commercial, fret des marchandises, produits achetés pour la revente.',
+  transport: 'carburant de la flotte, pneus et entretien, véhicules acquis.',
+  banque: 'électricité et climatisation du siège et des agences, groupes de secours, missions en avion. En scope 3, les émissions financées (catégorie 15) dominent.',
+  telecom: 'gazole des groupes des sites radio, électricité du réseau et des data centers, climatisation, équipements achetés.',
+  tech: 'électricité des serveurs, matériel informatique acheté, missions.',
+  sante: 'électricité et climatisation, groupes de secours, gaz médicaux, déchets de soins, achats de médicaments et consommables.',
+  education: 'électricité, cantine et cuisson, déplacements, achats.',
+  immobilier: 'électricité et climatisation des immeubles, fluides frigorigènes, travaux et matériaux. En scope 3, les surfaces louées à des tiers.',
+  tourisme: 'électricité et climatisation, cuisine (gaz, charbon), alimentation, eau, déchets.',
+  medias: 'électricité, groupes, matériel, déplacements des équipes.',
+  administration: 'électricité et climatisation des bâtiments, flotte de véhicules, groupes, missions en avion, achats.',
+  ong: 'missions en avion, véhicules de terrain, groupes, achats des programmes.',
+  organisations_int: 'missions en avion, véhicules, bâtiments. En scope 3, les projets financés (catégorie 15).',
+}
 
 export function suggestedAnswer(q: Question, ctx: Context): boolean {
   if (q.always) return true
@@ -81,6 +135,8 @@ export interface PlanItemDef {
   subcategories: string[]
   /** If set, only factors whose name/keywords contain one of these words count for this poste */
   match?: string[]
+  /** Factors whose name/keywords contain one of these words belong to another poste */
+  exclude?: string[]
   /** Factor ids offered first (those missing from the library are skipped) */
   suggest: string[]
   /** Data expected every month of the period */
@@ -101,11 +157,11 @@ export const PLAN: PlanItemDef[] = [
   { id: 'refrigerants', question: 'cooling', label: 'Fluides frigorigènes', collect: 'kg de fluide rechargé (fiches d’intervention du frigoriste)',
     standard: 'GHG Protocol scope 1, émissions fugitives · ISO 14064-1 catégorie 1',
     proof: 'Fiches d’intervention ou factures de recharge indiquant le fluide et les kg', pitfalls: 'Déclarer la charge totale de l’appareil au lieu de la quantité rechargée ; se tromper de fluide (R-22, R-410A, R-32).',
-    tab: 'non_energy', subcategories: ['refrigerants'], suggest: ['r410a', 'r32', 'defra24_r22', 'r134a', 'r404a'], monthly: false },
+    tab: 'non_energy', subcategories: ['refrigerants'], exclude: ['sf6', 'hexafluorure'], suggest: ['r410a', 'r32', 'defra24_r22', 'r134a', 'r404a'], monthly: false },
   { id: 'vehicles', question: 'vehicles', label: 'Carburant des véhicules et engins', collect: 'Litres par mois (cartes carburant, bons)',
     standard: 'GHG Protocol scope 1, combustion mobile · ISO 14064-1 catégorie 1',
     proof: 'Relevés de cartes carburant, bons de pompe, registre de la cuve', pitfalls: 'Compter aussi les kilomètres des mêmes véhicules ; mélanger essence et gazole.',
-    tab: 'energy', subcategories: ['fuels_mobile'], suggest: ['defra24_diesel_mobile_l', 'defra24_petrol_l'], monthly: true, energy: true },
+    tab: 'energy', subcategories: ['fuels_mobile'], exclude: ['kerosene', 'jet', 'avgas', 'aviation'], suggest: ['defra24_diesel_mobile_l', 'defra24_petrol_l'], monthly: true, energy: true },
   { id: 'cooking', question: 'cooking', label: 'Gaz et charbon de cuisine', collect: 'kg de butane (bouteilles) ou de charbon de bois achetés',
     standard: 'GHG Protocol scope 1, combustion fixe · ISO 14064-1 catégorie 1',
     proof: 'Factures de bouteilles (nombre × 12,5 kg) ou de sacs de charbon', pitfalls: 'Saisir le nombre de bouteilles au lieu des kg.',
@@ -130,6 +186,26 @@ export const PLAN: PlanItemDef[] = [
     standard: 'GHG Protocol scope 1, procédés · ISO 14064-1 catégorie 1',
     proof: 'Registres de production, bilans matière, analyses', pitfalls: 'Compter le combustible du four dans le procédé (il va en combustion fixe).',
     tab: 'non_energy', subcategories: ['process'], suggest: ['ipcc_clinker_t', 'ipcc_limestone_t', 'co2_process'], monthly: false },
+  { id: 'sf6', question: 'sf6', label: 'SF₆ des équipements électriques', collect: 'kg de SF₆ rechargés (fiches de maintenance)',
+    standard: 'GHG Protocol scope 1, émissions fugitives · ISO 14064-1 catégorie 1',
+    proof: 'Rapports de maintenance des disjoncteurs et cellules, bons de recharge', pitfalls: 'Déclarer la charge totale des équipements au lieu des recharges ; l’oublier car rare, alors qu’un seul kg pèse plus de 20 tCO₂e.',
+    tab: 'non_energy', subcategories: ['refrigerants'], match: ['sf6', 'hexafluorure'], suggest: ['defra24_sf6'], monthly: false },
+  { id: 'aviation', question: 'aircraft', label: 'Hélicoptères et avions de l’entreprise', collect: 'Litres de kérosène ou d’AvGas avitaillés',
+    standard: 'GHG Protocol scope 1, combustion mobile · ISO 14064-1 catégorie 1',
+    proof: 'Bons d’avitaillement, carnets de vol', pitfalls: 'Y mettre les billets de ligne (ils vont dans les missions, scope 3) ; mélanger litres et kg.',
+    tab: 'energy', subcategories: ['fuels_mobile'], match: ['kerosene', 'jet', 'avgas', 'aviation'], suggest: ['defra24_jet_fuel_l', 'avgas'], monthly: true, energy: true },
+  { id: 'fertilisers', question: 'farming', label: 'Engrais et chaulage', collect: 'kg d’azote épandu (tonnes d’engrais × teneur en N), tonnes d’urée et de chaux',
+    standard: 'GHG Protocol scope 1 · GIEC 2006 vol. 4 · ISO 14064-1 catégorie 1',
+    proof: 'Factures d’engrais (formule NPK), registres d’épandage par parcelle', pitfalls: 'Saisir les kg d’engrais au lieu des kg d’azote (NPK 15-15-15 = 15 % N, urée = 46 % N) ; oublier le CO₂ de l’urée.',
+    tab: 'non_energy', subcategories: ['agriculture'], match: ['engrais', 'uree', 'chaux', 'chaulage', 'azote'], suggest: ['ipcc_fert_n_kg', 'ipcc_urea_t', 'ipcc_ag_lime_t'], monthly: false },
+  { id: 'livestock', question: 'livestock', label: 'Élevage', collect: 'Effectif moyen de l’année, par espèce',
+    standard: 'GHG Protocol scope 1 · GIEC 2006 vol. 4 · ISO 14064-1 catégorie 1',
+    proof: 'Registre du troupeau, inventaires vétérinaires', pitfalls: 'Saisir l’effectif chaque mois (le facteur est annuel : une seule valeur).',
+    tab: 'non_energy', subcategories: ['agriculture'], match: ['bovins', 'vaches', 'chevres', 'moutons'], suggest: ['ipcc_cattle_af_head', 'ipcc_dairy_af_head', 'ipcc_small_ruminant_head'], monthly: false },
+  { id: 'medical', question: 'medical', label: 'Gaz médicaux', collect: 'kg de protoxyde d’azote (N₂O) consommés',
+    standard: 'GHG Protocol scope 1 · ISO 14064-1 catégorie 1',
+    proof: 'Factures du fournisseur de gaz médicaux', pitfalls: 'Saisir le nombre de bouteilles au lieu des kg.',
+    tab: 'non_energy', subcategories: ['process'], match: ['n2o'], suggest: ['n2o_process'], monthly: false },
   { id: 'camp', question: 'camp', label: 'Assainissement de la base-vie', collect: 'Nombre de résidents permanents sur l’année',
     standard: 'GHG Protocol scope 1 · ISO 14064-1 catégorie 1',
     proof: 'Registre d’hébergement, effectifs moyens logés', pitfalls: 'Saisir le nombre de résidents chaque mois (le facteur est annuel : une seule valeur).',
@@ -175,9 +251,9 @@ const factorText = (f: LibraryFactor) => fold(`${f.nameFr} ${f.name} ${f.keyword
 
 export function belongsTo(item: PlanItemDef, f: LibraryFactor): boolean {
   if (!item.subcategories.includes(f.subcategory)) return false
-  if (!item.match) return true
   const hay = factorText(f)
-  return item.match.some(w => hay.includes(fold(w)))
+  if (item.exclude?.some(w => hay.includes(fold(w)))) return false
+  return !item.match || item.match.some(w => hay.includes(fold(w)))
 }
 
 const sameCountry = (region: string, country: string) =>
@@ -194,6 +270,8 @@ export function electricityFor(country: string | null, factors: LibraryFactor[])
 export interface PlanItem extends PlanItemDef {
   /** Suggested factors, active and present in the library */
   factors: LibraryFactor[]
+  /** Among them, those the library recommends for the company's sector or site type */
+  forSector: string[]
   /** Factors of this poste holding data in the bilan */
   usedIds: string[]
   covered: boolean
@@ -209,12 +287,15 @@ const total = (byMonth?: Record<number, number>) => Object.values(byMonth ?? {})
 export function buildPlan(answers: Answers, ctx: Context, factors: LibraryFactor[], qty: Quantities): PlanItem[] {
   const byId = new Map(factors.map(f => [f.id, f]))
   return PLAN.filter(item => answers[item.question]).map(item => {
-    const suggestions = item.id === 'electricity'
+    const tagged = item.id === 'electricity' ? [] : factors.filter(f => f.status === 'active' && belongsTo(item, f)
+      && ((!!ctx.sector && f.sectors.includes(ctx.sector)) || (!!ctx.siteType && f.siteTypes.includes(ctx.siteType))))
+    const curated = item.id === 'electricity'
       ? [electricityFor(ctx.country, factors)].filter((f): f is LibraryFactor => !!f)
       : item.suggest.map(id => byId.get(id)).filter((f): f is LibraryFactor => !!f && f.status === 'active')
+    const suggestions = [...curated, ...tagged.filter(f => !curated.includes(f))].slice(0, 5)
     const usedIds = Object.keys(qty).filter(id => total(qty[id]) > 0 && byId.has(id) && belongsTo(item, byId.get(id)!))
     const kg = usedIds.reduce((s, id) => s + total(qty[id]) * byId.get(id)!.factorTotal, 0)
-    return { ...item, factors: suggestions, usedIds, covered: usedIds.length > 0, kg }
+    return { ...item, factors: suggestions, forSector: tagged.map(f => f.id), usedIds, covered: usedIds.length > 0, kg }
   })
 }
 
@@ -477,6 +558,134 @@ export function buildHints(opts: {
   return hints.sort((a, b) => order[a.severity] - order[b.severity])
 }
 
+/* ---------------- Scope 3 screening ---------------- */
+// GHG Protocol Corporate Value Chain (Scope 3) Standard, ch. 6 and 7; ISO 14064-1:2018 §5.2.3 (significance).
+// Each category is quantified, or excluded with a reason the verifier can check.
+
+export interface Scope3Category {
+  n: number
+  label: string
+  /** What it covers, in a company's words */
+  help: string
+  /** Usually significant for every organisation (`always`) or for these sectors, with why */
+  always?: boolean
+  sectors?: Record<string, string>
+}
+
+const s3 = (sectors: string[], why: string) => Object.fromEntries(sectors.map(x => [x, why]))
+
+export const SCOPE3: Scope3Category[] = [
+  { n: 1, label: 'Achats de biens et services', help: 'Matières, fournitures, prestations, informatique, repas, papier…', always: true },
+  { n: 2, label: 'Immobilisations', help: 'Bâtiments, véhicules, machines, serveurs acquis dans l’année.', sectors: s3(['telecom', 'energie', 'mines', 'petrole_gaz', 'construction', 'immobilier', 'tech', 'eau'], 'Investissements lourds (réseaux, installations, engins) : souvent une part importante du bilan.') },
+  { n: 3, label: 'Énergie (hors scopes 1 et 2)', help: 'Extraction, raffinage et transport des combustibles et de l’électricité consommés. Calculé automatiquement.', always: true },
+  { n: 4, label: 'Transport et distribution amont', help: 'Fret des achats livrés et transport payé par l’entreprise.', sectors: s3(['commerce', 'industrie', 'agroalimentaire', 'mines', 'petrole_gaz', 'construction', 'chimie', 'foresterie', 'emballage'], 'Approvisionnements importés ou volumineux : le fret pèse.') },
+  { n: 5, label: 'Déchets générés', help: 'Traitement des déchets et des eaux usées du site.', always: true },
+  { n: 6, label: 'Déplacements professionnels', help: 'Avion, train, hôtel, véhicules de location.', always: true },
+  { n: 7, label: 'Déplacements domicile-travail', help: 'Trajets quotidiens du personnel, navettes, télétravail.', always: true },
+  { n: 8, label: 'Actifs loués (amont)', help: 'Bureaux, entrepôts ou véhicules loués non inclus dans les scopes 1 et 2.', sectors: s3(['banque', 'commerce', 'administration', 'telecom'], 'Réseau d’agences, de boutiques ou de sites loués.') },
+  { n: 9, label: 'Transport et distribution aval', help: 'Livraison des produits vendus jusqu’au client, payée par d’autres.', sectors: s3(['commerce', 'agroalimentaire', 'industrie', 'foresterie', 'mines', 'petrole_gaz', 'agriculture', 'peche'], 'Produits physiques expédiés, souvent à l’export.') },
+  { n: 10, label: 'Transformation des produits vendus', help: 'Énergie utilisée par vos clients pour transformer vos produits intermédiaires.', sectors: s3(['mines', 'foresterie', 'petrole_gaz', 'agriculture', 'chimie', 'peche'], 'Produits bruts (minerai, grumes, brut, récoltes) transformés par les clients.') },
+  { n: 11, label: 'Utilisation des produits vendus', help: 'Émissions à l’usage : combustion des carburants vendus, énergie des appareils.', sectors: s3(['petrole_gaz', 'energie', 'mines', 'industrie', 'tech', 'telecom', 'chimie'], 'Produits qui consomment ou sont de l’énergie : pour le pétrole et le gaz, c’est le poste dominant.') },
+  { n: 12, label: 'Fin de vie des produits vendus', help: 'Traitement des produits et emballages vendus une fois jetés.', sectors: s3(['emballage', 'commerce', 'agroalimentaire', 'industrie', 'tech'], 'Emballages et produits mis sur le marché.') },
+  { n: 13, label: 'Actifs loués (aval)', help: 'Bâtiments, véhicules ou équipements que vous louez à d’autres.', sectors: s3(['immobilier', 'transport'], 'Parc loué à des tiers.') },
+  { n: 14, label: 'Franchises', help: 'Émissions des franchisés exploitant votre marque.', sectors: s3(['commerce', 'tourisme', 'telecom'], 'Réseau de franchisés ou de distributeurs exclusifs.') },
+  { n: 15, label: 'Investissements', help: 'Émissions financées : prêts, participations, projets (méthode PCAF).', sectors: s3(['banque', 'organisations_int'], 'Pour une banque ou un bailleur, les émissions financées dépassent de loin les émissions propres.') },
+]
+
+export type ExclusionReason = 'not_applicable' | 'not_significant' | 'no_data' | 'outside_boundary'
+
+export const EXCLUSION_REASONS: Record<ExclusionReason, string> = {
+  not_applicable: 'Sans objet pour notre activité',
+  not_significant: 'Non significatif (estimation sous le seuil)',
+  no_data: 'Données indisponibles cette année',
+  outside_boundary: 'Hors du périmètre organisationnel',
+}
+
+export interface Scope3Decision {
+  status: 'excluded' | 'to_quantify'
+  reason?: ExclusionReason
+  /** Justification for the verifier */
+  note?: string
+}
+
+/** Category number → decision, as saved with the profile */
+export type Scope3Screening = Record<string, Scope3Decision>
+
+export const SIGNIFICANCE_CRITERIA = 'Une catégorie est significative si elle dépasse environ 1 % du bilan, si elle peut être réduite ou influencée, si elle expose à un risque, ou si les parties prenantes l’attendent (ISO 14064-1 §5.2.3). Une exclusion doit être justifiée et reste vérifiable par l’expert.'
+
+export interface Scope3Row {
+  cat: Scope3Category
+  relevant: boolean
+  /** Why it matters for this sector (when relevant through the sector) */
+  why?: string
+  kg: number
+  decision?: Scope3Decision
+  status: 'quantified' | 'excluded' | 'to_quantify' | 'undecided'
+  /** A relevant category excluded without a written justification */
+  needsNote: boolean
+}
+
+export const scope3Relevant = (c: Scope3Category, ctx: Context) => !!c.always || (!!ctx.sector && !!c.sectors?.[ctx.sector])
+
+/** kgCO2e of each Scope 3 category found in the entries; category 3 = upstream of scope 1/2 energy */
+export function scope3Kg(factors: LibraryFactor[], qty: Quantities): Record<number, number> {
+  const byId = new Map(factors.map(f => [f.id, f]))
+  const kg: Record<number, number> = {}
+  for (const [fid, byMonth] of Object.entries(qty)) {
+    const f = byId.get(fid)
+    const q = total(byMonth)
+    if (!f || !(q > 0)) continue
+    if (f.scope === 3) {
+      const n = Number(/^3-(\d+)/.exec(f.ghgCategory)?.[1])
+      if (n >= 1 && n <= 15) kg[n] = (kg[n] ?? 0) + q * f.factorTotal
+    } else {
+      const up = upstreamPerUnit(f) * q
+      if (up > 0) kg[3] = (kg[3] ?? 0) + up
+    }
+  }
+  return kg
+}
+
+export function screenScope3(ctx: Context, factors: LibraryFactor[], qty: Quantities, screening: Scope3Screening): Scope3Row[] {
+  const kg = scope3Kg(factors, qty)
+  return SCOPE3.map(cat => {
+    const relevant = scope3Relevant(cat, ctx)
+    const decision = screening[cat.n]
+    const quantified = (kg[cat.n] ?? 0) > 0
+    const status = quantified ? 'quantified' : decision?.status ?? 'undecided'
+    return {
+      cat, relevant, why: ctx.sector ? cat.sectors?.[ctx.sector] : undefined, kg: kg[cat.n] ?? 0, decision, status,
+      needsNote: status === 'excluded' && relevant && !decision?.note?.trim(),
+    }
+  })
+}
+
+/** Starting point of a screening: categories without relevance for the sector are excluded as « sans objet » */
+export function defaultScreening(ctx: Context): Scope3Screening {
+  const out: Scope3Screening = {}
+  for (const c of SCOPE3) if (!scope3Relevant(c, ctx)) out[c.n] = { status: 'excluded', reason: 'not_applicable' }
+  return out
+}
+
+/** Relevant categories neither quantified nor decided, or excluded without justification */
+export function scope3Hints(rows: Scope3Row[]): Hint[] {
+  return rows.filter(r => r.relevant && (r.status === 'undecided' || r.needsNote)).map(r => ({
+    id: `scope3:${r.cat.n}`, severity: 'info' as const,
+    title: `Scope 3 · ${r.cat.n}. ${r.cat.label} : ${r.status === 'undecided' ? 'à quantifier ou exclure' : 'exclusion à justifier'}`,
+    detail: `${r.why ?? 'Catégorie généralement significative.'} ${r.cat.help}`,
+  }))
+}
+
+/* ---------------- Justifications ---------------- */
+
+/** Alert id → explanation written for the expert (with the alert's title at the time) */
+export type Notes = Record<string, { text: string; at: string; title?: string }>
+
+// Proofs and retired factors are fixed, not explained
+const JUSTIFIABLE = ['gap:', 'spike:', 'yoy:', 'yoymissing:', 'intensity:', 'double:', 'country:', 'missing:']
+export const canJustify = (hintId: string) => JUSTIFIABLE.some(p => hintId.startsWith(p))
+export const isJustified = (hintId: string, notes?: Notes | null) => canJustify(hintId) && !!notes?.[hintId]?.text?.trim()
+
 /* ---------------- Pre-certification checklist ---------------- */
 
 export interface CheckItem { id: string; label: string; ok: boolean; detail: string }
@@ -488,9 +697,13 @@ export function checklist(opts: {
   saved: boolean
   hasData: boolean
   hasPrevious: boolean
+  notes?: Notes | null
+  scope3?: Scope3Row[]
 }): CheckItem[] {
-  const { profileConfirmed, plan, hints, saved, hasData, hasPrevious } = opts
-  const covered = plan.filter(p => p.covered).length
+  const { profileConfirmed, plan, saved, hasData, hasPrevious, notes, scope3 } = opts
+  // An alert explained to the expert is resolved
+  const hints = opts.hints.filter(h => !isJustified(h.id, notes))
+  const covered = plan.filter(p => p.covered || isJustified(`missing:${p.id}`, notes) || isJustified(`yoymissing:${p.id}`, notes)).length
   const count = (prefix: string) => hints.filter(h => h.id.startsWith(prefix)).length
   const s = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`
   const items: CheckItem[] = [
@@ -504,6 +717,14 @@ export function checklist(opts: {
   ]
   if (hasPrevious) {
     items.push({ id: 'yoy', label: 'Cohérence avec le bilan précédent', ok: count('yoymissing:') === 0, detail: count('yoymissing:') ? `${s(count('yoymissing:'), 'poste', 'postes')} présents l’an dernier et absents cette année.` : count('yoy:') ? `${s(count('yoy:'), 'variation', 'variations')} forte${count('yoy:') > 1 ? 's' : ''} à justifier auprès de l’expert.` : 'Pas d’écart important avec l’an dernier.' })
+  }
+  if (scope3) {
+    const open = scope3.filter(r => r.status === 'undecided' || r.needsNote)
+    const quantified = scope3.filter(r => r.status === 'quantified').length
+    items.push({ id: 'scope3', label: 'Scope 3 : 15 catégories examinées', ok: open.length === 0,
+      detail: open.length
+        ? `${s(open.length, 'catégorie', 'catégories')} à quantifier, exclure ou justifier.`
+        : `${quantified} quantifiée${quantified > 1 ? 's' : ''}, les autres exclues avec motif.` })
   }
   items.push({ id: 'saved', label: 'Données enregistrées', ok: saved && hasData, detail: !hasData ? 'Aucune donnée saisie.' : saved ? 'Tout est enregistré.' : 'Enregistrez vos modifications.' })
   return items
@@ -542,4 +763,86 @@ export function searchFactors(query: string, factors: LibraryFactor[]): LibraryF
     if (ok) scored.push({ f, score })
   }
   return scored.sort((x, y) => y.score - x.score).map(x => x.f)
+}
+
+/* ---------------- Company to-do (dashboard) ---------------- */
+
+export interface TodoBilan {
+  id: number
+  name: string
+  year: number
+  siteId: number
+  siteName: string
+  months: number[]
+  approach: string | null
+  /** Under certification: nothing to do on the data */
+  locked: boolean
+  profiled: boolean
+  /** factorId → months with data */
+  filled: Record<string, number[]>
+}
+
+export interface TodoItem {
+  id: string
+  severity: Severity
+  title: string
+  detail: string
+  href: string
+}
+
+export const APPROACH_LABELS: Record<string, string> = {
+  operational_control: 'contrôle opérationnel', financial_control: 'contrôle financier', equity_share: 'part du capital',
+}
+
+/**
+ * What the company should not forget, across its sites: the last month to enter on recurring consumptions,
+ * profiles to confirm, sites without a bilan for the year, mixed consolidation approaches.
+ */
+export function companyTodo(opts: { bilans: TodoBilan[]; sites: { id: number; name: string }[]; factors: LibraryFactor[]; today: Date }): TodoItem[] {
+  const { bilans, sites, factors, today } = opts
+  const byId = new Map(factors.map(f => [f.id, f]))
+  const recurring = (f: LibraryFactor) => PLAN.some(p => p.monthly && belongsTo(p, f))
+  const items: TodoItem[] = []
+
+  for (const b of bilans.filter(b => !b.locked)) {
+    const href = `/dashboard/assessments/${b.id}`
+    const due = elapsedMonths(b.months, b.year, today)
+    const last = due[due.length - 1]
+    if (last && b.year >= today.getFullYear() - 1) {
+      // Entered for earlier months, not for the last ended one
+      const late = Object.entries(b.filled)
+        .filter(([fid, ms]) => byId.has(fid) && recurring(byId.get(fid)!) && ms.some(m => m < last) && !ms.includes(last))
+        .map(([fid]) => byId.get(fid)!.nameFr)
+      if (late.length) {
+        items.push({ id: `month:${b.id}`, severity: 'warning', href,
+          title: `${b.siteName} : saisir ${MONTHS[last - 1]} ${b.year}`,
+          detail: `${late.slice(0, 3).join(', ')}${late.length > 3 ? ` et ${late.length - 3} autre${late.length > 4 ? 's' : ''}` : ''} : renseigné${late.length > 1 ? 's' : ''} les mois précédents.` })
+      }
+    }
+    if (!b.profiled && b.year >= today.getFullYear() - 1) {
+      items.push({ id: `profile:${b.id}`, severity: 'info', href,
+        title: `${b.siteName} · ${b.name} : profil d’activité à confirmer`,
+        detail: 'Deux minutes de questions : le Copilote en déduit les postes à renseigner et les justificatifs.' })
+    }
+  }
+
+  // Organisational boundary: every site has a bilan for the latest year, under one consolidation approach
+  const target = Math.max(0, ...bilans.map(b => b.year))
+  if (target) {
+    const ofYear = bilans.filter(b => b.year === target)
+    const covered = new Set(ofYear.map(b => b.siteId))
+    for (const s of sites.filter(s => !covered.has(s.id))) {
+      items.push({ id: `site:${s.id}:${target}`, severity: 'info', href: `/dashboard/assessments?new=1&site=${s.id}`,
+        title: `${s.name} : pas de bilan ${target}`,
+        detail: 'Tous les sites du périmètre organisationnel doivent être inclus (GHG Protocol, ch. 3), ou leur exclusion justifiée.' })
+    }
+    const approaches = Array.from(new Set(ofYear.map(b => b.approach ?? 'operational_control')))
+    if (approaches.length > 1) {
+      items.push({ id: `approach:${target}`, severity: 'warning', href: '/dashboard/assessments',
+        title: `Bilans ${target} : approches de consolidation différentes`,
+        detail: `${approaches.map(a => APPROACH_LABELS[a] ?? a).join(', ')} : une seule approche doit s’appliquer à toute l’organisation.` })
+    }
+  }
+  const order = { warning: 0, info: 1 }
+  return items.sort((a, b) => order[a.severity] - order[b.severity])
 }

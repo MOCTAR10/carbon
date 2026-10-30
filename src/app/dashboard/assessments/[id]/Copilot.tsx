@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle, ArrowRight, BookOpen, Check, ChevronDown, CircleDot, ClipboardCheck, Compass, FileCheck2, Info,
-  Loader2, Plus, Repeat, Sparkles, Target,
+  Layers, Loader2, MessageSquareText, Plus, Repeat, Sparkles, Target,
 } from 'lucide-react'
 import { cn, fmtNum } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -11,14 +11,18 @@ import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { Select } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/field'
 import { SECTOR_LABELS } from '@/lib/sectors'
 import type { LibraryFactor } from '@/lib/factor-library'
 import {
-  QUESTIONS, suggestedAnswer, type Answers, type Analysis, type CheckItem, type Context, type Hint, type PlanItem,
+  EXCLUSION_REASONS, QUESTIONS, SECTOR_GUIDE, SIGNIFICANCE_CRITERIA, canJustify, helpFor, isJustified, suggestedAnswer,
+  type Answers, type Analysis, type CheckItem, type Context, type ExclusionReason, type Hint, type Notes, type PlanItem,
+  type Scope3Decision, type Scope3Row, type Scope3Screening,
 } from '@/lib/copilot'
 import { TABS, unitLabel } from './sections'
 
-export type CopilotView = 'profile' | 'plan' | 'checks' | 'analysis'
+export type CopilotView = 'profile' | 'plan' | 'scope3' | 'checks' | 'analysis'
 
 const SITE_LABELS: Record<string, string> = {
   agence: 'agence', boutique: 'boutique', bureau: 'bureau', chantier: 'chantier', clinique: 'clinique', datacenter: 'datacenter',
@@ -55,15 +59,17 @@ function Ring({ value, size = 64, label }: { value: number; size?: number; label
 
 /* ---------------- Card on the bilan page ---------------- */
 export function CopilotCard({
-  confirmed, plan, hints, checks, analysis, onOpen,
+  confirmed, plan, hints: allHints, notes, checks, analysis, onOpen,
 }: {
   confirmed: boolean
+  notes: Notes
   plan: PlanItem[]
   hints: Hint[]
   checks: CheckItem[]
   analysis: Analysis
   onOpen: (view: CopilotView) => void
 }) {
+  const hints = allHints.filter(h => !isJustified(h.id, notes))
   const covered = plan.filter(p => p.covered).length
   const ready = checks.filter(c => c.ok).length
   const warnings = hints.filter(h => h.severity === 'warning')
@@ -135,6 +141,7 @@ export function CopilotCard({
 export function CopilotSheet({
   open, onOpenChange, view, onViewChange, ctx, siteName, savedAnswers, answers, confirmed, inherited, locked, dirty,
   plan, hints, checks, analysis, factorsById, previousYear, onSaveProfile, onAddFactor, onGoto, onReplace,
+  scope3, scope3Saved, onSaveScope3, notes, onJustify,
 }: {
   open: boolean
   onOpenChange: (v: boolean) => void
@@ -158,9 +165,15 @@ export function CopilotSheet({
   onAddFactor: (f: LibraryFactor) => void
   onGoto: (h: Hint) => void
   onReplace: (fromId: string, toId: string) => Promise<void>
+  scope3: Scope3Row[]
+  scope3Saved: boolean
+  onSaveScope3: (s: Scope3Screening) => Promise<boolean>
+  notes: Notes
+  onJustify: (hintId: string, text: string) => Promise<boolean>
 }) {
   const ready = checks.filter(c => c.ok).length
-  const warnings = hints.filter(h => h.severity === 'warning').length
+  const warnings = hints.filter(h => h.severity === 'warning' && !isJustified(h.id, notes)).length
+  const scope3Open = scope3.filter(r => r.status === 'undecided' || r.needsNote).length
   const siteLabel = ctx.siteType ? SITE_LABELS[ctx.siteType] ?? ctx.siteType : 'site'
   const site = siteLabel.charAt(0).toUpperCase() + siteLabel.slice(1)
   const sector = ctx.sector ? SECTOR_LABELS[ctx.sector] ?? ctx.sector : null
@@ -178,6 +191,10 @@ export function CopilotSheet({
           <TabsList aria-label="Copilote">
             <TabsTrigger value="profile"><Compass /> Profil</TabsTrigger>
             <TabsTrigger value="plan" disabled={!confirmed}><Target /> Plan de collecte</TabsTrigger>
+            <TabsTrigger value="scope3" disabled={!confirmed}>
+              <Layers /> Scope 3
+              {scope3Open > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-800">{scope3Open}</span>}
+            </TabsTrigger>
             <TabsTrigger value="checks" disabled={!confirmed}>
               <ClipboardCheck /> Contrôles
               {warnings > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-800">{warnings}</span>}
@@ -197,6 +214,10 @@ export function CopilotSheet({
               Postes à renseigner d’après vos activités, avec la méthode, les pièces à réunir et les erreurs fréquentes. Ajoutez une source en un clic.
             </p>
             {plan.map(p => <PlanRow key={p.id} item={p} total={analysis.totalKg} locked={locked} factorsById={factorsById} onAdd={onAddFactor} />)}
+          </TabsContent>
+
+          <TabsContent value="scope3" className="mt-5">
+            <ScreeningView rows={scope3} saved={scope3Saved} locked={locked} totalKg={analysis.totalKg} onSave={async s => { if (await onSaveScope3(s)) onViewChange('checks'); return true }} />
           </TabsContent>
 
           <TabsContent value="checks" className="mt-5 space-y-6">
@@ -224,7 +245,7 @@ export function CopilotSheet({
               {hints.length === 0 && <p className="text-sm text-ink-500">Aucun point d’attention.</p>}
               <ul className="space-y-2">
                 {hints.map(h => (
-                  <HintRow key={h.id} hint={h} locked={locked} dirty={dirty} factorsById={factorsById} onGoto={onGoto} onReplace={onReplace} />
+                  <HintRow key={h.id} hint={h} note={notes[h.id]?.text} locked={locked} dirty={dirty} factorsById={factorsById} onGoto={onGoto} onReplace={onReplace} onJustify={onJustify} onScope3={() => onViewChange('scope3')} />
                 ))}
               </ul>
             </section>
@@ -253,7 +274,12 @@ function ProfileForm({
 }) {
   const [draft, setDraft] = useState<Answers>(initial)
   const [busy, setBusy] = useState(false)
+  const [showOthers, setShowOthers] = useState(false)
   useEffect(() => { setDraft(initial) }, [initial])
+  // Questions for this company first; activities unusual for the sector stay folded unless answered « oui »
+  const main = QUESTIONS.filter(q => q.always || suggestedAnswer(q, ctx) || initial[q.id])
+  const others = QUESTIONS.filter(q => !main.includes(q))
+  const guide = ctx.sector ? SECTOR_GUIDE[ctx.sector] : undefined
 
   return (
     <div className="space-y-4">
@@ -263,17 +289,21 @@ function ProfileForm({
           ? 'Réponses reprises du bilan précédent de ce site : vérifiez qu’elles sont toujours vraies.'
           : 'Réponses pré-remplies d’après votre secteur et le type de site. Corrigez ce qui ne s’applique pas : le périmètre du bilan en dépend.'}
       </p>
-      <ul className="divide-y divide-ivory-200 rounded-2xl border border-ivory-300 bg-white">
-        {QUESTIONS.map(q => {
+      {guide && (
+        <p className="text-xs leading-relaxed text-ink-600">
+          <span className="font-semibold text-forest-900">Dans votre secteur, les postes qui pèsent le plus : </span>{guide}
+        </p>
+      )}
+      {[main, ...(showOthers ? [others] : [])].map((list, i) => (
+      <ul key={i} className="divide-y divide-ivory-200 rounded-2xl border border-ivory-300 bg-white">
+        {list.map(q => {
           const v = draft[q.id]
-          const suggested = saved[q.id] === undefined && suggestedAnswer(q, ctx)
           return (
             <li key={q.id} className="flex items-center gap-4 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-forest-900">{q.label}</p>
                 <p className="text-xs text-ink-400">
-                  {q.help}
-                  {suggested && !confirmed && <span className="ml-1.5 text-gold-700">· suggéré pour votre activité</span>}
+                  {helpFor(q, ctx)}
                 </p>
               </div>
               <div role="radiogroup" aria-label={q.label} className="flex flex-shrink-0 rounded-xl bg-ivory-100 p-0.5">
@@ -298,6 +328,13 @@ function ProfileForm({
           )
         })}
       </ul>
+      ))}
+      {others.length > 0 && (
+        <button type="button" onClick={() => setShowOthers(o => !o)} aria-expanded={showOthers} className="flex items-center gap-1.5 text-xs font-semibold text-forest-700 hover:underline">
+          <ChevronDown className={cn('size-3.5 transition-transform', showOthers && 'rotate-180')} />
+          {showOthers ? 'Masquer les autres activités' : `Autres activités possibles (${others.length})`}
+        </button>
+      )}
       {!locked && (
         <div className="flex justify-end">
           <Button onClick={async () => { setBusy(true); await onSave(draft); setBusy(false) }} disabled={busy}>
@@ -359,7 +396,10 @@ function PlanRow({
                 {item.factors.map(f => (
                   <li key={f.id} className="flex items-center gap-3 rounded-xl bg-ivory-50 px-3 py-2">
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-medium text-forest-900">{f.nameFr}</span>
+                      <span className="flex items-center gap-2">
+                        <span className="truncate font-medium text-forest-900">{f.nameFr}</span>
+                        {item.forSector.includes(f.id) && <Badge tone="gold" className="flex-shrink-0">Votre secteur</Badge>}
+                      </span>
                       <span className="block text-[11px] text-ink-400">{fmtNum(f.factorTotal, 4)} kgCO₂e/{unitLabel(f.unit)} · {f.source}{f.region ? ` · ${f.region}` : ''}</span>
                     </span>
                     <Button size="sm" variant={item.usedIds.includes(f.id) ? 'ghost' : 'outline'} onClick={() => onAdd(f)}>
@@ -378,30 +418,69 @@ function PlanRow({
 
 /* ---------------- Hint row ---------------- */
 function HintRow({
-  hint, locked, dirty, factorsById, onGoto, onReplace,
+  hint, note, locked, dirty, factorsById, onGoto, onReplace, onJustify, onScope3,
 }: {
   hint: Hint
+  note?: string
   locked: boolean
   dirty: boolean
   factorsById: Map<string, LibraryFactor>
   onGoto: (h: Hint) => void
   onReplace: (fromId: string, toId: string) => Promise<void>
+  onJustify: (hintId: string, text: string) => Promise<boolean>
+  onScope3: () => void
 }) {
   const [busy, setBusy] = useState(false)
-  const warn = hint.severity === 'warning'
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState(note ?? '')
+  const justified = !!note?.trim() && canJustify(hint.id)
+  const warn = hint.severity === 'warning' && !justified
   const target = hint.replacementId ? factorsById.get(hint.replacementId) : undefined
   return (
     <li className={cn('rounded-xl border px-3.5 py-3', warn ? 'border-amber-200 bg-amber-50/50' : 'border-ivory-300 bg-white')}>
       <div className="flex items-start gap-2.5">
-        {warn ? <AlertTriangle className="mt-0.5 size-4 flex-shrink-0 text-amber-600" /> : <Info className="mt-0.5 size-4 flex-shrink-0 text-sky-600" />}
+        {justified ? <Check className="mt-0.5 size-4 flex-shrink-0 text-forest-700" /> : warn ? <AlertTriangle className="mt-0.5 size-4 flex-shrink-0 text-amber-600" /> : <Info className="mt-0.5 size-4 flex-shrink-0 text-sky-600" />}
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-forest-900">{hint.title}</p>
+          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-forest-900">{hint.title}{justified && <Badge tone="forest">Justifié</Badge>}</p>
           <p className="mt-0.5 text-xs leading-relaxed text-ink-600">{hint.detail}</p>
+          {justified && !editing && (
+            <p className="mt-2 rounded-lg bg-forest-50/70 px-3 py-2 text-xs text-forest-900">
+              <MessageSquareText className="mr-1.5 inline size-3.5 text-forest-600" />{note}
+            </p>
+          )}
+          {editing && (
+            <div className="mt-2 space-y-2">
+              <Textarea
+                aria-label="Justification pour l’expert"
+                rows={2}
+                maxLength={2000}
+                autoFocus
+                value={text}
+                onChange={e => setText(e.target.value)}
+                placeholder="Ex. : groupe à l’arrêt d’octobre à décembre (maintenance), voir rapport joint."
+                className="text-xs"
+              />
+              <div className="flex gap-2">
+                <Button size="sm" disabled={busy} onClick={async () => { setBusy(true); if (await onJustify(hint.id, text)) setEditing(false); setBusy(false) }}>
+                  {busy ? <Loader2 className="animate-spin" /> : <Check />} Enregistrer
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => { setText(note ?? ''); setEditing(false) }}>Annuler</Button>
+              </div>
+            </div>
+          )}
           {!locked && (
             <div className="mt-2 flex flex-wrap gap-2">
               {hint.factorId && (
                 <Button size="sm" variant="outline" onClick={() => onGoto(hint)}>
                   {hint.id.startsWith('proof:') ? <><BookOpen /> Joindre les justificatifs</> : <>Aller à la saisie <ArrowRight /></>}
+                </Button>
+              )}
+              {hint.id.startsWith('scope3:') && (
+                <Button size="sm" variant="outline" onClick={onScope3}><Layers /> Décider</Button>
+              )}
+              {canJustify(hint.id) && !editing && (
+                <Button size="sm" variant="ghost" onClick={() => { setText(note ?? ''); setEditing(true) }}>
+                  <MessageSquareText /> {justified ? 'Modifier la justification' : 'Justifier'}
                 </Button>
               )}
               {hint.factorId && target && (
@@ -419,6 +498,141 @@ function HintRow({
         </div>
       </div>
     </li>
+  )
+}
+
+/* ---------------- Scope 3 screening ---------------- */
+const STATUS_LABEL: Record<Scope3Row['status'], string> = {
+  quantified: 'Quantifiée', excluded: 'Exclue', to_quantify: 'À quantifier', undecided: 'À décider',
+}
+
+function ScreeningView({
+  rows, saved, locked, totalKg, onSave,
+}: {
+  rows: Scope3Row[]
+  /** The screening was validated for this bilan */
+  saved: boolean
+  locked: boolean
+  totalKg: number
+  onSave: (s: Scope3Screening) => Promise<boolean>
+}) {
+  const initial = useMemo(() => Object.fromEntries(rows.filter(r => r.decision).map(r => [r.cat.n, r.decision!])) as Scope3Screening, [rows])
+  const [draft, setDraft] = useState<Scope3Screening>(initial)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { setDraft(initial) }, [initial])
+  const set = (n: number, d: Scope3Decision | undefined) => setDraft(prev => {
+    const next = { ...prev }
+    if (d) next[n] = d
+    else delete next[n]
+    return next
+  })
+  const [showOthers, setShowOthers] = useState(false)
+  const others = rows.filter(r => r.status !== 'quantified' && !r.relevant)
+  const groups = [
+    { id: 'decide', title: 'À examiner pour votre activité', foldable: false, summary: '', rows: rows.filter(r => r.status !== 'quantified' && r.relevant) },
+    { id: 'done', title: 'Déjà quantifiées par vos saisies', foldable: false, summary: '', rows: rows.filter(r => r.status === 'quantified') },
+    { id: 'others', title: 'Autres catégories', foldable: true, rows: others,
+      summary: `${others.map(r => r.cat.n).join(', ')} : généralement sans objet pour votre secteur, exclues par défaut. Modifiez si l’une vous concerne.` },
+  ]
+  const open = rows.filter(r => {
+    if (r.status === 'quantified') return false
+    const d = draft[r.cat.n]
+    return !d || (d.status === 'excluded' && r.relevant && !d.note?.trim())
+  }).length
+
+  return (
+    <div className="space-y-4">
+      <p className="rounded-xl border border-forest-100 bg-forest-50/60 px-4 py-3 text-xs leading-relaxed text-forest-800">
+        <Sparkles className="mr-1.5 inline size-3.5 text-gold-600" />
+        Le GHG Protocol et l’ISO 14064-1 demandent d’examiner les 15 catégories du scope 3. Pour chacune encore ouverte, choisissez :
+        à quantifier, ou exclue avec un motif. L’expert vérifiera vos choix.
+      </p>
+      {groups.map(g => g.rows.length > 0 && (
+        <section key={g.id}>
+          <button
+            type="button"
+            onClick={() => g.foldable && setShowOthers(o => !o)}
+            aria-expanded={g.foldable ? showOthers : undefined}
+            className={cn('mb-2 flex w-full items-center justify-between text-left', !g.foldable && 'cursor-default')}
+          >
+            <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">{g.title} ({g.rows.length})</span>
+            {g.foldable && <span className="flex items-center gap-1 text-xs text-ink-500">{showOthers ? 'Masquer' : 'Voir'}<ChevronDown className={cn('size-3.5 transition-transform', showOthers && 'rotate-180')} /></span>}
+          </button>
+          {g.foldable && !showOthers ? (
+            <p className="rounded-xl border border-ivory-300 bg-white px-4 py-2.5 text-xs text-ink-500">{g.summary}</p>
+          ) : (
+      <ul className="space-y-2">
+        {g.rows.map(r => {
+          const d = r.status === 'quantified' ? undefined : draft[r.cat.n]
+          const status = r.status === 'quantified' ? 'quantified' : d?.status ?? 'undecided'
+          const needsNote = status === 'excluded' && r.relevant && !d?.note?.trim()
+          return (
+            <li key={r.cat.n} className={cn('rounded-2xl border bg-white px-4 py-3', status === 'undecided' || needsNote ? 'border-amber-200' : 'border-ivory-300')}>
+              <div className="flex items-start gap-3">
+                <span className={cn('flex size-7 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums',
+                  status === 'quantified' ? 'bg-forest-700 text-ivory-50' : status === 'undecided' ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' : 'bg-ivory-100 text-ink-600')}>
+                  {r.cat.n}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-forest-900">
+                    {r.cat.label}
+                    {r.relevant && status !== 'quantified' && <Badge tone="gold">Pertinente</Badge>}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-500">{r.why ? `${r.why} ` : ''}{r.cat.help}</p>
+                </div>
+                <span className="flex-shrink-0 text-right text-xs">
+                  <span className={cn('font-semibold', status === 'quantified' ? 'text-forest-800' : status === 'undecided' ? 'text-amber-700' : 'text-ink-600')}>{STATUS_LABEL[status]}</span>
+                  {status === 'quantified' && (
+                    <span className="block tabular-nums text-ink-400">{t(r.kg)} · {pct(totalKg ? r.kg / totalKg : 0)}</span>
+                  )}
+                </span>
+              </div>
+              {status !== 'quantified' && !locked && (
+                <div className="mt-3 grid gap-2 pl-10 sm:grid-cols-2">
+                  <Select
+                    aria-label={`Décision pour la catégorie ${r.cat.n}`}
+                    size="sm"
+                    value={d ? (d.status === 'excluded' ? d.reason ?? 'not_applicable' : 'to_quantify') : ''}
+                    placeholder="Décider…"
+                    onValueChange={v => set(r.cat.n, v === 'to_quantify'
+                      ? { status: 'to_quantify', note: d?.note }
+                      : { status: 'excluded', reason: v as ExclusionReason, note: d?.note })}
+                    options={[
+                      { value: 'to_quantify', label: 'À quantifier (limite déclarée)' },
+                      ...Object.entries(EXCLUSION_REASONS).map(([value, label]) => ({ value, label: `Exclure : ${label.charAt(0).toLowerCase()}${label.slice(1)}` })),
+                    ]}
+                  />
+                  {d && (
+                    <Textarea
+                      aria-label={`Justification de la catégorie ${r.cat.n}`}
+                      rows={1}
+                      maxLength={1000}
+                      value={d.note ?? ''}
+                      onChange={e => set(r.cat.n, { ...d, note: e.target.value })}
+                      placeholder={needsNote || (status === 'excluded' && r.relevant) ? 'Justification requise (estimation, raison…)' : 'Précision pour l’expert (facultatif)'}
+                      className={cn('min-h-9 text-xs', needsNote && 'border-amber-300')}
+                    />
+                  )}
+                </div>
+              )}
+              {status !== 'quantified' && locked && d?.note && <p className="mt-2 pl-10 text-xs text-ink-600">{d.note}</p>}
+            </li>
+          )
+        })}
+      </ul>
+          )}
+        </section>
+      ))}
+      <p className="rounded-xl bg-ivory-100 px-4 py-3 text-[11px] leading-relaxed text-ink-500">{SIGNIFICANCE_CRITERIA}</p>
+      {!locked && (
+        <div className="flex items-center justify-end gap-3">
+          {open > 0 && <span className="text-xs text-amber-700">{open} catégorie{open > 1 ? 's' : ''} à décider ou justifier</span>}
+          <Button onClick={async () => { setBusy(true); await onSave(draft); setBusy(false) }} disabled={busy}>
+            {busy ? <Loader2 className="animate-spin" /> : <Check />} {saved ? 'Mettre à jour l’analyse' : 'Valider l’analyse du scope 3'}
+          </Button>
+        </div>
+      )}
+    </div>
   )
 }
 

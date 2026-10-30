@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
 import { getCompanySession as getSession, parseId } from '@/lib/company'
+import { splitUpstream } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,6 +38,8 @@ export async function GET(
       'SELECT * FROM emission_entries WHERE assessment_id = $1 ORDER BY scope, category, subcategory',
       [assessmentId]
     )
+    // GHG Protocol: the upstream part of scope 1/2 sources is reported as scope 3 category 3
+    const entries = splitUpstream(entriesResult.rows)
 
     // Single pass over all entries — builds every grouping at once
     const ghgProtocol: { scope1: unknown[]; scope2: unknown[]; scope3: unknown[] } = { scope1: [], scope2: [], scope3: [] }
@@ -48,7 +51,7 @@ export async function GET(
     const monthAccum: Record<number, { total: number; s1: number; s2: number; s3: number }> = {}
     const yearAccum: Record<number, { total: number; s1: number; s2: number; s3: number }> = {}
 
-    for (const e of entriesResult.rows) {
+    for (const e of entries) {
       const co2 = parseFloat(e.total_co2eq) || 0
       const sc = e.scope as number
 
@@ -71,6 +74,8 @@ export async function GET(
 
       if (!upstreamVsCombustion[e.category]) upstreamVsCombustion[e.category] = { upstream: 0, combustion: 0, total: 0 }
       upstreamVsCombustion[e.category].total += co2
+      if (e.derived_from != null) upstreamVsCombustion[e.category].upstream += co2
+      else upstreamVsCombustion[e.category].combustion += co2
 
       const isoKey = e.iso_category || 'Autre'
       if (!byIsoCategory[isoKey]) byIsoCategory[isoKey] = { total: 0, scope: sc, count: 0 }
@@ -121,7 +126,7 @@ export async function GET(
 
     return NextResponse.json({
       assessment,
-      entries: entriesResult.rows,
+      entries,
       ghgProtocol,
       byGhgCategory,
       byCategory,

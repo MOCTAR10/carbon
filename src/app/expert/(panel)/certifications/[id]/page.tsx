@@ -11,6 +11,7 @@ import {
 import InspectionCard from '@/components/InspectionCard'
 import CncDepositCard, { CertDocument } from '@/components/CncDepositCard'
 import CertEmissionCharts from '@/components/CertEmissionCharts'
+import type { CopilotReview } from '@/lib/copilot-review'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -93,6 +94,7 @@ interface CertDetail {
   expertReportPdfUrl: string | null
   submittedToCncAt: string | null; cncDepositReference: string | null
   documents: CertDocument[]
+  copilot?: CopilotReview
 }
 
 // ─── Default checklist ────────────────────────────────────────────────────────
@@ -279,6 +281,59 @@ function ScopeBar({ label, value, total, color }: { label: string; value: number
         <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
       </div>
     </div>
+  )
+}
+
+// Company's Scope 3 screening and its explanations of the Copilote alerts
+const S3_STATUS: Record<string, { label: string; cls: string }> = {
+  quantified: { label: 'Quantifiée', cls: 'text-emerald-400' },
+  excluded: { label: 'Exclue', cls: 'text-gray-400' },
+  to_quantify: { label: 'À quantifier', cls: 'text-amber-400' },
+  undecided: { label: 'Non examinée', cls: 'text-red-400' },
+}
+
+function CopilotReviewCard({ review }: { review: CopilotReview }) {
+  const quantified = review.scope3.filter(r => r.status === 'quantified').length
+  return (
+    <Card title="Périmètre scope 3 et justifications de l’entreprise" icon={Layers}>
+      <p className="text-xs text-gray-400 mb-3">
+        {review.scope3Validated
+          ? `Analyse des 15 catégories validée par l’entreprise : ${quantified} quantifiée${quantified > 1 ? 's' : ''}. Vérifiez les motifs d’exclusion des catégories pertinentes.`
+          : 'L’entreprise n’a pas validé son analyse du scope 3 : exclusions par défaut selon son secteur.'}
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead><tr className="text-left text-gray-500 border-b border-gray-700">
+            <th className="py-1.5 pr-2">Cat.</th><th className="py-1.5 pr-2">Catégorie</th><th className="py-1.5 pr-2">Statut</th><th className="py-1.5">Motif / justification</th>
+          </tr></thead>
+          <tbody>
+            {review.scope3.map(r => (
+              <tr key={r.n} className="border-b border-gray-700/50 align-top">
+                <td className="py-1.5 pr-2 text-gray-400 tabular-nums">{r.n}</td>
+                <td className="py-1.5 pr-2 text-gray-200">{r.label}{r.relevant && <span className="ml-1.5 text-[10px] text-amber-300">pertinente</span>}</td>
+                <td className={`py-1.5 pr-2 whitespace-nowrap ${S3_STATUS[r.status]?.cls ?? ''}`}>
+                  {S3_STATUS[r.status]?.label ?? r.status}{r.status === 'quantified' && <span className="text-gray-500"> · {(r.kg / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} t</span>}
+                </td>
+                <td className="py-1.5 text-gray-300">{[r.reason, r.note].filter(Boolean).join(' — ') || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {review.notes.length > 0 && (
+        <div className="mt-4 pt-3 border-t border-gray-700">
+          <p className="text-xs text-gray-500 mb-2">Alertes du Copilote expliquées par l’entreprise ({review.notes.length})</p>
+          <ul className="space-y-2">
+            {review.notes.map(n => (
+              <li key={n.id} className="text-sm">
+                <p className="text-gray-200">{n.title}</p>
+                <p className="text-gray-400 italic">{n.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Card>
   )
 }
 
@@ -853,6 +908,8 @@ export default function ExpertCertDetailPage() {
           </div>
         )}
       </Card>
+
+      {cert.copilot && <CopilotReviewCard review={cert.copilot} />}
 
       {/* ── DGEPN deposit & certificate (after the field audit) ── */}
       {['audit_done', 'submitted_to_cnc', 'certified'].includes(cert.status) && (

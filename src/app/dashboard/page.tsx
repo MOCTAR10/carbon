@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import {
   Building2, ClipboardList, Plus, ArrowRight, ArrowUpRight, Leaf, Upload, Award,
   Globe2, RefreshCw, Check, FileCheck2, Link2, ShieldCheck, PencilLine, Send,
-  AlertTriangle, CalendarRange, type LucideIcon,
+  AlertTriangle, CalendarRange, CircleDot, Sparkles, type LucideIcon,
 } from 'lucide-react'
 import { cn, fmtCO2, fmtCO2Text, fmtDate, fmtPct, co2UnitFor, plural, SCOPES, type CO2Unit } from '@/lib/utils'
 import { sectorLabel } from '@/lib/sectors'
@@ -203,6 +203,7 @@ export default function DashboardPage() {
 
           {latestYear && <Reveal><FootprintHero byYear={byYear} latest={latestYear} /></Reveal>}
           <Reveal><NextStepCard next={next} /></Reveal>
+          <Reveal><CopilotTodo /></Reveal>
         </>
       )}
 
@@ -538,6 +539,53 @@ function FootprintHero({ byYear, latest }: { byYear: YearRow[]; latest: YearRow 
         ))}
       </dl>
     </section>
+  )
+}
+
+interface TodoItem { id: string; severity: 'warning' | 'info'; title: string; detail: string; href: string }
+
+/** Copilote reminders across sites: last month to enter, profiles to confirm, sites without a bilan */
+function CopilotTodo() {
+  const [items, setItems] = useState<TodoItem[] | null>(null)
+  const [all, setAll] = useState(false)
+  useEffect(() => {
+    fetch('/api/dashboard/copilot', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : { items: [] }))
+      .then(d => setItems(d.items ?? []))
+      .catch(() => setItems([]))
+  }, [])
+  if (!items?.length) return null
+  const shown = all ? items : items.slice(0, 4)
+  return (
+    <Card className="p-5 sm:p-6">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">
+          <Sparkles className="size-3.5" /> Copilote · À faire
+        </p>
+        <span className="text-xs text-ink-400">{plural(items.length, 'point', 'points')}</span>
+      </div>
+      <ul className="divide-y divide-ivory-200">
+        {shown.map(it => (
+          <li key={it.id}>
+            <Link href={it.href} className="group flex items-start gap-3 py-2.5">
+              {it.severity === 'warning'
+                ? <AlertTriangle className="mt-0.5 size-4 flex-shrink-0 text-amber-600" />
+                : <CircleDot className="mt-0.5 size-4 flex-shrink-0 text-forest-500" />}
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-forest-900 group-hover:underline">{it.title}</span>
+                <span className="block text-xs text-ink-500">{it.detail}</span>
+              </span>
+              <ArrowRight className="mt-0.5 size-4 flex-shrink-0 text-ink-300 transition-transform group-hover:translate-x-0.5 group-hover:text-forest-700" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {items.length > 4 && (
+        <button type="button" onClick={() => setAll(a => !a)} className="mt-1 text-xs font-semibold text-forest-700 hover:underline">
+          {all ? 'Réduire' : `Voir les ${items.length} points`}
+        </button>
+      )}
+    </Card>
   )
 }
 

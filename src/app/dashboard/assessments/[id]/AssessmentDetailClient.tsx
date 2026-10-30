@@ -28,8 +28,10 @@ import { DocumentsSheet, type AuditDoc } from './DocumentsSheet'
 import { FactorPicker } from './FactorPicker'
 import { DetailSkeleton } from './DetailSkeleton'
 import { CopilotCard, CopilotSheet, type CopilotView } from './Copilot'
+import { scopesOf, upstreamPerUnit, UPSTREAM_GHG_CATEGORY, UPSTREAM_ISO_CATEGORY } from '@/lib/scope-split'
 import {
-  analyse, buildHints, buildPlan, checklist, resolveAnswers, type Answers, type Context, type Hint, type Previous,
+  analyse, buildHints, buildPlan, checklist, defaultScreening, resolveAnswers, scope3Hints, screenScope3,
+  type Answers, type Context, type Hint, type Notes, type Previous, type Scope3Screening,
 } from '@/lib/copilot'
 
 /* ============================================================
@@ -52,6 +54,10 @@ interface Assessment {
 
 interface Profile {
   answers: Answers
+  /** Scope 3 screening (own, or inherited from the previous bilan of the site) */
+  scope3: Scope3Screening
+  scope3Saved: boolean
+  notes: Notes
   confirmed: boolean
   inherited: boolean
   previous: { id: number; year: number } | null
@@ -93,9 +99,10 @@ function totalsOf(q: Quantities) {
   for (const [fid, byMonth] of Object.entries(q)) {
     const f = FACTORS.get(fid)
     if (!f) continue
-    const kg = sumMonths(byMonth) * f.factorTotal
-    t.total += kg
-    t.scopes[f.scope - 1] += kg
+    const q = sumMonths(byMonth)
+    t.total += q * f.factorTotal
+    // Scope 1/2 = combustion; their upstream part is scope 3 (GHG Protocol)
+    scopesOf(f, q).forEach((kg, i) => { t.scopes[i] += kg })
   }
   return t
 }
@@ -149,7 +156,7 @@ export default function AssessmentDetailClient() {
   const [library, setLibraryState] = useState<LibraryFactor[]>([])
   /** Factors the bilan held when loaded: retired ones stay visible for them */
   const [usedAtLoad, setUsedAtLoad] = useState<Set<string>>(new Set())
-  const [profile, setProfile] = useState<Profile>({ answers: {}, confirmed: false, inherited: false, previous: null })
+  const [profile, setProfile] = useState<Profile>({ answers: {}, scope3: {}, scope3Saved: false, notes: {}, confirmed: false, inherited: false, previous: null })
   const [previous, setPrevious] = useState<Previous | null>(null)
   const [copilotOpen, setCopilotOpen] = useState(false)
   const [copilotView, setCopilotView] = useState<CopilotView>('profile')
@@ -219,7 +226,7 @@ export default function AssessmentDetailClient() {
       const res = await fetch(`/api/assessments/${assessmentId}/profile`)
       if (!res.ok) return
       const p: Profile = await res.json()
-      setProfile(p)
+      setProfile({ ...p, scope3: p.scope3 ?? {}, notes: p.notes ?? {} })
       if (p.previous) {
         const e = await fetch(`/api/emissions?assessmentId=${p.previous.id}`)
         if (!e.ok) return
@@ -293,11 +300,17 @@ export default function AssessmentDetailClient() {
     for (const [fid, byMonth] of Object.entries(qty)) {
       const si = FACTORS.get(fid)
       if (!si?.ghgCategory) continue
-      const kg = sumMonths(byMonth) * si.factorTotal
-      if (!kg) continue
-      map[si.ghgCategory] = (map[si.ghgCategory] || 0) + kg
-      const isoKey = `${si.isoCategory} — ${si.ghgCategory.split(' ').slice(1).join(' ')}`
-      iso[isoKey] = (iso[isoKey] || 0) + kg
+      const q = sumMonths(byMonth)
+      if (!q) continue
+      const up = q * upstreamPerUnit(si)
+      const add = (cat: string, isoCode: string, kg: number) => {
+        if (!kg) return
+        map[cat] = (map[cat] || 0) + kg
+        const isoKey = `${isoCode} — ${cat.split(' ').slice(1).join(' ')}`
+        iso[isoKey] = (iso[isoKey] || 0) + kg
+      }
+      add(si.ghgCategory, si.isoCategory, q * si.factorTotal - up)
+      add(UPSTREAM_GHG_CATEGORY, UPSTREAM_ISO_CATEGORY, up)
     }
     return {
       ghg: Object.entries(map).sort((a, b) => b[1] - a[1]),
@@ -314,14 +327,19 @@ export default function AssessmentDetailClient() {
   }), [assessment])
   const answers = useMemo(() => resolveAnswers(profile.answers, ctx), [profile.answers, ctx])
   const plan = useMemo(() => buildPlan(answers, ctx, library, qty), [answers, ctx, library, qty])
+  const screening = useMemo(() => ({ ...defaultScreening(ctx), ...profile.scope3 }), [ctx, profile.scope3])
+  const scope3 = useMemo(() => screenScope3(ctx, library, qty, screening), [ctx, library, qty, screening])
   const hints = useMemo(
-    () => buildHints({ plan, factors: library, qty, docs, year, months, ctx, previous }),
-    [plan, library, qty, docs, year, months, ctx, previous],
+    () => [
+      ...buildHints({ plan, factors: library, qty, docs, year, months, ctx, previous }),
+      ...(profile.confirmed ? scope3Hints(scope3) : []),
+    ],
+    [plan, library, qty, docs, year, months, ctx, previous, profile.confirmed, scope3],
   )
   const analysis = useMemo(() => analyse(plan, library, qty), [plan, library, qty])
   const checks = useMemo(
-    () => checklist({ profileConfirmed: profile.confirmed, plan, hints, saved: !dirty, hasData: totals.total > 0, hasPrevious: !!previous }),
-    [profile.confirmed, plan, hints, dirty, totals.total, previous],
+    () => checklist({ profileConfirmed: profile.confirmed, plan, hints, saved: !dirty, hasData: totals.total > 0, hasPrevious: !!previous, notes: profile.notes, scope3 }),
+    [profile.confirmed, plan, hints, dirty, totals.total, previous, profile.notes, scope3],
   )
   const factorsById = useMemo(() => new Map(library.map(f => [f.id, f])), [library])
   const openCopilot = (view: CopilotView) => { setCopilotView(view); setCopilotOpen(true) }
@@ -369,6 +387,43 @@ export default function AssessmentDetailClient() {
       return true
     } catch {
       toast.error('Enregistrement du profil impossible.')
+      return false
+    }
+  }
+
+  const putProfile = async (body: Record<string, unknown>) => {
+    const res = await fetch(`/api/assessments/${assessmentId}/profile`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    })
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error)
+    return res.json()
+  }
+
+  const saveScope3 = async (next: Scope3Screening) => {
+    try {
+      const p = await putProfile({ scope3: next })
+      setProfile(prev => ({ ...prev, scope3: p.scope3, scope3Saved: true }))
+      toast.success('Analyse du scope 3 enregistrée', { description: 'L’expert verra vos exclusions et leurs motifs.' })
+      return true
+    } catch (e) {
+      toast.error((e as Error).message || 'Enregistrement impossible.')
+      return false
+    }
+  }
+
+  /** Explanation of a Copilote alert for the expert; an empty text removes it */
+  const justifyHint = async (hintId: string, text: string) => {
+    const notes: Notes = { ...profile.notes }
+    const title = hints.find(h => h.id === hintId)?.title
+    if (text.trim()) notes[hintId] = { text: text.trim(), at: new Date().toISOString(), title }
+    else delete notes[hintId]
+    try {
+      const p = await putProfile({ notes })
+      setProfile(prev => ({ ...prev, notes: p.notes }))
+      toast.success(text.trim() ? 'Justification enregistrée' : 'Justification retirée')
+      return true
+    } catch {
+      toast.error('Enregistrement impossible.')
       return false
     }
   }
@@ -717,7 +772,7 @@ export default function AssessmentDetailClient() {
       {/* ---- COPILOTE ---- */}
       {!locked && library.length > 0 && (
         <Reveal>
-          <CopilotCard confirmed={profile.confirmed} plan={plan} hints={hints} checks={checks} analysis={analysis} onOpen={openCopilot} />
+          <CopilotCard confirmed={profile.confirmed} plan={plan} hints={hints} notes={profile.notes} checks={checks} analysis={analysis} onOpen={openCopilot} />
         </Reveal>
       )}
 
@@ -1036,6 +1091,11 @@ export default function AssessmentDetailClient() {
           onAddFactor={f => { setCopilotOpen(false); revealFactor(f) }}
           onGoto={gotoHint}
           onReplace={replaceFactor}
+          scope3={scope3}
+          scope3Saved={profile.scope3Saved}
+          onSaveScope3={saveScope3}
+          notes={profile.notes}
+          onJustify={justifyHint}
         />
       )}
 

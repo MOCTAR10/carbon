@@ -8,6 +8,7 @@ import { generateExpertReportPDF, AuditChecklistData, MonthRow } from '@/lib/doc
 import QRCode from 'qrcode'
 import fs from 'fs'
 import path from 'path'
+import { splitUpstream } from '@/lib/scope-split'
 
 export class ReportUnavailableError extends Error {}
 
@@ -107,13 +108,14 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
   const entriesResult = await query(
     `SELECT id, scope, category, subcategory, factor_name,
             quantity, unit, factor_value, total_co2eq,
-            month, ghg_category, description
+            month, ghg_category, description, emission_factor_id, upstream_value, upstream_co2eq
      FROM emission_entries
      WHERE assessment_id = $1
      ORDER BY scope, category, factor_name`,
     [r.assessment_id]
   )
-  const entries = entriesResult.rows.map((e: Record<string, unknown>) => ({
+  // GHG Protocol: the upstream part of scope 1/2 sources is scope 3 category 3
+  const entries = splitUpstream(entriesResult.rows).map((e: Record<string, unknown>) => ({
     id:          Number(e.id),
     scope:       Number(e.scope),
     category:    String(e.category ?? ''),

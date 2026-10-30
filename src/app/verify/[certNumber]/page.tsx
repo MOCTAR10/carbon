@@ -5,6 +5,7 @@ import { SCOPES, co2UnitFor, fmtCO2, fmtPct, MONTHS_FR, type CO2Unit } from '@/l
 import { sectorLabel } from '@/lib/sectors'
 import { CATEGORY_LABELS } from '@/lib/emission-factors'
 import { siteTypeLabel } from '@/app/dashboard/reports/report-utils'
+import { SPLIT_ENTRIES_SQL } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
 
@@ -72,8 +73,7 @@ async function getCert(certNumber: string): Promise<CertData | null> {
 
     const entriesResult = await query(
       `SELECT category, scope, SUM(total_co2eq) AS total_co2eq
-       FROM emission_entries
-       WHERE assessment_id = $1
+       FROM ${SPLIT_ENTRIES_SQL} e
        GROUP BY category, scope
        ORDER BY SUM(total_co2eq) DESC
        LIMIT 8`,

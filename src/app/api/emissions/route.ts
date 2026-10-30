@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { query, withTransaction } from '@/lib/db'
 import { getCompanySession, unauthorized, parseId, certificationLock, lockedResponse } from '@/lib/company'
 import { getFactorMap } from '@/lib/factor-library'
+import { upstreamPerUnit, UPDATE_ASSESSMENT_TOTALS_SQL } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
 
@@ -80,10 +81,11 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: `Période hors du périmètre du bilan (${factor.nameFr}, ${month}/${year})` }, { status: 400 })
       }
       if (quantity === 0) continue
+      const up = upstreamPerUnit(factor)
       rows.push([
         factor.category, factor.subcategory, factor.id, factor.nameFr, quantity, factor.unit,
         factor.factorTotal, quantity * factor.factorTotal, factor.scope, factor.ghgCategory, factor.isoCategory,
-        `${factor.nameFr} - ${factor.source}`, factor.region || null, month, year,
+        `${factor.nameFr} - ${factor.source}`, factor.region || null, month, year, up, quantity * up,
       ])
     }
 
@@ -97,32 +99,21 @@ export async function POST(request: NextRequest) {
         const result = await client.query(
           `INSERT INTO emission_entries
            (assessment_id, category, subcategory, emission_factor_id, factor_name, quantity, unit,
-            factor_value, total_co2eq, scope, ghg_category, iso_category, description, source_characterization, month, year)
+            factor_value, total_co2eq, scope, ghg_category, iso_category, description, source_characterization, month, year,
+            upstream_value, upstream_co2eq)
            SELECT $1, * FROM unnest(
              $2::text[], $3::text[], $4::text[], $5::text[], $6::numeric[], $7::text[],
              $8::numeric[], $9::numeric[], $10::int[], $11::text[], $12::text[],
-             $13::text[], $14::text[], $15::int[], $16::int[]
+             $13::text[], $14::text[], $15::int[], $16::int[], $17::numeric[], $18::numeric[]
            )
            RETURNING *`,
-          [assessmentId, ...Array.from({ length: 15 }, (_, i) => cols(i))]
+          [assessmentId, ...Array.from({ length: 17 }, (_, i) => cols(i))]
         )
         insertedEntries = result.rows
       }
 
-      const totals = await client.query(
-        `SELECT
-          COALESCE(SUM(total_co2eq), 0) as total,
-          COALESCE(SUM(CASE WHEN scope = 1 THEN total_co2eq ELSE 0 END), 0) as scope1,
-          COALESCE(SUM(CASE WHEN scope = 2 THEN total_co2eq ELSE 0 END), 0) as scope2,
-          COALESCE(SUM(CASE WHEN scope = 3 THEN total_co2eq ELSE 0 END), 0) as scope3
-         FROM emission_entries WHERE assessment_id = $1`,
-        [assessmentId]
-      )
-
-      await client.query(
-        'UPDATE assessments SET total_co2eq = $1, scope1_co2eq = $2, scope2_co2eq = $3, scope3_co2eq = $4, updated_at = NOW() WHERE id = $5',
-        [totals.rows[0].total, totals.rows[0].scope1, totals.rows[0].scope2, totals.rows[0].scope3, assessmentId]
-      )
+      // Scope 1/2 = combustion only; the upstream part of their factors is scope 3 (see lib/scope-split)
+      const totals = await client.query(UPDATE_ASSESSMENT_TOTALS_SQL, [assessmentId])
 
       return { insertedEntries, totals }
     })
