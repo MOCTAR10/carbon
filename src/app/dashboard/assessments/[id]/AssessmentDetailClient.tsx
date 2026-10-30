@@ -224,8 +224,14 @@ export default function AssessmentDetailClient() {
         const e = await fetch(`/api/emissions?assessmentId=${p.previous.id}`)
         if (!e.ok) return
         const kgByFactor: Record<string, number> = {}
-        for (const r of await e.json()) kgByFactor[r.emission_factor_id] = (kgByFactor[r.emission_factor_id] || 0) + (Number(r.total_co2eq) || 0)
-        setPrevious({ year: p.previous.year, kgByFactor })
+        const kgByMonth: Record<string, Record<number, number>> = {}
+        for (const r of await e.json()) {
+          const id: string = r.emission_factor_id
+          const kg = Number(r.total_co2eq) || 0
+          kgByFactor[id] = (kgByFactor[id] || 0) + kg
+          kgByMonth[id] = { ...kgByMonth[id], [r.month]: (kgByMonth[id]?.[r.month] || 0) + kg }
+        }
+        setPrevious({ year: p.previous.year, kgByFactor, kgByMonth })
       }
     } catch { /* Copilote unavailable: data entry still works */ }
   }, [assessmentId])

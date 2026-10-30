@@ -9,6 +9,8 @@ import {
 
 const ALL_MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 const monthly = (v: number, months = ALL_MONTHS) => Object.fromEntries(months.map(m => [m, v]))
+// Checks run as if the financial year were over, unless a test says otherwise
+const YEAR_OVER = new Date(YEAR + 1, 0, 15)
 const ids = (hints: { id: string }[]) => hints.map(h => h.id)
 
 test.describe('Copilote carbone — règles métier', () => {
@@ -59,7 +61,7 @@ test.describe('Copilote carbone — règles métier', () => {
     }
     const plan = buildPlan(answers, BANK, library, qty)
     const docs = ALL_MONTHS.map(m => ({ emission_factor_id: 'defra24_diesel_station_l', month: m, year: YEAR }))
-    const hints = buildHints({ plan, factors: library, qty, docs, year: YEAR, months: ALL_MONTHS, ctx: BANK })
+    const hints = buildHints({ plan, factors: library, qty, docs, year: YEAR, months: ALL_MONTHS, ctx: BANK, today: YEAR_OVER })
     const h = ids(hints)
     expect(h).toContain('gap:elec_ember_gabon')
     const spike = hints.find(x => x.id === 'spike:elec_ember_gabon:6')!
@@ -80,7 +82,7 @@ test.describe('Copilote carbone — règles métier', () => {
 
     const qty: Quantities = { elec_gabon: monthly(10), elec_ember_cameroun: monthly(10) }
     const plan = buildPlan(answers, BANK, library, qty)
-    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK })
+    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, today: YEAR_OVER })
     expect(hints.find(x => x.id === 'retired:elec_gabon')?.replacementId).toBe('elec_ember_gabon')
     expect(hints.find(x => x.id === 'country:elec_ember_cameroun')?.replacementId).toBe('elec_ember_gabon')
     // 240 kWh/year on 800 m² of offices: far below the usual range
@@ -92,10 +94,30 @@ test.describe('Copilote carbone — règles métier', () => {
     const qty: Quantities = { elec_ember_gabon: monthly(1000) } // 6,3 t
     const plan = buildPlan(answers, BANK, library, qty)
     const previous = { year: YEAR - 1, kgByFactor: { elec_gabon: 2000, r410a: 1924 } } // 2 t, fuites l'an dernier
-    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, previous })
+    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, previous, today: YEAR_OVER })
     expect(hints.find(x => x.id === 'yoy:electricity')?.title).toMatch(/\+\d+/)
     expect(ids(hints)).toContain('yoymissing:refrigerants')
     expect(ids(hints)).not.toContain('missing:refrigerants')
+  })
+
+  test('exercice en cours : seuls les mois écoulés sont attendus et comparés', () => {
+    const answers = resolveAnswers({}, BANK)
+    const nineMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    const qty: Quantities = { elec_ember_gabon: monthly(1000, nineMonths) }
+    const plan = buildPlan(answers, BANK, library, qty)
+    // Same consumption as last year, month by month: no "-25 %" just because the year is not over
+    const kgLastYear = 1000 * library.find(f => f.id === 'elec_ember_gabon')!.factorTotal
+    const previous = { year: YEAR - 1, kgByFactor: { elec_ember_gabon: kgLastYear * 12 }, kgByMonth: { elec_ember_gabon: monthly(kgLastYear) } }
+    const midOctober = new Date(YEAR, 9, 15)
+    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, previous, today: midOctober })
+    expect(ids(hints)).not.toContain('gap:elec_ember_gabon')
+    expect(ids(hints)).not.toContain('yoy:electricity')
+    // September left empty: now it is missing
+    const late = buildHints({ plan, factors: library, qty: { elec_ember_gabon: monthly(1000, nineMonths.slice(0, 8)) }, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, today: midOctober })
+    expect(late.find(x => x.id === 'gap:elec_ember_gabon')?.title).toContain('1 mois')
+    // A drop on the same months is still caught, with the period named
+    const half = buildHints({ plan, factors: library, qty: { elec_ember_gabon: monthly(400, nineMonths) }, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, previous, today: midOctober })
+    expect(half.find(x => x.id === 'yoy:electricity')?.title).toContain('(janvier à septembre)')
   })
 
   test('analyse : incertitude GIEC approche 1 et postes significatifs', () => {

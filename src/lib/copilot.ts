@@ -315,6 +315,16 @@ export interface Previous {
   year: number
   /** factorId → kgCO2e of the previous bilan of the same site (values as saved then) */
   kgByFactor: Record<string, number>
+  /** factorId → month → kgCO2e, for like-for-like comparison of a year in progress */
+  kgByMonth?: Record<string, Record<number, number>>
+}
+
+/** Months of the bilan period already ended at `today` (a past year: all of them) */
+export function elapsedMonths(months: number[], year: number, today: Date): number[] {
+  const y = today.getFullYear()
+  if (year < y) return months
+  if (year > y) return []
+  return months.filter(m => m < today.getMonth() + 1)
 }
 
 export function buildHints(opts: {
@@ -326,11 +336,16 @@ export function buildHints(opts: {
   months: number[]
   ctx: Context
   previous?: Previous | null
+  /** Reference date for the months already ended (defaults to now) */
+  today?: Date
 }): Hint[] {
   const { plan, factors, qty, docs, year, months, ctx, previous } = opts
   const byId = new Map(factors.map(f => [f.id, f]))
   const hints: Hint[] = []
   const monthly = new Set(plan.filter(p => p.monthly).flatMap(p => p.usedIds))
+  // A financial year in progress: only the months already ended are expected (and compared)
+  const due = elapsedMonths(months, year, opts.today ?? new Date())
+  const partial = due.length < months.length
 
   for (const [fid, byMonth] of Object.entries(qty)) {
     const f = byId.get(fid)
@@ -339,8 +354,8 @@ export function buildHints(opts: {
     const filled = months.filter(m => (byMonth[m] ?? 0) > 0)
 
     // Recurring consumption with holes in the period
-    if (monthly.has(fid) && filled.length < months.length) {
-      const missing = months.filter(m => !((byMonth[m] ?? 0) > 0))
+    const missing = due.filter(m => !((byMonth[m] ?? 0) > 0))
+    if (monthly.has(fid) && missing.length) {
       hints.push({ id: `gap:${fid}`, severity: 'warning', factorId: fid, month: missing[0],
         title: `${f.nameFr} : ${missing.length} mois sans donnée`,
         detail: `Consommation attendue chaque mois. Manquant : ${listMonths(missing)}. Si l’activité était arrêtée, précisez-le dans le message à l’expert.` })
@@ -426,20 +441,27 @@ export function buildHints(opts: {
   }
 
   // Year-on-year consistency with the previous bilan of the site
-  if (previous) {
+  // Like for like: the same months in both years (all of them once the year is over)
+  if (previous && due.length) {
+    const period = partial ? ` (${MONTHS[due[0] - 1]} à ${MONTHS[due[due.length - 1] - 1]})` : ''
+    const kgIn = (byMonth: Record<number, number> | undefined, f: LibraryFactor) => due.reduce((s, m) => s + (byMonth?.[m] ?? 0), 0) * f.factorTotal
     for (const p of plan) {
-      const prevKg = Object.entries(previous.kgByFactor).filter(([id]) => byId.has(id) && belongsTo(p, byId.get(id)!)).reduce((s, [, kg]) => s + kg, 0)
+      const ids = Object.keys(previous.kgByFactor).filter(id => byId.has(id) && belongsTo(p, byId.get(id)!))
+      const prevKg = ids.reduce((s, id) => s + (previous.kgByMonth?.[id]
+        ? due.reduce((t, m) => t + (previous.kgByMonth![id][m] ?? 0), 0)
+        : previous.kgByFactor[id] * due.length / 12), 0)
       if (prevKg <= 0) continue
+      const kg = p.usedIds.reduce((s, id) => s + kgIn(qty[id], byId.get(id)!), 0)
       if (!p.covered) {
         hints.push({ id: `yoymissing:${p.id}`, severity: 'warning',
           title: `${p.label} : présent en ${previous.year}, absent cette année`,
-          detail: `${fr(prevKg / 1000, 1)} tCO₂e déclarées en ${previous.year}. Si l’activité a cessé, indiquez-le à l’expert ; sinon complétez la saisie.` })
-      } else {
-        const ratio = p.kg / prevKg
+          detail: `${fr(prevKg / 1000, 1)} tCO₂e déclarées en ${previous.year}${period}. Si l’activité a cessé, indiquez-le à l’expert ; sinon complétez la saisie.` })
+      } else if (kg > 0) {
+        const ratio = kg / prevKg
         if (ratio > 1.5 || ratio < 0.67) {
           hints.push({ id: `yoy:${p.id}`, severity: 'info', factorId: p.usedIds[0],
-            title: `${p.label} : ${ratio > 1 ? '+' : ''}${fr((ratio - 1) * 100)} % par rapport à ${previous.year}`,
-            detail: `${fr(p.kg / 1000, 1)} tCO₂e contre ${fr(prevKg / 1000, 1)} en ${previous.year}. Une variation forte doit s’expliquer (activité, période, facteur) : l’expert la demandera.` })
+            title: `${p.label} : ${ratio > 1 ? '+' : ''}${fr((ratio - 1) * 100)} % par rapport à ${previous.year}${period}`,
+            detail: `${fr(kg / 1000, 1)} tCO₂e contre ${fr(prevKg / 1000, 1)} en ${previous.year}, sur les mêmes mois. Une variation forte doit s’expliquer (activité, périmètre, facteur) : l’expert la demandera.` })
         }
       }
     }
