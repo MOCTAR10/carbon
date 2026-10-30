@@ -527,18 +527,18 @@ export default function ExpertCertDetailPage() {
     <div className="space-y-5 max-w-4xl">
 
       {/* ── Header ── */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="min-w-0">
           <button onClick={() => router.back()} className="text-xs text-gray-500 hover:text-gray-300 mb-2 flex items-center gap-1">← Retour</button>
-          <h1 className="text-2xl font-bold text-white">{cert.assessmentName}</h1>
+          <h1 className="break-words text-xl font-bold text-white sm:text-2xl">{cert.assessmentName}</h1>
           <p className="text-gray-400 text-sm mt-0.5">{cert.companyName} · {cert.assessmentYear}</p>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0">
           <span className={`text-xs px-3 py-1.5 rounded-full ${s.cls}`}>{s.label}</span>
           <button
             onClick={handleDownloadPdf}
             disabled={generatingPdf}
-            className="flex items-center gap-1.5 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+            className="flex min-h-9 items-center gap-1.5 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white px-3 py-2 rounded-lg transition-colors disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             {generatingPdf ? 'Génération…' : 'Rapport PDF'}
@@ -592,11 +592,11 @@ export default function ExpertCertDetailPage() {
 
       {/* ── CO₂ Summary ── */}
       <Card title="Bilan carbone — Synthèse" icon={FileText}>
-        <div className="grid grid-cols-3 gap-3 mb-5">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
           {([1, 2, 3] as const).map(sc => (
             <div key={sc} className={`rounded-xl p-3 ${SCOPE_BG[sc]}`}>
               <p className="text-xs text-gray-400">Scope {sc}</p>
-              <p className={`text-sm font-bold mt-0.5 ${SCOPE_TEXT[sc]}`}>
+              <p className={`break-words text-xs sm:text-sm font-bold mt-0.5 ${SCOPE_TEXT[sc]}`}>
                 {fmt(sc === 1 ? Number(cert.scope1) : sc === 2 ? Number(cert.scope2) : Number(cert.scope3))}
               </p>
             </div>
@@ -621,7 +621,7 @@ export default function ExpertCertDetailPage() {
         const failCount = checks.filter(c => c.status === 'fail').length
         return (
           <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-700 flex items-center justify-between">
+            <div className="px-4 sm:px-5 py-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2 className="text-sm font-semibold text-gray-300 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4" />Pré-validation automatique
               </h2>
@@ -939,7 +939,7 @@ export default function ExpertCertDetailPage() {
           ─── GRILLE D'AUDIT — 6 sections ─────────────────────────────────────
           ══════════════════════════════════════════════════════════════════════ */}
       <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-700 flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h2 className="text-sm font-semibold text-gray-300 flex items-center gap-2">
             <ListChecks className="w-4 h-4" />Grille d&apos;audit GreenLeaves — Méthodologie nationale GHG-001
           </h2>
@@ -1073,7 +1073,7 @@ export default function ExpertCertDetailPage() {
                         <CheckRow label="La visite de site a été effectuée" checked={cl.site_visit.visit_conducted} disabled={isReadOnly}
                           onChange={() => patchSection('site_visit', 'visit_conducted', !cl.site_visit.visit_conducted)} />
                         {cl.site_visit.visit_conducted && (
-                          <div className="grid grid-cols-2 gap-3">
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                               <label className="block text-xs text-gray-500 mb-1">Date de la visite</label>
                               <input type="date" disabled={isReadOnly} value={cl.site_visit.visit_date}

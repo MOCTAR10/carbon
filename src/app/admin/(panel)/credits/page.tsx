@@ -307,7 +307,7 @@ function TxModal({ credit, action, onClose, onDone }: TxModalProps) {
 
         {/* Retire fields */}
         {action === 'retire' && (<>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="text-xs font-semibold text-gray-500 mb-1 block">Quantité *</label>
               <input type="number" min="0.01" step="0.01" max={credit.quantity_active} value={quantity} onChange={e => setQuantity(e.target.value)} required
@@ -337,7 +337,7 @@ function TxModal({ credit, action, onClose, onDone }: TxModalProps) {
 
         {/* Cancel fields */}
         {action === 'cancel' && (<>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="text-xs font-semibold text-gray-500 mb-1 block">Quantité *</label>
               <input type="number" min="0.01" step="0.01" max={credit.quantity_active} value={quantity} onChange={e => setQuantity(e.target.value)} required
@@ -364,7 +364,7 @@ function TxModal({ credit, action, onClose, onDone }: TxModalProps) {
 
         {/* Link Verra */}
         {action === 'link_verra' && (<>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="text-xs font-semibold text-gray-500 mb-1 block">ID Projet Verra</label>
               <input type="text" value={verraProjectId} onChange={e => setVerraId(e.target.value)} placeholder="ex: 4271"

@@ -240,7 +240,7 @@ export default function AdminDashboard() {
               Gérer <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {pipelineSteps.map(s => (
               <div key={s.label} className="text-center">
                 <div className="text-3xl font-bold text-white mb-1">{s.value}</div>

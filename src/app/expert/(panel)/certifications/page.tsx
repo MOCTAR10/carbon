@@ -101,11 +101,11 @@ export default function ExpertCertificationsPage() {
             <Link
               key={c.id}
               href={`/expert/certifications/${c.id}`}
-              className="block bg-gray-800 border border-gray-700 rounded-xl p-5 hover:border-blue-500/40 transition-colors"
+              className="block bg-gray-800 border border-gray-700 rounded-xl p-4 sm:p-5 hover:border-blue-500/40 transition-colors"
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1.5">
+                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
                     <span className={`inline-flex items-center text-xs px-2 py-1 rounded-full ${s.cls}`}>{s.label}</span>
                     {c.certificateNumber && (
                       <span className="text-xs text-gray-500 font-mono">#{c.certificateNumber}</span>
@@ -113,13 +113,13 @@ export default function ExpertCertificationsPage() {
                   </div>
                   <h3 className="font-semibold text-white">{c.assessmentName}</h3>
                   <p className="text-sm text-gray-400 mt-0.5">{c.companyName} · {c.siteName} · {c.assessmentYear}</p>
-                  <div className="flex gap-4 mt-2 text-xs text-gray-500">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-gray-500">
                     <span>Assigné le {fmtDate(c.requestedAt)}</span>
                     {c.certifiedAt && <span>Certifié le {fmtDate(c.certifiedAt)}</span>}
                   </div>
                 </div>
-                <div className="flex items-center gap-3 flex-shrink-0">
-                  <div className="text-right">
+                <div className="flex items-center gap-3 sm:flex-shrink-0">
+                  <div className="sm:text-right">
                     <p className="text-sm font-bold text-brand-400">{fmt(c.totalCo2eq)}</p>
                   </div>
                   {c.status === 'certified' && c.certificateNumber && (

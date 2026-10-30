@@ -296,8 +296,8 @@ export default function ExpertDashboard() {
               <span className="text-sm font-normal text-gray-500 ml-2">({recentDone.length} dossiers clôturés)</span>
             </h2>
           </div>
-          <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
+          <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="text-xs text-gray-500 border-b border-gray-700 bg-gray-800/80">
                   <th className="text-left py-2.5 px-4 font-medium">Entreprise</th>

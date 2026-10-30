@@ -334,13 +334,13 @@ export default function AdminCertDetailPage() {
     <div className="space-y-5 max-w-4xl">
 
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="min-w-0">
           <button onClick={() => router.back()} className="text-xs text-gray-500 hover:text-gray-300 mb-2 flex items-center gap-1">← Retour</button>
-          <h1 className="text-2xl font-bold text-white">{cert.assessmentName}</h1>
+          <h1 className="break-words text-xl font-bold text-white sm:text-2xl">{cert.assessmentName}</h1>
           <p className="text-gray-400 text-sm mt-0.5">{cert.companyName} · {cert.siteName} · {cert.assessmentYear}</p>
         </div>
-        <span className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full flex-shrink-0 ${s.cls}`}>
+        <span className={`inline-flex self-start items-center gap-1.5 text-xs px-3 py-1.5 rounded-full flex-shrink-0 ${s.cls}`}>
           {s.icon}{s.label}
         </span>
       </div>
@@ -349,7 +349,7 @@ export default function AdminCertDetailPage() {
       {!['rejected', 'certified'].includes(cert.status) && (
         <div className="bg-gray-800 border border-gray-700 rounded-xl p-4">
           <p className="text-xs text-gray-500 mb-3 uppercase tracking-wider font-medium">Progression de la certification</p>
-          <div className="flex items-center gap-0">
+          <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]"><div className="flex min-w-[420px] items-center gap-0">
             {WORKFLOW_STEPS.map((step, i) => {
               const done  = workflowStepIndex > i
               const active = workflowStepIndex === i
@@ -373,7 +373,7 @@ export default function AdminCertDetailPage() {
                 </div>
               )
             })}
-          </div>
+          </div></div>
         </div>
       )}
 
@@ -477,11 +477,11 @@ export default function AdminCertDetailPage() {
 
       {/* ── CO₂ Summary ─────────────────────────────────────────────────── */}
       <Card title="Bilan carbone — Synthèse" icon={FileText}>
-        <div className="grid grid-cols-3 gap-3 mb-5">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
           {([1, 2, 3] as const).map(sc => (
             <div key={sc} className={`rounded-xl p-3 ${SCOPE_BG[sc]}`}>
               <p className="text-xs text-gray-400">Scope {sc}</p>
-              <p className={`text-sm font-bold mt-0.5 ${SCOPE_TEXT[sc]}`}>
+              <p className={`break-words text-xs sm:text-sm font-bold mt-0.5 ${SCOPE_TEXT[sc]}`}>
                 {fmt(sc === 1 ? Number(cert.scope1) : sc === 2 ? Number(cert.scope2) : Number(cert.scope3))}
               </p>
             </div>

@@ -82,7 +82,7 @@ export default function AdminExperts() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white">Experts certifieurs</h1>
           <p className="text-gray-400 text-sm mt-1">
@@ -210,7 +210,7 @@ export default function AdminExperts() {
                   <CheckCircle className="w-4 h-4 flex-shrink-0" />{createSuccess}
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-gray-400 mb-1.5">Prénom *</label>
                   <input type="text" required placeholder="Jean"

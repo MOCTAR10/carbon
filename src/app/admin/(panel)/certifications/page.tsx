@@ -161,7 +161,7 @@ export default function AdminCertifications() {
       </div>
 
       {/* Status tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
         {[
           { key: 'all', label: `Toutes (${counts.all})` },
           { key: 'pending', label: `En attente (${counts.pending})` },
@@ -175,7 +175,7 @@ export default function AdminCertifications() {
           <button
             key={tab.key}
             onClick={() => setStatusFilter(tab.key)}
-            className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-colors ${
+            className={`flex-shrink-0 whitespace-nowrap text-xs px-3 py-2 min-h-9 rounded-lg font-medium transition-colors ${
               statusFilter === tab.key
                 ? 'bg-brand-600 text-white'
                 : 'bg-gray-800 border border-gray-700 text-gray-400 hover:text-white'
