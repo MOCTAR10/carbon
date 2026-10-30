@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { DELIVERY_METHODS, ORIGINAL_DELIVERY_SQL, originalDelivery } from '@/lib/dgepn'
 import { createNotification, notifyCompanyUsers } from '@/lib/notifications'
 import { splitUpstream } from '@/lib/scope-split'
 
@@ -31,6 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
           cr.avis_period_start, cr.avis_period_end, cr.avis_total_co2eq,
           cr.expert_report_pdf_url, cr.dossier_compiled_at,
           cr.submitted_to_cnc_at, cr.cnc_deposit_reference,
+         cr.reference, cr.dgepn_details, ${ORIGINAL_DELIVERY_SQL},
          a.id as assessment_id, a.name as assessment_name, a.year as assessment_year,
          a.total_co2eq, a.scope1_co2eq, a.scope2_co2eq, a.scope3_co2eq,
          a.approach,
@@ -149,6 +151,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       submittedToCncAt: r.submitted_to_cnc_at,
       cncDepositReference: r.cnc_deposit_reference,
       certifiedAt: r.certified_at, certificateNumber: r.certificate_number,
+      reference: r.reference, dgepnDetails: r.dgepn_details ?? {}, original: originalDelivery(r),
       rejectionReason: r.rejection_reason, adminNotes: r.admin_notes,
       companyMessage: r.company_message,
       expertName: r.expert_name, expertEmail: r.expert_email, expertUserId: r.expert_user_id,
@@ -368,6 +371,42 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         `UPDATE certification_requests SET admin_notes = $1, updated_at = NOW() WHERE id = $2`,
         [adminNotes, certId]
       )
+
+    } else if (action === 'original') {
+      // GreenLeaves receives the paper certificate from the DGEPN and hands it to the company
+      const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
+      const receivedAt = date(body.receivedAt)
+      const deliveredAt = date(body.deliveredAt)
+      const deliveredTo = typeof body.deliveredTo === 'string' ? body.deliveredTo.trim().slice(0, 200) : ''
+      const method = typeof body.method === 'string' && body.method in DELIVERY_METHODS ? body.method : null
+      if (deliveredAt && (!deliveredTo || !method)) {
+        return NextResponse.json({ error: 'Indiquez à qui et comment l’original a été remis' }, { status: 400 })
+      }
+      const cur = await query(
+        `SELECT cr.status, cr.company_id, cr.original_delivered_at, a.name AS assessment_name
+         FROM certification_requests cr JOIN assessments a ON a.id = cr.assessment_id WHERE cr.id = $1`,
+        [certId]
+      )
+      if (cur.rows.length === 0) return NextResponse.json({ error: 'Certification introuvable' }, { status: 404 })
+      if (cur.rows[0].status !== 'certified') {
+        return NextResponse.json({ error: 'Le certificat DGEPN n’a pas encore été enregistré par l’expert' }, { status: 400 })
+      }
+      await query(
+        `UPDATE certification_requests
+         SET original_received_at = $1, original_delivered_at = $2, original_delivered_to = $3,
+             original_delivery_method = $4, updated_at = NOW()
+         WHERE id = $5`,
+        [receivedAt, deliveredAt, deliveredAt ? deliveredTo : null, deliveredAt ? method : null, certId]
+      )
+      if (deliveredAt && !cur.rows[0].original_delivered_at) {
+        await notifyCompanyUsers(
+          cur.rows[0].company_id,
+          'cert_validated',
+          'Original du certificat remis',
+          `L’original papier du certificat DGEPN de "${cur.rows[0].assessment_name}" a été remis à ${deliveredTo}.`,
+          '/dashboard/certifications'
+        )
+      }
 
     } else {
       return NextResponse.json({ error: 'Action invalide' }, { status: 400 })

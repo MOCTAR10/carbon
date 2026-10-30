@@ -6,6 +6,7 @@ import { sectorLabel } from '@/lib/sectors'
 import { CATEGORY_LABELS } from '@/lib/emission-factors'
 import { siteTypeLabel } from '@/app/dashboard/reports/report-utils'
 import { SPLIT_ENTRIES_SQL } from '@/lib/scope-split'
+import { DGEPN_FIELDS, formatDgepnValue, publicDgepnDetails, type DgepnDetails } from '@/lib/dgepn'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,6 +21,8 @@ interface TopSource {
 interface CertData {
   status: string
   certificateNumber: string | null
+  reference: string | null
+  dgepnDetails: DgepnDetails
   certifiedAt: string | null
   expertName: string | null
   inspectionDate: string | null
@@ -52,7 +55,7 @@ async function getCert(certNumber: string): Promise<CertData | null> {
   try {
     const result = await query(
       `SELECT
-         cr.status, cr.certificate_number, cr.certified_at,
+         cr.status, cr.certificate_number, cr.certified_at, cr.reference, cr.dgepn_details,
          cr.expert_name, cr.inspection_date, cr.audit_location,
          cr.avis_number, cr.avis_date,
          cr.avis_period_start, cr.avis_period_end, cr.avis_total_co2eq,
@@ -65,7 +68,8 @@ async function getCert(certNumber: string): Promise<CertData | null> {
        JOIN assessments a ON a.id = cr.assessment_id
        JOIN sites s ON s.id = a.site_id
        JOIN companies c ON c.id = cr.company_id
-       WHERE cr.certificate_number = $1`,
+       -- DGEPN number, or the CarbonTrack reference once certified (references are sequential: never expose open dossiers)
+       WHERE cr.certificate_number = $1 OR (cr.reference = $1 AND cr.status = 'certified')`,
       [certNumber]
     )
     if (result.rows.length === 0) return null
@@ -83,6 +87,8 @@ async function getCert(certNumber: string): Promise<CertData | null> {
     return {
       status: r.status,
       certificateNumber: r.certificate_number,
+      reference: r.reference,
+      dgepnDetails: r.status === 'certified' ? publicDgepnDetails(r.dgepn_details) : {},
       certifiedAt: r.certified_at,
       expertName: r.expert_name,
       inspectionDate: r.inspection_date,
@@ -271,6 +277,9 @@ export default async function VerifyPage({ params }: { params: { certNumber: str
                 {cert.certificateNumber && (
                   <p className="mt-1 break-all font-display text-2xl text-ivory-50 sm:text-3xl print:text-ink-900">{`N° ${cert.certificateNumber}`}</p>
                 )}
+                {cert.reference && (
+                  <p className="mt-1 text-xs text-forest-100/70 print:text-ink-500">Dossier CarbonTrack {cert.reference}</p>
+                )}
               </div>
             </div>
             <dl className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:text-right">
@@ -386,6 +395,9 @@ export default async function VerifyPage({ params }: { params: { certNumber: str
               <Fact icon={Calendar} label="Audit terrain">{longDate(cert.inspectionDate)}</Fact>
               <Fact icon={MapPin} label="Lieu de l’audit">{cert.auditLocation || '—'}</Fact>
               <Fact icon={ShieldCheck} label="Certificat DGEPN">{isCertified ? `Délivré le ${longDate(cert.certifiedAt)}` : 'En attente'}</Fact>
+              {DGEPN_FIELDS.filter(f => cert.dgepnDetails[f.key]).map(f => (
+                <Fact key={f.key} icon={FileCheck2} label={f.label}>{formatDgepnValue(f.key, cert.dgepnDetails[f.key]!)}</Fact>
+              ))}
             </dl>
             {cert.avisNumber && (
               <div className="mt-6 rounded-2xl border border-gold-200 bg-gold-50 p-4 text-sm">

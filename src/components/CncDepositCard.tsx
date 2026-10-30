@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Archive, Send, Award, Download, Upload, XCircle, AlertTriangle, CheckCircle, FileText } from 'lucide-react'
+import { Archive, Send, Award, Download, Upload, XCircle, AlertTriangle, CheckCircle, FileText, PackageCheck } from 'lucide-react'
+import { DELIVERY_METHODS, DGEPN_FIELDS, formatDgepnValue, type DeliveryMethod, type DgepnDetails, type OriginalDelivery } from '@/lib/dgepn'
 
 export interface CertDocument {
   id: number
@@ -18,12 +19,16 @@ export interface CncDepositData {
   cncDepositReference: string | null
   certificateNumber: string | null
   certifiedAt: string | null
+  /** CarbonTrack dossier number, distinct from the DGEPN certificate number */
+  reference: string | null
+  dgepnDetails: DgepnDetails
+  original: OriginalDelivery
   documents: CertDocument[]
 }
 
 interface Props {
   cert: CncDepositData
-  /** The expert drives these steps; the admin only follows them */
+  /** The expert drives steps 1–3; GreenLeaves (admin) records the paper original (step 4) */
   role: 'expert' | 'admin'
   onRefresh: () => void
 }
@@ -38,7 +43,12 @@ function fmtSize(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)} Mo`
 }
 
-const today = () => new Date().toISOString().slice(0, 10)
+/** YYYY-MM-DD in local time: slicing an ISO string would give the UTC day (31 July for a certificate of 1 August) */
+const localDay = (d: string | Date = new Date()) => {
+  const x = new Date(d)
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+}
+const today = () => localDay()
 
 async function downloadFile(url: string, fallbackName: string) {
   const res = await fetch(url)
@@ -68,7 +78,11 @@ export default function CncDepositCard({ cert, role, onRefresh }: Props) {
   const [showUpload, setShowUpload] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [certNumber, setCertNumber] = useState(cert.certificateNumber ?? '')
-  const [certDate, setCertDate] = useState(cert.certifiedAt?.slice(0, 10) ?? today())
+  const [certDate, setCertDate] = useState(cert.certifiedAt ? localDay(cert.certifiedAt) : today())
+  const [details, setDetails] = useState<DgepnDetails>(cert.dgepnDetails ?? {})
+
+  const [editOriginal, setEditOriginal] = useState(false)
+  const [original, setOriginal] = useState(cert.original)
 
   const [showRefusal, setShowRefusal] = useState(false)
   const [refusalReason, setRefusalReason] = useState('')
@@ -99,10 +113,21 @@ export default function CncDepositCard({ cert, role, onRefresh }: Props) {
     form.append('file', file)
     form.append('certificateNumber', certNumber.trim())
     form.append('certifiedAt', certDate)
+    for (const f of DGEPN_FIELDS) form.append(f.key, details[f.key] ?? '')
     const res = await fetch(`/api/expert/certifications/${cert.id}/certificate`, { method: 'POST', body: form })
     const data = await res.json()
     if (!res.ok) throw new Error(data.error || 'Erreur lors du téléversement')
     setShowUpload(false); setFile(null)
+    onRefresh()
+  })
+
+  const saveOriginal = () => run('original', async () => {
+    const res = await fetch(`/api/admin/certifications/${cert.id}`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'original', ...original }),
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'Erreur')
+    setEditOriginal(false)
     onRefresh()
   })
 
@@ -114,6 +139,7 @@ export default function CncDepositCard({ cert, role, onRefresh }: Props) {
       <div className="px-5 py-3.5 border-b border-gray-700 flex items-center gap-2.5">
         <Send className="w-4 h-4 text-emerald-400" />
         <span className="text-sm font-semibold text-white">Dépôt à la DGEPN &amp; certificat</span>
+        {cert.reference && <span className="ml-auto font-mono text-xs text-gray-400">Dossier {cert.reference}</span>}
       </div>
 
       <div className="divide-y divide-gray-700">
@@ -192,12 +218,22 @@ export default function CncDepositCard({ cert, role, onRefresh }: Props) {
               <Award className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
               <div>
                 <p className="text-sm font-medium text-white">3. Certificat délivré par la DGEPN</p>
-                {certified ? (
+                {certified ? (<>
                   <p className="text-xs text-emerald-400 mt-0.5 flex items-center gap-1.5">
                     <CheckCircle className="w-3.5 h-3.5" />
-                    N° {cert.certificateNumber} · délivré le {fmtDate(cert.certifiedAt)}
+                    N° DGEPN {cert.certificateNumber} · délivré le {fmtDate(cert.certifiedAt)}
                   </p>
-                ) : (
+                  {DGEPN_FIELDS.some(f => cert.dgepnDetails?.[f.key]) && (
+                    <dl className="mt-2 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
+                      {DGEPN_FIELDS.filter(f => cert.dgepnDetails?.[f.key]).map(f => (
+                        <div key={f.key} className="contents">
+                          <dt className="text-gray-500">{f.label}</dt>
+                          <dd className="whitespace-pre-line text-gray-300">{formatDgepnValue(f.key, cert.dgepnDetails[f.key]!)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </>) : (
                   <p className="text-xs text-gray-400 mt-0.5">
                     {deposited
                       ? (isExpert ? 'Téléversez la copie numérique du certificat dès réception.' : 'En attente de l\'avis du CNC et du certificat de la DGEPN.')
@@ -208,7 +244,12 @@ export default function CncDepositCard({ cert, role, onRefresh }: Props) {
             </div>
             {isExpert && deposited && !showUpload && (
               <button
-                onClick={() => setShowUpload(true)}
+                onClick={() => {
+                  setCertNumber(cert.certificateNumber ?? '')
+                  setCertDate(cert.certifiedAt ? localDay(cert.certifiedAt) : today())
+                  setDetails(cert.dgepnDetails ?? {})
+                  setShowUpload(true)
+                }}
                 className="flex items-center gap-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg transition-colors flex-shrink-0"
               >
                 <Upload className="w-3.5 h-3.5" />{certified ? 'Remplacer' : 'Téléverser'}
@@ -249,8 +290,32 @@ export default function CncDepositCard({ cert, role, onRefresh }: Props) {
                   <input type="date" value={certDate} max={today()} onChange={e => setCertDate(e.target.value)} className={input} />
                 </div>
               </div>
+              <p className="text-[11px] text-gray-500">
+                Recopiez les mentions du certificat papier. Champs facultatifs : renseignez ceux qui figurent sur le document.
+              </p>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {DGEPN_FIELDS.map(f => (
+                  <div key={f.key} className={f.type === 'textarea' ? 'sm:col-span-2' : undefined}>
+                    <label className={label}>{f.label}</label>
+                    {f.type === 'textarea' ? (
+                      <textarea
+                        rows={2} value={details[f.key] ?? ''} placeholder={f.placeholder}
+                        onChange={e => setDetails(d => ({ ...d, [f.key]: e.target.value }))}
+                        className={`${input} resize-none`}
+                      />
+                    ) : (
+                      <input
+                        type={f.type} inputMode={f.type === 'number' ? 'decimal' : undefined} min={f.type === 'number' ? 0 : undefined} step="any"
+                        value={details[f.key] ?? ''} placeholder={'placeholder' in f ? f.placeholder : undefined}
+                        onChange={e => setDetails(d => ({ ...d, [f.key]: e.target.value }))}
+                        className={input}
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
               <div>
-                <label className={label}>Copie numérique (PDF, JPG ou PNG — 20 Mo max) *</label>
+                <label className={label}>Copie numérique scannée (PDF, JPG ou PNG — 20 Mo max) *</label>
                 <input
                   type="file" accept="application/pdf,image/jpeg,image/png"
                   onChange={e => setFile(e.target.files?.[0] ?? null)}
@@ -297,6 +362,73 @@ export default function CncDepositCard({ cert, role, onRefresh }: Props) {
                 <XCircle className="w-3.5 h-3.5" />La DGEPN a refusé le dossier
               </button>
             )
+          )}
+        </div>
+
+        {/* 4 — Paper original, handed over by GreenLeaves */}
+        <div className="px-5 py-4 space-y-3">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <PackageCheck className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="text-sm font-medium text-white">4. Original papier remis à l&apos;entreprise</p>
+                <p className={`text-xs mt-0.5 ${cert.original?.deliveredAt ? 'text-emerald-400' : 'text-gray-400'}`}>
+                  {!certified
+                    ? 'Après l’enregistrement du certificat DGEPN.'
+                    : cert.original?.deliveredAt
+                      ? `${cert.original.method ? DELIVERY_METHODS[cert.original.method] : 'Remis'} le ${fmtDate(cert.original.deliveredAt)} à ${cert.original.deliveredTo}`
+                      : cert.original?.receivedAt
+                        ? `Reçu de la DGEPN le ${fmtDate(cert.original.receivedAt)} — à remettre à l’entreprise.`
+                        : isExpert ? 'GreenLeaves remet l’original à l’entreprise.' : 'Enregistrez la réception de l’original puis sa remise à l’entreprise.'}
+                </p>
+              </div>
+            </div>
+            {!isExpert && certified && !editOriginal && (
+              <button
+                onClick={() => { setOriginal(cert.original); setEditOriginal(true) }}
+                className="flex items-center gap-1.5 text-xs bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded-lg transition-colors flex-shrink-0"
+              >
+                {cert.original?.deliveredAt || cert.original?.receivedAt ? 'Modifier' : 'Enregistrer'}
+              </button>
+            )}
+          </div>
+
+          {!isExpert && editOriginal && (
+            <div className="pl-7 space-y-3">
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className={label}>Original reçu de la DGEPN le</label>
+                  <input type="date" value={original.receivedAt ?? ''} max={today()} onChange={e => setOriginal(o => ({ ...o, receivedAt: e.target.value || null }))} className={input} />
+                </div>
+                <div>
+                  <label className={label}>Remis à l&apos;entreprise le</label>
+                  <input type="date" value={original.deliveredAt ?? ''} max={today()} onChange={e => setOriginal(o => ({ ...o, deliveredAt: e.target.value || null }))} className={input} />
+                </div>
+                <div>
+                  <label className={label}>Remis à (nom et fonction){original.deliveredAt && ' *'}</label>
+                  <input type="text" value={original.deliveredTo ?? ''} onChange={e => setOriginal(o => ({ ...o, deliveredTo: e.target.value }))} placeholder="Ex. : M. Ndong, directeur HSE" className={input} />
+                </div>
+                <div>
+                  <label className={label}>Mode de remise{original.deliveredAt && ' *'}</label>
+                  <select value={original.method ?? ''} onChange={e => setOriginal(o => ({ ...o, method: (e.target.value || null) as DeliveryMethod | null }))} className={input}>
+                    <option value="">—</option>
+                    {Object.entries(DELIVERY_METHODS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={saveOriginal}
+                  disabled={busy !== null || (!!original.deliveredAt && (!original.deliveredTo?.trim() || !original.method))}
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2 rounded-xl transition-colors disabled:opacity-50"
+                >
+                  {busy === 'original' ? 'Enregistrement…' : 'Enregistrer'}
+                </button>
+                <button onClick={() => setEditOriginal(false)} className="px-4 py-2 rounded-xl bg-gray-700 text-gray-300 text-sm hover:text-white transition-colors">
+                  Annuler
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </div>

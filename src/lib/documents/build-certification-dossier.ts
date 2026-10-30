@@ -11,7 +11,7 @@ export async function buildCertificationDossier(certId: number): Promise<Buffer>
   // Load certification request + company + assessment
   const certResult = await query(
     `SELECT
-       cr.id, cr.status, cr.certificate_number, cr.inspection_notes, cr.inspection_date,
+       cr.id, cr.status, cr.certificate_number, cr.reference, cr.inspection_notes, cr.inspection_date,
        cr.audit_checklist, cr.audit_scheduled_date, cr.audit_location,
        cr.submitted_to_ogec_at, cr.ogec_reference, cr.dossier_compiled_at,
        cr.expert_name,
@@ -44,6 +44,7 @@ export async function buildCertificationDossier(certId: number): Promise<Buffer>
 
   const data: OGECDossierData = {
     certId,
+    reference:         cr.reference ?? `CT-${certId}`,
     certificateNumber: cr.certificate_number ?? null,
     status:            cr.status,
     ogecReference:     cr.ogec_reference ?? null,

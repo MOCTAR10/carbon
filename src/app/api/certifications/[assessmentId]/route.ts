@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { ORIGINAL_DELIVERY_SQL, originalDelivery } from '@/lib/dgepn'
 import { getCompanySession as getSession, parseId } from '@/lib/company'
 
 export const dynamic = 'force-dynamic'
@@ -17,7 +18,7 @@ export async function GET(
     if (!assessmentId) return NextResponse.json({ error: 'ID invalide' }, { status: 400 })
 
     const result = await query(
-      `SELECT cr.*, 
+      `SELECT cr.*, ${ORIGINAL_DELIVERY_SQL},
               a.name as assessment_name
        FROM certification_requests cr
        JOIN assessments a ON cr.assessment_id = a.id
@@ -49,6 +50,9 @@ export async function GET(
         inspectionDate: cert.inspection_date,
         certifiedAt: cert.status === 'certified' ? cert.certified_at : null,
         certificateNumber: cert.status === 'certified' ? cert.certificate_number : null,
+        reference: cert.reference,
+        dgepnDetails: cert.status === 'certified' ? (cert.dgepn_details ?? {}) : null,
+        original: cert.status === 'certified' ? originalDelivery(cert) : null,
         companyMessage: cert.company_message,
         adminNotes: null, // internal admin notes are never sent to the company
         rejectionReason: cert.rejection_reason,

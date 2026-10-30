@@ -21,7 +21,7 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
        cr.audit_scheduled_date, cr.audit_location,
        cr.inspection_date, cr.inspection_notes,
        cr.expert_name, cr.expert_email,
-       cr.certified_at, cr.certificate_number,
+       cr.certified_at, cr.certificate_number, cr.reference,
        a.id as assessment_id,
        a.name as assessment_name,
        a.year as assessment_year,
@@ -179,7 +179,8 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
   // ── Generate PDF ─────────────────────────────────────────────────────────
   const pdfBuffer = await generateExpertReportPDF({
     certId,
-    missionNumber:  `CT-AUDIT-${certId}-${new Date().getFullYear()}`,
+    // Stable across regenerations: the CarbonTrack dossier number
+    missionNumber:  r.reference ?? `CT-${certId}`,
     expertName:     r.expert_name,
     expertEmail:    r.expert_email ?? '',
     reportDate:     new Date().toISOString().slice(0, 10),

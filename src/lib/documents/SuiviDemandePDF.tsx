@@ -13,6 +13,8 @@ export interface SuiviStep {
 
 export interface SuiviDemandeData {
   certId: number
+  /** CarbonTrack dossier number (CT-YYYY-NNNNN) */
+  reference: string
   statusLabel: string
   rejected: boolean
   rejectionReason: string | null
@@ -85,7 +87,7 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function SuiviDemandeDocument({ d }: { d: SuiviDemandeData }) {
   return (
-    <Document title={`Suivi de demande de certification #${d.certId}`} author="GreenLeaves — CarbonTrack">
+    <Document title={`Suivi de demande de certification ${d.reference}`} author="GreenLeaves — CarbonTrack">
       <Page size="A4" style={s.page}>
         <View style={s.header}>
           {/* react-pdf <Image> has no alt attribute */}
@@ -93,7 +95,7 @@ function SuiviDemandeDocument({ d }: { d: SuiviDemandeData }) {
           {d.greenLeavesLogoDataUrl ? <Image src={d.greenLeavesLogoDataUrl} style={s.logo} /> : <Text style={s.brand}>GreenLeaves</Text>}
           <View>
             <Text style={s.title}>Fiche de suivi de demande</Text>
-            <Text style={s.subtitle}>Certification du bilan carbone — Demande n° {d.certId}</Text>
+            <Text style={s.subtitle}>Certification du bilan carbone — Dossier CarbonTrack {d.reference}</Text>
           </View>
         </View>
 

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import InspectionCard from '@/components/InspectionCard'
 import CncDepositCard, { CertDocument } from '@/components/CncDepositCard'
+import type { DgepnDetails, OriginalDelivery } from '@/lib/dgepn'
 import CertEmissionCharts from '@/components/CertEmissionCharts'
 import type { CopilotReview } from '@/lib/copilot-review'
 
@@ -93,6 +94,7 @@ interface CertDetail {
   auditDocuments: AuditDocRow[]
   expertReportPdfUrl: string | null
   submittedToCncAt: string | null; cncDepositReference: string | null
+  reference: string | null; dgepnDetails: DgepnDetails; original: OriginalDelivery
   documents: CertDocument[]
   copilot?: CopilotReview
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
 import { SPLIT_ENTRIES_SQL } from '@/lib/scope-split'
+import { publicDgepnDetails } from '@/lib/dgepn'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +11,7 @@ export async function GET(_req: NextRequest, { params }: { params: { certNumber:
 
     const result = await query(
       `SELECT
-         cr.id, cr.status, cr.certificate_number, cr.certified_at,
+         cr.id, cr.status, cr.certificate_number, cr.certified_at, cr.reference, cr.dgepn_details,
          cr.expert_name, cr.expert_email, cr.inspection_date, cr.audit_location,
          -- the expert enters the DGEPN-issued number/date when uploading the certificate
          CASE WHEN cr.status = 'certified' THEN cr.certificate_number END AS cnc_certificate_number,
@@ -25,7 +26,8 @@ export async function GET(_req: NextRequest, { params }: { params: { certNumber:
        JOIN assessments a ON a.id = cr.assessment_id
        JOIN sites s ON s.id = a.site_id
        JOIN companies c ON c.id = cr.company_id
-       WHERE cr.certificate_number = $1`,
+       -- DGEPN number, or the CarbonTrack reference once certified (references are sequential: never expose open dossiers)
+       WHERE cr.certificate_number = $1 OR (cr.reference = $1 AND cr.status = 'certified')`,
       [certNumber]
     )
 
@@ -55,6 +57,8 @@ export async function GET(_req: NextRequest, { params }: { params: { certNumber:
       id: r.id,
       status: r.status,
       certificateNumber: r.certificate_number,
+      reference: r.reference,
+      dgepnDetails: r.status === 'certified' ? publicDgepnDetails(r.dgepn_details) : null,
       certifiedAt: r.certified_at,
       expertName: r.expert_name,
       expertEmail: r.expert_email,

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import InspectionCard from '@/components/InspectionCard'
 import CncDepositCard from '@/components/CncDepositCard'
+import type { DgepnDetails, OriginalDelivery } from '@/lib/dgepn'
 import CertEmissionCharts from '@/components/CertEmissionCharts'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -54,6 +55,7 @@ interface CertDetail {
   expertReportPdfUrl: string | null; dossierCompiledAt: string | null
   submittedToCncAt: string | null
   cncDepositReference: string | null
+  reference: string | null; dgepnDetails: DgepnDetails; original: OriginalDelivery
   certifiedAt: string | null; certificateNumber: string | null
   rejectionReason: string | null; adminNotes: string | null; companyMessage: string | null
   expertName: string | null; expertEmail: string | null; expertUserId: number | null

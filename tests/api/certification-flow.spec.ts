@@ -6,7 +6,12 @@ import { one } from '../support/db'
 // The product's core journey: company → admin → field expert → DGEPN deposit → certificate.
 // Runs serially inside the test (each step depends on the previous one).
 
-type CompanyCert = { id: number; status: string; adminNotes: unknown; inspectionNotes: unknown; expertReportPdfUrl: unknown; certificateNumber: string | null; certifiedAt: string | null }
+type CompanyCert = {
+  id: number; status: string; adminNotes: unknown; inspectionNotes: unknown; expertReportPdfUrl: unknown
+  certificateNumber: string | null; certifiedAt: string | null; reference: string | null
+  dgepnDetails: Record<string, string> | null
+  original: { receivedAt: string | null; deliveredAt: string | null; deliveredTo: string | null; method: string | null } | null
+}
 
 async function companyView(api: APIRequestContext, certId: number) {
   const list: CompanyCert[] = await (await api.get('/api/certifications')).json()
@@ -31,6 +36,10 @@ test.describe('Parcours de certification', () => {
     // ── 1. Demande ──
     const cert = await requestCertification(company.api, asmt.id)
     expect(cert.status).toBe('pending')
+    // CarbonTrack dossier number, assigned at request time
+    const reference = (await companyView(company.api, cert.id)).reference!
+    expect(reference).toMatch(/^CT-\d{4}-\d{5,}$/)
+    expect(reference).toBe(`CT-${new Date().getFullYear()}-${String(cert.id).padStart(5, '0')}`)
     expect((await company.api.post('/api/certifications', { data: { assessmentId: asmt.id } })).status()).toBe(409)
 
     // ── 2. Verrouillage des données dès la demande ──
@@ -88,6 +97,11 @@ test.describe('Parcours de certification', () => {
     expect(view.expertReportPdfUrl).not.toBeNull()
     expect(view.inspectionNotes).toBeNull()
     expect(view.certificateNumber).toBeNull()
+    expect(view.dgepnDetails).toBeNull()
+    expect(view.original).toBeNull()
+    // Sequential references must not open a dossier that is not certified yet
+    const anonEarly = await request.newContext({ baseURL })
+    expect((await anonEarly.get(`/api/verify/${reference}`)).status()).toBe(404)
 
     // ── 5. Dépôt à la DGEPN puis certificat ──
     const dep = await expertAction(expert, cert.id, { action: 'submit_to_cnc', depositDate: `${YEAR}-07-01`, depositReference: 'CNC-DEP-QA' })
@@ -96,14 +110,37 @@ test.describe('Parcours de certification', () => {
 
     const number = `QA-CNC-${uid('n')}`
     const certRes = await expert.post(`/api/expert/certifications/${cert.id}/certificate`, {
-      multipart: { file: { name: 'certificat.pdf', mimeType: 'application/pdf', buffer: FILES.pdf }, certificateNumber: number, certifiedAt: `${YEAR}-08-01` },
+      multipart: {
+        file: { name: 'certificat.pdf', mimeType: 'application/pdf', buffer: FILES.pdf }, certificateNumber: number, certifiedAt: `${YEAR}-08-01`,
+        validUntil: `${YEAR + 3}-08-01`, period: `Exercice ${YEAR}`, certifiedTco2e: '12,5', signatory: 'Directeur QA', observations: 'OBSERVATION-QA', unknownField: 'ignoré',
+      },
     })
     expect(certRes.status(), await certRes.text()).toBe(200)
+    const badDate = await expert.post(`/api/expert/certifications/${cert.id}/certificate`, {
+      multipart: { file: { name: 'c.pdf', mimeType: 'application/pdf', buffer: FILES.pdf }, certificateNumber: number, certifiedAt: `${YEAR}-08-01`, validUntil: '01/08/2029' },
+    })
+    expect(badDate.status()).toBe(400)
 
     view = await companyView(company.api, cert.id)
     expect(view.status).toBe('certified')
     expect(view.certificateNumber).toBe(number)
     expect(view.certifiedAt).toBeTruthy()
+    expect(view.reference).toBe(reference)
+    expect(view.dgepnDetails).toEqual({ validUntil: `${YEAR + 3}-08-01`, period: `Exercice ${YEAR}`, certifiedTco2e: '12.5', signatory: 'Directeur QA', observations: 'OBSERVATION-QA' })
+    expect(view.original).toEqual({ receivedAt: null, deliveredAt: null, deliveredTo: null, method: null })
+
+    // ── Original papier : GreenLeaves (admin) le reçoit puis le remet ──
+    expect((await expert.patch(`/api/admin/certifications/${cert.id}`, { data: { action: 'original', deliveredAt: `${YEAR}-09-01` } })).status()).toBe(403)
+    const incomplete = await admin.patch(`/api/admin/certifications/${cert.id}`, { data: { action: 'original', deliveredAt: `${YEAR}-09-01` } })
+    expect(incomplete.status()).toBe(400)
+    const orig = await admin.patch(`/api/admin/certifications/${cert.id}`, {
+      data: { action: 'original', receivedAt: `${YEAR}-08-20`, deliveredAt: `${YEAR}-09-01`, deliveredTo: 'Mme QA, DG', method: 'main_propre' },
+    })
+    expect(orig.status(), await orig.text()).toBe(200)
+    view = await companyView(company.api, cert.id)
+    expect(view.original).toEqual({ receivedAt: `${YEAR}-08-20`, deliveredAt: `${YEAR}-09-01`, deliveredTo: 'Mme QA, DG', method: 'main_propre' })
+    const notifsAfter = await (await company.api.get('/api/notifications')).json()
+    expect(notifsAfter.notifications.some((n: { title: string }) => n.title === 'Original du certificat remis')).toBe(true)
 
     // Still locked once certified
     expect((await saveEntries(company.api, asmt.id, [{ emissionFactorId: 'butane_fr', quantity: 1, month: 1, year: YEAR }])).status()).toBe(409)
@@ -115,6 +152,14 @@ test.describe('Parcours de certification', () => {
     const v = await verify.json()
     expect(v.status).toBe('certified')
     expect(v.certificateNumber).toBe(number)
+    expect(v.reference).toBe(reference)
+    // Public fields only: observations stay private
+    expect(v.dgepnDetails).toEqual({ validUntil: `${YEAR + 3}-08-01`, period: `Exercice ${YEAR}`, certifiedTco2e: '12.5' })
+    expect(JSON.stringify(v)).not.toContain('OBSERVATION-QA')
+    // Once certified, the CarbonTrack reference also verifies
+    const byRef = await anon.get(`/api/verify/${reference}`)
+    expect(byRef.status()).toBe(200)
+    expect((await byRef.json()).certificateNumber).toBe(number)
     expect(JSON.stringify(v)).not.toContain('NOTE-INTERNE')
     expect(JSON.stringify(v)).not.toContain('NOTES-TERRAIN')
     expect((await anon.get('/api/verify/NUMERO-INEXISTANT')).status()).toBe(404)

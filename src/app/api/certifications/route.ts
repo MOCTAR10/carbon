@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { ORIGINAL_DELIVERY_SQL, originalDelivery } from '@/lib/dgepn'
 import { getCompanySession as getSession, parseId } from '@/lib/company'
 import { notifyAllAdmins } from '@/lib/notifications'
 import { OPEN_CERT_STATUSES } from '@/lib/certification'
@@ -13,7 +14,7 @@ export async function GET() {
     if (!session) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
 
     const result = await query(
-      `SELECT cr.*, 
+      `SELECT cr.*, ${ORIGINAL_DELIVERY_SQL},
               a.name as assessment_name, a.year as assessment_year, 
               a.total_co2eq, a.scope1_co2eq, a.scope2_co2eq, a.scope3_co2eq,
               s.name as site_name
@@ -64,6 +65,9 @@ export async function GET() {
           rejectionReason: cert.rejection_reason,
           certifiedAt: cert.status === 'certified' ? cert.certified_at : null,
           certificateNumber: cert.status === 'certified' ? cert.certificate_number : null,
+          reference: cert.reference,
+          dgepnDetails: cert.status === 'certified' ? (cert.dgepn_details ?? {}) : null,
+          original: cert.status === 'certified' ? originalDelivery(cert) : null,
           requestedAt: cert.requested_at,
           auditScheduledDate: cert.audit_scheduled_date,
           auditLocation: cert.audit_location,

@@ -2,7 +2,7 @@
  * POST /api/expert/certifications/[id]/certificate
  *
  * The assigned expert uploads the digital copy of the certificate issued by the DGEPN (after the CNC's avis)
- * (multipart: file, certificateNumber, certifiedAt). Moves the request to 'certified'.
+ * (multipart: file, certificateNumber, certifiedAt + the optional DGEPN_FIELDS of src/lib/dgepn.ts). Moves the request to 'certified'.
  * Re-uploading on a certified request replaces the current copy (older files are kept).
  */
 
@@ -13,6 +13,7 @@ import { getSession } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { notifyAllAdmins, notifyCompanyUsers } from '@/lib/notifications'
 import { PRIVATE_UPLOAD_DIR, CERTIFICATE_MIME_TYPES, CERTIFICATE_MAX_BYTES } from '@/lib/certification'
+import { parseDgepnDetails } from '@/lib/dgepn'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,6 +48,8 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     if (!file || !certificateNumber || !certifiedAt) {
       return NextResponse.json({ error: 'Fichier, numéro et date du certificat requis' }, { status: 400 })
     }
+    const parsed = parseDgepnDetails(k => formData.get(k))
+    if ('error' in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 })
     if (!CERTIFICATE_MIME_TYPES.includes(file.type)) {
       return NextResponse.json({ error: 'Format accepté : PDF, JPG ou PNG' }, { status: 400 })
     }
@@ -78,9 +81,9 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     const wasCertified = cert.status === 'certified'
     await query(
       `UPDATE certification_requests
-       SET status = 'certified', certificate_number = $1, certified_at = $2, updated_at = NOW()
+       SET status = 'certified', certificate_number = $1, certified_at = $2, dgepn_details = $4, updated_at = NOW()
        WHERE id = $3`,
-      [certificateNumber, certifiedAt, certId]
+      [certificateNumber, certifiedAt, certId, JSON.stringify(parsed.details)]
     )
     await query(
       `UPDATE assessments SET status = 'completed', updated_at = NOW() WHERE id = $1`,

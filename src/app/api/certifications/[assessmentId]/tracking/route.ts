@@ -53,6 +53,7 @@ export async function GET(_request: NextRequest, { params }: { params: { assessm
 
     const buffer = await generateSuiviDemandePDF({
       certId,
+      reference: r.reference ?? `CT-${certId}`,
       statusLabel: CERT_STATUS_LABELS[status] ?? status,
       rejected: status === 'rejected',
       rejectionReason: r.rejection_reason,
@@ -90,6 +91,12 @@ export async function GET(_request: NextRequest, { params }: { params: { assessm
           done: status === 'certified',
           date: status === 'certified' ? r.certified_at : null,
           detail: status === 'certified' && r.certificate_number ? `N° ${r.certificate_number}` : null,
+        },
+        {
+          label: 'Original remis à l’entreprise par GreenLeaves',
+          done: status === 'certified' && !!r.original_delivered_at,
+          date: status === 'certified' ? r.original_delivered_at : null,
+          detail: status === 'certified' && r.original_delivered_to ? `À ${r.original_delivered_to}` : null,
         },
       ],
       generatedAt: new Date().toISOString(),

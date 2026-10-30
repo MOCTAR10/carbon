@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { query } from '@/lib/db'
+import { ORIGINAL_DELIVERY_SQL, originalDelivery } from '@/lib/dgepn'
 import { notifyAllAdmins, notifyCompanyUsers } from '@/lib/notifications'
 import { splitUpstream } from '@/lib/scope-split'
 import { copilotReview } from '@/lib/copilot-review'
@@ -25,6 +26,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
          cr.inspection_confirmed, cr.inspection_proposed_date, cr.inspection_proposed_by,
          cr.expert_report_pdf_url,
          cr.submitted_to_cnc_at, cr.cnc_deposit_reference,
+         cr.reference, cr.dgepn_details, ${ORIGINAL_DELIVERY_SQL},
          a.id as assessment_id, a.name as assessment_name, a.year as assessment_year,
          a.total_co2eq, a.scope1_co2eq, a.scope2_co2eq, a.scope3_co2eq,
          a.approach,
@@ -160,6 +162,9 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       cncDepositReference: r.cnc_deposit_reference,
       certifiedAt: r.certified_at,
       certificateNumber: r.certificate_number,
+      reference: r.reference,
+      dgepnDetails: r.dgepn_details ?? {},
+      original: originalDelivery(r),
       rejectionReason: r.rejection_reason,
       adminNotes: r.admin_notes,
       companyMessage: r.company_message,

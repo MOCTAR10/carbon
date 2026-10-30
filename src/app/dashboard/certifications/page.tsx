@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import {
   Award, Shield, Clock, XCircle, Loader2, FileText, Download, Calendar, Building2, ArrowRight,
   ArrowUpRight, User, BarChart3, Eye, ChevronDown, Landmark, MapPin, FileCheck2, ShieldCheck,
-  Link2, Copy, History, AlertTriangle,
+  Link2, Copy, History, AlertTriangle, PackageCheck,
 } from 'lucide-react'
 import { cn, co2UnitFor, fmtCO2, fmtCO2Text, fmtDate, fmtSize, plural, SCOPES } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Stagger, Reveal } from '@/components/ui/motion'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { CertJourney } from '@/components/ui/cert-journey'
+import { DELIVERY_METHODS, DGEPN_FIELDS, formatDgepnValue, type DgepnDetails, type OriginalDelivery } from '@/lib/dgepn'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -45,7 +46,12 @@ interface Certification {
   inspectionDate: string | null
   rejectionReason: string | null
   certifiedAt: string | null
+  /** Number printed by the DGEPN on the certificate */
   certificateNumber: string | null
+  /** CarbonTrack dossier number (CT-YYYY-NNNNN) */
+  reference: string | null
+  dgepnDetails: DgepnDetails | null
+  original: OriginalDelivery | null
   requestedAt: string
   auditScheduledDate: string | null
   auditLocation: string | null
@@ -242,7 +248,8 @@ function CardMeta({ cert }: { cert: Certification }) {
   const sep = "before:mr-3 before:text-ivory-400 before:content-['•']"
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500">
-      <span className="inline-flex items-center gap-1"><Building2 className="size-3" />{cert.siteName}</span>
+      {cert.reference && <span className="font-mono text-[11px] text-ink-500">{cert.reference}</span>}
+      <span className={cn(cert.reference && sep, 'inline-flex items-center gap-1')}><Building2 className="size-3" />{cert.siteName}</span>
       <span className={sep}>{cert.assessmentYear}</span>
       <span className={cn(sep, 'font-semibold tabular-nums text-ink-700')}>{fmtCO2Text(cert.totalCo2eq)}</span>
       {cert.expertName && (
@@ -416,9 +423,9 @@ function CertDetail({ cert }: { cert: Dossier }) {
   const downloadCertificate = () => certificateDoc && run('cert', () =>
     downloadBlob(`/api/certification-documents/${certificateDoc.id}`, certificateDoc.originalName))
   const downloadTracking = () => run('tracking', () =>
-    downloadBlob(`/api/certifications/${cert.id}/tracking`, `suivi-demande-certification-${cert.id}.pdf`))
+    downloadBlob(`/api/certifications/${cert.id}/tracking`, `suivi-${cert.reference ?? cert.id}.pdf`))
   const downloadExpertReport = () => run('report', () =>
-    downloadBlob(`/api/admin/certifications/${cert.id}/generate-pdf`, `rapport-audit-${cert.id}.pdf`, { method: 'POST' }))
+    downloadBlob(`/api/admin/certifications/${cert.id}/generate-pdf`, `rapport-audit-${cert.reference ?? cert.id}.pdf`, { method: 'POST' }))
 
   const statusMessage: Record<string, string> = {
     pending:          'Votre demande est en attente d’attribution à un expert accrédité GreenLeaves.',
@@ -443,14 +450,16 @@ function CertDetail({ cert }: { cert: Dossier }) {
       value: <>{fmtD(cert.submittedToCncAt)}{cert.cncDepositReference && ` · Réf. ${cert.cncDepositReference}`}</>,
     }] : []),
     ...(cert.certifiedAt && isCertified ? [{ icon: ShieldCheck, label: 'Certifié le', value: fmtD(cert.certifiedAt), highlight: true }] : []),
+    ...(isCertified && cert.original?.deliveredAt ? [{ icon: PackageCheck, label: 'Original remis le', value: fmtD(cert.original.deliveredAt) }] : []),
   ]
+  const details = DGEPN_FIELDS.filter(f => cert.dgepnDetails?.[f.key])
 
   return (
     <DialogContent
       size="lg"
       eyebrow={isCertified ? 'Certificat délivré par la DGEPN' : 'Demande de certification'}
       title={cert.assessmentName}
-      description={`${cert.siteName} · Exercice ${cert.assessmentYear}`}
+      description={`${cert.siteName} · Exercice ${cert.assessmentYear}${cert.reference ? ` · Dossier ${cert.reference}` : ''}`}
       meta={<CertStatusBadge status={cert.status} />}
       footer={
         <>
@@ -466,11 +475,21 @@ function CertDetail({ cert }: { cert: Dossier }) {
           <div className="relative overflow-hidden rounded-2xl bg-forest-900 bg-forest-grain p-5 text-ivory-50 sm:p-6">
             <span className="pointer-events-none absolute -right-12 -top-12 size-40 rounded-full border border-gold-400/20" />
             <span className="pointer-events-none absolute -right-2 -top-2 size-20 rounded-full border border-gold-400/20" />
-            <p className="relative text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300">Numéro de certificat</p>
+            <p className="relative text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300">Numéro du certificat DGEPN</p>
             <p className="relative mt-1 font-display text-2xl tracking-tight sm:text-3xl">
               {cert.certificateNumber ? `N° ${cert.certificateNumber}` : 'Numéro en attente'}
             </p>
             <p className="relative mt-1 text-sm text-ivory-200">Délivré le {fmtD(cert.certifiedAt)}</p>
+            {details.length > 0 && (
+              <dl className="relative mt-4 grid gap-x-6 gap-y-2 border-t border-white/10 pt-4 text-sm sm:grid-cols-2">
+                {details.map(f => (
+                  <div key={f.key} className={f.type === 'textarea' ? 'sm:col-span-2' : undefined}>
+                    <dt className="text-[11px] text-ivory-200/80">{f.label}</dt>
+                    <dd className="whitespace-pre-line font-medium">{formatDgepnValue(f.key, cert.dgepnDetails![f.key]!)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             <div className="relative mt-5 flex flex-col gap-2 sm:flex-row">
               {canDownloadCert ? (
                 <Button variant="gold" onClick={downloadCertificate} disabled={busy === 'cert'}>
@@ -488,6 +507,22 @@ function CertDetail({ cert }: { cert: Dossier }) {
                   <Copy /> Copier le lien de vérification
                 </Button>
               )}
+            </div>
+          </div>
+        )}
+
+        {isCertified && (
+          <div className="flex items-start gap-3 rounded-2xl border border-ivory-300 bg-white px-4 py-3.5">
+            <PackageCheck className={cn('mt-0.5 size-5 flex-shrink-0', cert.original?.deliveredAt ? 'text-forest-700' : 'text-gold-600')} strokeWidth={1.7} />
+            <div className="min-w-0 text-sm">
+              <p className="font-semibold text-forest-900">Original papier du certificat</p>
+              <p className="mt-0.5 text-ink-600">
+                {cert.original?.deliveredAt
+                  ? `${cert.original.method ? DELIVERY_METHODS[cert.original.method] : 'Remis'} le ${fmtD(cert.original.deliveredAt)}${cert.original.deliveredTo ? ` à ${cert.original.deliveredTo}` : ''}.`
+                  : cert.original?.receivedAt
+                    ? 'GreenLeaves a reçu l’original de la DGEPN et vous le remettra prochainement.'
+                    : 'L’original signé par la DGEPN vous sera remis par GreenLeaves. En attendant, la copie numérique est disponible ci-dessus.'}
+              </p>
             </div>
           </div>
         )}

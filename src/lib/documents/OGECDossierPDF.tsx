@@ -5,6 +5,8 @@ import { Document, Page, Text, View, StyleSheet, pdf } from '@react-pdf/renderer
 
 export interface OGECDossierData {
   certId: number
+  /** CarbonTrack dossier number (CT-YYYY-NNNNN) */
+  reference: string
   certificateNumber: string | null
   status: string
   ogecReference: string | null
@@ -429,7 +431,7 @@ function OGECDossierDocument({ d }: { d: OGECDossierData }) {
           </View>
           <View style={s.headerRight}>
             <Text style={s.headerDocType}>DOSSIER OGEC</Text>
-            <Text style={s.headerRef}>Ref. CarbonTrack #{d.certId}</Text>
+            <Text style={s.headerRef}>Ref. CarbonTrack {d.reference}</Text>
             {d.ogecReference && <Text style={s.headerRef}>Ref. OGEC : {d.ogecReference}</Text>}
           </View>
         </View>
