@@ -940,7 +940,7 @@ export default function AssessmentDetailClient() {
               {rows.length > 0 && (
                 <div className="border-t border-ivory-300">
                   {/* Column headers (desktop) */}
-                  <div className="hidden grid-cols-[minmax(0,1fr)_200px_150px_130px_110px] gap-4 bg-ivory-100 px-6 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-400 md:grid">
+                  <div className="hidden grid-cols-[minmax(0,1fr)_200px_150px_130px_110px] gap-4 bg-ivory-100 px-6 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-400 xl:grid">
                     <span>Source d’émission</span>
                     <span className="text-right">Quantité · {activeMonth === 0 ? 'cumul' : MONTHS_SHORT_FR[activeMonth - 1]}</span>
                     <span className="text-right">Facteur d’émission</span>
@@ -1012,18 +1012,19 @@ export default function AssessmentDetailClient() {
         <div className="sticky bottom-4 z-30 animate-in fade-in-0 slide-in-from-bottom-4">
           <div
             role="status"
-            className="mx-auto flex max-w-2xl flex-col gap-3 rounded-2xl border border-forest-800 bg-forest-900 px-5 py-3.5 text-ivory-50 shadow-lifted sm:flex-row sm:items-center sm:justify-between"
+            className="mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-2xl border border-forest-800 bg-forest-900 px-4 py-3 text-ivory-50 shadow-lifted sm:px-5 sm:py-3.5"
           >
             <p className="flex items-center gap-2.5 text-sm">
               <span className="size-2 flex-shrink-0 rounded-full bg-gold-400" />
-              Modifications non enregistrées
+              <span aria-hidden className="sm:hidden">Non enregistré</span>
+              <span className="sr-only sm:not-sr-only">Modifications non enregistrées</span>
               <kbd className="hidden rounded-md border border-forest-700 px-1.5 py-0.5 text-[10px] text-forest-100/70 lg:inline">Ctrl S</kbd>
             </p>
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={discard} disabled={saving} className="flex-1 text-ivory-100 hover:bg-forest-800 hover:text-ivory-50 sm:flex-none">
+              <Button variant="ghost" onClick={discard} disabled={saving} className="px-3 text-ivory-100 hover:bg-forest-800 hover:text-ivory-50 sm:px-4">
                 Annuler
               </Button>
-              <Button variant="gold" onClick={save} disabled={saving} className="flex-1 sm:flex-none">
+              <Button variant="gold" onClick={save} disabled={saving} className="px-3 sm:px-4">
                 {saving ? <Loader2 className="animate-spin" /> : <Save />}
                 {saving ? 'Enregistrement…' : 'Enregistrer'}
               </Button>
@@ -1220,11 +1221,11 @@ function FactorRow({
 
   return (
     <li className={cn(
-      'grid grid-cols-2 items-center gap-x-4 gap-y-3 px-5 py-4 transition-colors sm:px-6 md:grid-cols-[minmax(0,1fr)_200px_150px_130px_110px] md:py-3',
+      'grid grid-cols-2 items-center gap-x-4 gap-y-3 px-5 py-4 transition-colors sm:px-6 xl:grid-cols-[minmax(0,1fr)_200px_150px_130px_110px] xl:py-3',
       quantity > 0 ? 'bg-forest-50/40' : 'hover:bg-ivory-50',
     )}>
       {/* Source */}
-      <div className="col-span-2 flex min-w-0 items-start gap-2 md:col-span-1">
+      <div className="col-span-2 flex min-w-0 items-start gap-2 xl:col-span-1">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold leading-snug text-ink-800">{factor.nameFr}</p>
           <p className="mt-0.5 truncate text-[11px] text-ink-400">{factor.region}</p>
@@ -1233,7 +1234,7 @@ function FactorRow({
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="flex size-10 flex-shrink-0 items-center justify-center rounded-lg text-ink-400 transition-colors hover:bg-ivory-100 hover:text-forest-800 md:size-8"
+              className="flex size-10 flex-shrink-0 items-center justify-center rounded-lg text-ink-400 transition-colors hover:bg-ivory-100 hover:text-forest-800 xl:size-8"
               aria-label={`Détails du facteur — ${factor.nameFr}`}
             >
               <Info className="size-4" />
@@ -1260,7 +1261,7 @@ function FactorRow({
           <button
             type="button"
             onClick={onRemove}
-            className="flex size-10 flex-shrink-0 items-center justify-center rounded-lg text-ink-400 transition-colors hover:bg-ivory-100 hover:text-ink-700 md:size-8"
+            className="flex size-10 flex-shrink-0 items-center justify-center rounded-lg text-ink-400 transition-colors hover:bg-ivory-100 hover:text-ink-700 xl:size-8"
             aria-label={`Retirer ${factor.nameFr}`}
           >
             <X className="size-4" />
@@ -1269,10 +1270,10 @@ function FactorRow({
       </div>
 
       {/* Quantity */}
-      <div className="col-span-2 md:col-span-1">
-        <span className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-400 md:hidden">Quantité</span>
+      <div className="col-span-2 xl:col-span-1">
+        <span className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-400 xl:hidden">Quantité</span>
         {readOnly ? (
-          <div className="flex h-11 items-center justify-end gap-1.5 rounded-xl border border-ivory-300 bg-ivory-100 px-3 text-sm tabular-nums text-ink-700 md:h-10">
+          <div className="flex h-11 items-center justify-end gap-1.5 rounded-xl border border-ivory-300 bg-ivory-100 px-3 text-sm tabular-nums text-ink-700 xl:h-10">
             {quantity > 0 ? fmtNum(quantity, 4) : '–'}
             <span className="text-xs text-ink-400">{u}</span>
           </div>
@@ -1288,7 +1289,7 @@ function FactorRow({
               onBlur={onBlur}
               placeholder="0"
               aria-label={`Quantité en ${u} — ${factor.nameFr}`}
-              className="h-11 w-full rounded-xl border border-ivory-400 bg-white pl-3 pr-16 text-right text-sm tabular-nums text-ink-800 outline-none transition placeholder:text-ink-400 hover:border-forest-300 focus:border-forest-500 focus:ring-4 focus:ring-forest-100 md:h-10"
+              className="h-11 w-full rounded-xl border border-ivory-400 bg-white pl-3 pr-16 text-right text-sm tabular-nums text-ink-800 outline-none transition placeholder:text-ink-400 hover:border-forest-300 focus:border-forest-500 focus:ring-4 focus:ring-forest-100 xl:h-10"
             />
             <span className="pointer-events-none absolute right-3 top-1/2 max-w-[52px] -translate-y-1/2 truncate text-xs text-ink-400">{u}</span>
           </div>
@@ -1296,8 +1297,8 @@ function FactorRow({
       </div>
 
       {/* Factor */}
-      <p className="text-xs tabular-nums text-ink-500 md:text-right">
-        <span className="md:hidden">FE </span>{fmtNum(factor.factorTotal, 4)}
+      <p className="text-xs tabular-nums text-ink-500 xl:text-right">
+        <span className="xl:hidden">FE </span>{fmtNum(factor.factorTotal, 4)}
         <span className="block text-[11px] text-ink-400">kgCO₂e/{u}</span>
       </p>
 
@@ -1307,7 +1308,7 @@ function FactorRow({
       </p>
 
       {/* Documents */}
-      <div className="col-span-2 flex justify-end md:col-span-1 md:justify-center">{docButton}</div>
+      <div className="col-span-2 flex justify-end xl:col-span-1 xl:justify-center">{docButton}</div>
     </li>
   )
 }

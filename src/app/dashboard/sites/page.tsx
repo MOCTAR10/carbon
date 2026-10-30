@@ -144,7 +144,7 @@ export default function SitesPage() {
               { icon: Globe2, value: countries, label: countries > 1 ? 'Pays couverts' : 'Pays couvert' },
               { icon: Layers, value: totalAssessments, label: totalAssessments > 1 ? 'Bilans rattachés' : 'Bilan rattaché' },
             ].map(s => (
-              <div key={s.label} className="px-4 py-4 sm:px-6 sm:py-5">
+              <div key={s.label} className="px-3 py-4 sm:px-6 sm:py-5">
                 <p className="flex items-center gap-2 font-display text-2xl tabular-nums text-forest-900 sm:text-3xl">
                   {s.value}
                 </p>
@@ -251,7 +251,7 @@ function FirstSite({ onCreate }: { onCreate: () => void }) {
 function SiteCard({ site, onEdit, onDelete }: { site: Site; onEdit: () => void; onDelete: () => void }) {
   const count = Number(site.assessment_count || 0)
   return (
-    <Card className="flex h-full flex-col p-6 transition-all duration-200 hover:border-forest-200 hover:shadow-lifted">
+    <Card className="flex h-full flex-col p-5 sm:p-6 transition-all duration-200 hover:border-forest-200 hover:shadow-lifted">
       <div className="mb-5 flex items-start justify-between gap-3">
         <div className="flex size-12 items-center justify-center rounded-xl bg-forest-900 text-gold-300">
           <Building2 className="size-5" strokeWidth={1.7} />

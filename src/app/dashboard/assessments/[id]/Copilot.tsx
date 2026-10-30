@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import {
-  AlertTriangle, ArrowRight, BookOpen, Check, ChevronDown, CircleDot, ClipboardCheck, Compass, FileCheck2, Info,
-  Layers, Loader2, MessageSquareText, Plus, Repeat, Sparkles, Target,
+  AlertTriangle, ArrowRight, BookOpen, Check, ChevronDown, CircleDot, FileCheck2, Info,
+  Layers, Loader2, MessageSquareText, Plus, Repeat, Sparkles,
 } from 'lucide-react'
 import { cn, fmtNum } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -120,12 +120,6 @@ export function CopilotCard({
                 <span className="block text-forest-100/60">Prêt pour l’audit</span>
                 <span className="font-semibold tabular-nums">{ready}/{checks.length}</span>
               </button>
-              {analysis.uncertainty != null && (
-                <button type="button" onClick={() => onOpen('analysis')} className="rounded-lg bg-forest-900 px-2.5 py-1.5 text-left ring-1 ring-forest-700 hover:ring-gold-400/60">
-                  <span className="block text-forest-100/60">Incertitude</span>
-                  <span className="font-semibold tabular-nums">± {fmtNum(analysis.uncertainty * 100, 1)} %</span>
-                </button>
-              )}
             </div>
           )}
           <Button variant="gold" onClick={() => onOpen(confirmed ? (warnings.length ? 'checks' : 'plan') : 'profile')} className="h-11 sm:h-10">
@@ -172,11 +166,23 @@ export function CopilotSheet({
   onJustify: (hintId: string, text: string) => Promise<boolean>
 }) {
   const ready = checks.filter(c => c.ok).length
-  const warnings = hints.filter(h => h.severity === 'warning' && !isJustified(h.id, notes)).length
   const scope3Open = scope3.filter(r => r.status === 'undecided' || r.needsNote).length
+  const covered = plan.filter(p => p.covered).length
+  const [allHints, setAllHints] = useState(false)
+  const rank = (h: Hint) => (h.severity === 'warning' && !isJustified(h.id, notes) ? 0 : 1)
+  const sortedHints = [...hints].sort((a, b) => rank(a) - rank(b))
+  const shownHints = allHints ? sortedHints : sortedHints.filter((h, i) => rank(h) === 0 || i < 3)
   const siteLabel = ctx.siteType ? SITE_LABELS[ctx.siteType] ?? ctx.siteType : 'site'
   const site = siteLabel.charAt(0).toUpperCase() + siteLabel.slice(1)
   const sector = ctx.sector ? SECTOR_LABELS[ctx.sector] ?? ctx.sector : null
+  // The four steps to a certifiable bilan; Analyse is a reading aid, outside the path
+  const steps: { id: CopilotView; label: string; done: boolean }[] = [
+    { id: 'profile', label: 'Profil', done: confirmed },
+    { id: 'plan', label: 'Collecte', done: confirmed && plan.length > 0 && covered === plan.length },
+    { id: 'scope3', label: 'Scope 3', done: confirmed && scope3Saved && scope3Open === 0 },
+    { id: 'checks', label: 'Contrôles', done: confirmed && checks.length > 0 && ready === checks.length },
+  ]
+  const current = steps.findIndex(s => !s.done)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -188,18 +194,23 @@ export function CopilotSheet({
         description={[sector, `${site}${ctx.country ? ` · ${ctx.country}` : ''}`].filter(Boolean).join(' · ')}
       >
         <Tabs value={view} onValueChange={v => onViewChange(v as CopilotView)}>
-          <TabsList aria-label="Copilote">
-            <TabsTrigger value="profile"><Compass /> Profil</TabsTrigger>
-            <TabsTrigger value="plan" disabled={!confirmed}><Target /> Plan de collecte</TabsTrigger>
-            <TabsTrigger value="scope3" disabled={!confirmed}>
-              <Layers /> Scope 3
-              {scope3Open > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-800">{scope3Open}</span>}
-            </TabsTrigger>
-            <TabsTrigger value="checks" disabled={!confirmed}>
-              <ClipboardCheck /> Contrôles
-              {warnings > 0 && <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-100 px-1.5 text-[11px] font-semibold text-amber-800">{warnings}</span>}
-            </TabsTrigger>
-            <TabsTrigger value="analysis" disabled={!confirmed}><FileCheck2 /> Analyse</TabsTrigger>
+          <TabsList aria-label="Étapes du Copilote" className="gap-0.5 sm:gap-1">
+            {steps.map((s, i) => (
+              <TabsTrigger key={s.id} value={s.id} disabled={i > 0 && !confirmed} className="gap-1.5 px-2.5 sm:px-3.5">
+                <span
+                  aria-hidden
+                  className={cn(
+                    'flex size-5 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums',
+                    s.done ? 'bg-forest-700 text-ivory-50' : i === current ? 'bg-gold-400 text-forest-950' : 'bg-ivory-300 text-ink-600',
+                  )}
+                >
+                  {s.done ? <Check className="!size-3" /> : i + 1}
+                </span>
+                <span className={cn(view !== s.id && 'sr-only sm:not-sr-only')}>{s.label}</span>
+                {s.done && <span className="sr-only">(terminé)</span>}
+              </TabsTrigger>
+            ))}
+            <TabsTrigger value="analysis" disabled={!confirmed} className="ml-auto gap-1.5 px-2.5 sm:px-3.5"><FileCheck2 /> <span className={cn(view !== 'analysis' && 'sr-only sm:not-sr-only')}>Analyse</span></TabsTrigger>
           </TabsList>
 
           <TabsContent value="profile" className="mt-5">
@@ -211,9 +222,12 @@ export function CopilotSheet({
 
           <TabsContent value="plan" className="mt-5 space-y-3">
             <p className="text-xs text-ink-500">
-              Postes à renseigner d’après vos activités, avec la méthode, les pièces à réunir et les erreurs fréquentes. Ajoutez une source en un clic.
+              Ce que vous devez saisir, d’après vos activités. Pour chaque poste : quelle donnée trouver, où la trouver, et les erreurs à éviter. Ajoutez une source en un clic.
             </p>
-            {plan.map(p => <PlanRow key={p.id} item={p} total={analysis.totalKg} locked={locked} factorsById={factorsById} onAdd={onAddFactor} />)}
+            {plan.map(p => <PlanRow key={p.id} item={p} defaultOpen={p === plan.find(x => !x.covered)} total={analysis.totalKg} locked={locked} factorsById={factorsById} onAdd={onAddFactor} />)}
+            <div className="flex justify-end pt-1">
+              <Button variant="outline" onClick={() => onViewChange('scope3')}>Étape suivante : Scope 3 <ArrowRight /></Button>
+            </div>
           </TabsContent>
 
           <TabsContent value="scope3" className="mt-5">
@@ -244,10 +258,15 @@ export function CopilotSheet({
               <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">Points d’attention ({hints.length})</h3>
               {hints.length === 0 && <p className="text-sm text-ink-500">Aucun point d’attention.</p>}
               <ul className="space-y-2">
-                {hints.map(h => (
+                {shownHints.map(h => (
                   <HintRow key={h.id} hint={h} note={notes[h.id]?.text} locked={locked} dirty={dirty} factorsById={factorsById} onGoto={onGoto} onReplace={onReplace} onJustify={onJustify} onScope3={() => onViewChange('scope3')} />
                 ))}
               </ul>
+              {shownHints.length < sortedHints.length && (
+                <button type="button" onClick={() => setAllHints(true)} className="mt-2 flex min-h-10 items-center gap-1.5 text-xs font-semibold text-forest-700 hover:underline">
+                  <ChevronDown className="size-3.5" /> Voir les {sortedHints.length - shownHints.length} autres points
+                </button>
+              )}
             </section>
           </TabsContent>
 
@@ -336,8 +355,8 @@ function ProfileForm({
         </button>
       )}
       {!locked && (
-        <div className="flex justify-end">
-          <Button onClick={async () => { setBusy(true); await onSave(draft); setBusy(false) }} disabled={busy}>
+        <div className="sticky bottom-0 -mx-4 -mb-5 flex justify-end border-t border-ivory-200 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+          <Button onClick={async () => { setBusy(true); await onSave(draft); setBusy(false) }} disabled={busy} className="w-full sm:w-auto">
             {busy ? <Loader2 className="animate-spin" /> : <Check />}
             {confirmed ? 'Mettre à jour le profil' : 'Confirmer et voir mon plan'}
           </Button>
@@ -349,15 +368,16 @@ function ProfileForm({
 
 /* ---------------- Plan row ---------------- */
 function PlanRow({
-  item, total, locked, factorsById, onAdd,
+  item, defaultOpen, total, locked, factorsById, onAdd,
 }: {
   item: PlanItem
+  defaultOpen: boolean
   total: number
   locked: boolean
   factorsById: Map<string, LibraryFactor>
   onAdd: (f: LibraryFactor) => void
 }) {
-  const [open, setOpen] = useState(!item.covered)
+  const [open, setOpen] = useState(defaultOpen)
   const tab = TABS.find(x => x.id === item.tab)
   return (
     <div className={cn('rounded-2xl border bg-white', item.covered ? 'border-ivory-300' : 'border-amber-200')}>
@@ -383,21 +403,21 @@ function PlanRow({
       </button>
       {open && (
         <div className="space-y-3 border-t border-ivory-200 px-4 py-3 text-xs">
-          <dl className="grid gap-2 sm:grid-cols-[110px_1fr]">
-            <dt className="font-semibold text-ink-500">Référentiel</dt><dd className="text-ink-700">{item.standard}</dd>
-            <dt className="font-semibold text-ink-500">Donnée</dt><dd className="text-ink-700">{item.collect}{item.monthly ? ' — chaque mois de la période' : ''}</dd>
-            <dt className="font-semibold text-ink-500">Justificatifs</dt><dd className="text-ink-700">{item.proof}</dd>
+          <dl className="grid gap-x-3 gap-y-0.5 sm:grid-cols-[120px_1fr] sm:gap-y-2">
+            <dt className="font-semibold text-ink-500">Méthode</dt><dd className="text-ink-700">{item.standard}</dd>
+            <dt className="font-semibold text-ink-500">Donnée à saisir</dt><dd className="text-ink-700">{item.collect}{item.monthly ? ' — chaque mois de la période' : ''}</dd>
+            <dt className="font-semibold text-ink-500">Pièces à garder</dt><dd className="text-ink-700">{item.proof}</dd>
             <dt className="font-semibold text-ink-500">Erreurs fréquentes</dt><dd className="text-ink-700">{item.pitfalls}</dd>
           </dl>
           {!locked && item.factors.length > 0 && (
             <div>
-              <p className="mb-1.5 font-semibold text-ink-500">Facteurs recommandés</p>
+              <p className="mb-1.5 font-semibold text-ink-500">Sources recommandées <span className="font-normal text-ink-400">(facteur d’émission : kg de CO₂ par unité consommée)</span></p>
               <ul className="space-y-1">
                 {item.factors.map(f => (
-                  <li key={f.id} className="flex items-center gap-3 rounded-xl bg-ivory-50 px-3 py-2">
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="truncate font-medium text-forest-900">{f.nameFr}</span>
+                  <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-ivory-50 px-3 py-2">
+                    <span className="min-w-[12rem] flex-1">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+                        <span className="font-medium text-forest-900 sm:truncate">{f.nameFr}</span>
                         {item.forSector.includes(f.id) && <Badge tone="gold" className="flex-shrink-0">Votre secteur</Badge>}
                       </span>
                       <span className="block text-[11px] text-ink-400">{fmtNum(f.factorTotal, 4)} kgCO₂e/{unitLabel(f.unit)} · {f.source}{f.region ? ` · ${f.region}` : ''}</span>
@@ -489,6 +509,7 @@ function HintRow({
                   disabled={busy || dirty}
                   title={dirty ? 'Enregistrez d’abord vos modifications' : undefined}
                   onClick={async () => { setBusy(true); await onReplace(hint.factorId!, target.id); setBusy(false) }}
+                  className="h-auto min-h-9 whitespace-normal py-1.5 text-left sm:h-auto sm:min-h-8"
                 >
                   {busy ? <Loader2 className="animate-spin" /> : <Repeat />} Remplacer par « {target.nameFr} »
                 </Button>
@@ -534,6 +555,13 @@ function ScreeningView({
     { id: 'others', title: 'Autres catégories', foldable: true, rows: others,
       summary: `${others.map(r => r.cat.n).join(', ')} : généralement sans objet pour votre secteur, exclues par défaut. Modifiez si l’une vous concerne.` },
   ]
+  // Suggestion: relevant categories are kept (declared to quantify), the others excluded as « sans objet »
+  const pending = rows.filter(r => r.status !== 'quantified' && !draft[r.cat.n])
+  const applySuggestions = () => setDraft(prev => {
+    const next = { ...prev }
+    for (const r of pending) next[r.cat.n] = r.relevant ? { status: 'to_quantify' } : { status: 'excluded', reason: 'not_applicable' }
+    return next
+  })
   const open = rows.filter(r => {
     if (r.status === 'quantified') return false
     const d = draft[r.cat.n]
@@ -544,9 +572,19 @@ function ScreeningView({
     <div className="space-y-4">
       <p className="rounded-xl border border-forest-100 bg-forest-50/60 px-4 py-3 text-xs leading-relaxed text-forest-800">
         <Sparkles className="mr-1.5 inline size-3.5 text-gold-600" />
-        Le GHG Protocol et l’ISO 14064-1 demandent d’examiner les 15 catégories du scope 3. Pour chacune encore ouverte, choisissez :
-        à quantifier, ou exclue avec un motif. L’expert vérifiera vos choix.
+        Le scope 3, ce sont les émissions <strong className="font-semibold">indirectes</strong> de votre activité : vos achats, le transport,
+        les déplacements, les déchets… Les normes (GHG Protocol, ISO 14064-1) demandent de passer en revue ses 15 catégories : chacune est
+        mesurée, ou écartée avec une raison. L’expert vérifiera vos choix.
       </p>
+      {!locked && pending.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-xl border border-gold-200 bg-gold-50/60 px-4 py-3 sm:flex-row sm:items-center">
+          <p className="min-w-0 flex-1 text-xs leading-relaxed text-ink-700">
+            <span className="font-semibold text-forest-900">Pas sûr ? </span>
+            Appliquez nos suggestions pour votre secteur ({pending.length} catégorie{pending.length > 1 ? 's' : ''}), puis ajustez ce qui ne vous correspond pas.
+          </p>
+          <Button size="sm" variant="outline" onClick={applySuggestions} className="self-start sm:self-auto"><Sparkles /> Appliquer les suggestions</Button>
+        </div>
+      )}
       {groups.map(g => g.rows.length > 0 && (
         <section key={g.id}>
           <button
@@ -577,10 +615,11 @@ function ScreeningView({
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-forest-900">
                     {r.cat.label}
                     {r.relevant && status !== 'quantified' && <Badge tone="gold">Pertinente</Badge>}
+                    <span className={cn('text-xs font-semibold sm:hidden', status === 'quantified' ? 'text-forest-800' : status === 'undecided' ? 'text-amber-700' : 'text-ink-600')}>{STATUS_LABEL[status]}</span>
                   </p>
                   <p className="mt-0.5 text-xs text-ink-500">{r.why ? `${r.why} ` : ''}{r.cat.help}</p>
                 </div>
-                <span className="flex-shrink-0 text-right text-xs">
+                <span className="hidden flex-shrink-0 text-right text-xs sm:block">
                   <span className={cn('font-semibold', status === 'quantified' ? 'text-forest-800' : status === 'undecided' ? 'text-amber-700' : 'text-ink-600')}>{STATUS_LABEL[status]}</span>
                   {status === 'quantified' && (
                     <span className="block tabular-nums text-ink-400">{t(r.kg)} · {pct(totalKg ? r.kg / totalKg : 0)}</span>
@@ -588,7 +627,7 @@ function ScreeningView({
                 </span>
               </div>
               {status !== 'quantified' && !locked && (
-                <div className="mt-3 grid gap-2 pl-10 sm:grid-cols-2">
+                <div className="mt-3 grid gap-2 sm:grid-cols-2 sm:pl-10">
                   <Select
                     aria-label={`Décision pour la catégorie ${r.cat.n}`}
                     size="sm"
@@ -615,7 +654,7 @@ function ScreeningView({
                   )}
                 </div>
               )}
-              {status !== 'quantified' && locked && d?.note && <p className="mt-2 pl-10 text-xs text-ink-600">{d.note}</p>}
+              {status !== 'quantified' && locked && d?.note && <p className="mt-2 text-xs text-ink-600 sm:pl-10">{d.note}</p>}
             </li>
           )
         })}
@@ -625,8 +664,8 @@ function ScreeningView({
       ))}
       <p className="rounded-xl bg-ivory-100 px-4 py-3 text-[11px] leading-relaxed text-ink-500">{SIGNIFICANCE_CRITERIA}</p>
       {!locked && (
-        <div className="flex items-center justify-end gap-3">
-          {open > 0 && <span className="text-xs text-amber-700">{open} catégorie{open > 1 ? 's' : ''} à décider ou justifier</span>}
+        <div className="flex flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+          {open > 0 && <span className="text-center text-xs text-amber-700 sm:text-left">{open} catégorie{open > 1 ? 's' : ''} à décider ou justifier</span>}
           <Button onClick={async () => { setBusy(true); await onSave(draft); setBusy(false) }} disabled={busy}>
             {busy ? <Loader2 className="animate-spin" /> : <Check />} {saved ? 'Mettre à jour l’analyse' : 'Valider l’analyse du scope 3'}
           </Button>
@@ -643,28 +682,29 @@ function AnalysisView({ analysis, previousYear }: { analysis: Analysis; previous
   const top = analysis.hotspots.filter(h => { const keep = cum < 0.8; cum += h.share; return keep })
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-ivory-300 bg-white p-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+        <div className="col-span-2 rounded-2xl border border-ivory-300 bg-white p-3 sm:col-span-1 sm:p-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">Total</p>
-          <p className="mt-1 font-display text-2xl tabular-nums text-forest-900">
+          <p className="mt-1 font-display text-xl tabular-nums text-forest-900 sm:text-2xl">
             {fmtNum(analysis.totalKg / 1000, analysis.totalKg < 10_000 ? 2 : 1)} <span className="font-sans text-xs text-ink-500">tCO₂e</span>
           </p>
         </div>
-        <div className="rounded-2xl border border-ivory-300 bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">Incertitude (facteurs)</p>
-          <p className="mt-1 font-display text-2xl tabular-nums text-forest-900">± {fmtNum((analysis.uncertainty ?? 0) * 100, 1)} %</p>
+        <div className="rounded-2xl border border-ivory-300 bg-white p-3 sm:p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">Marge d’erreur</p>
+          <p className="mt-1 font-display text-xl tabular-nums text-forest-900 sm:text-2xl">± {fmtNum((analysis.uncertainty ?? 0) * 100, 1)} %</p>
+          <p className="text-[11px] text-ink-400">liée aux facteurs d’émission utilisés</p>
         </div>
-        <div className="rounded-2xl border border-ivory-300 bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">Facteurs peu précis</p>
-          <p className="mt-1 font-display text-2xl tabular-nums text-forest-900">{fmtNum(analysis.lowQualityShare * 100, 0)} %</p>
-          <p className="text-[11px] text-ink-400">des émissions (incertitude &gt; 30 %)</p>
+        <div className="rounded-2xl border border-ivory-300 bg-white p-3 sm:p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-400">Données approximatives</p>
+          <p className="mt-1 font-display text-xl tabular-nums text-forest-900 sm:text-2xl">{fmtNum(analysis.lowQualityShare * 100, 0)} %</p>
+          <p className="text-[11px] text-ink-400">des émissions (marge &gt; 30 %)</p>
         </div>
       </div>
 
       <section>
         <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">Postes significatifs</h3>
         <p className="mb-3 text-xs text-ink-500">
-          {top.length} poste{top.length > 1 ? 's' : ''} font 80 % de vos émissions : c’est là que la qualité des données et les actions de réduction comptent le plus.
+          {top.length > 1 ? `${top.length} postes font` : '1 poste fait'} 80 % de vos émissions : c’est là que la qualité des données et les actions de réduction comptent le plus.
         </p>
         <ul className="space-y-2">
           {analysis.hotspots.map(h => (

@@ -49,7 +49,7 @@ export const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrim
         {...props}
       >
         <span className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-ivory-300 sm:hidden" aria-hidden />
-        <header className="flex items-start justify-between gap-4 border-b border-ivory-200 px-6 pb-4 pt-4 sm:pt-6">
+        <header className="flex items-start justify-between gap-4 border-b border-ivory-200 px-4 pb-4 pt-4 sm:px-6 sm:pt-6">
           <div className="min-w-0">
             {eyebrow && <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">{eyebrow}</p>}
             <DialogPrimitive.Title className="font-display text-xl leading-snug text-forest-900 sm:text-2xl">{title}</DialogPrimitive.Title>
@@ -60,16 +60,16 @@ export const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrim
           </div>
           {!hideClose && (
             <DialogPrimitive.Close
-              className="-mr-2 flex size-9 flex-shrink-0 items-center justify-center rounded-xl text-ink-400 transition-colors hover:bg-ivory-100 hover:text-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+              className="-mr-2 flex size-10 flex-shrink-0 items-center justify-center rounded-xl text-ink-400 transition-colors hover:bg-ivory-100 hover:text-ink-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
               aria-label="Fermer"
             >
               <X className="size-4" />
             </DialogPrimitive.Close>
           )}
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className={cn('min-h-0 flex-1 overflow-y-auto px-4 pt-5 sm:px-6 sm:pb-5', footer ? 'pb-5' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))]')}>{children}</div>
         {footer && (
-          <footer className="flex flex-col-reverse gap-2 border-t border-ivory-200 bg-ivory-50/80 px-6 py-4 sm:flex-row sm:justify-end">
+          <footer className="flex flex-col-reverse gap-2 border-t border-ivory-200 bg-ivory-50/80 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:px-6 sm:pb-4 sm:justify-end">
             {footer}
           </footer>
         )}

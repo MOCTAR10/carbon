@@ -588,13 +588,13 @@ export function DetailPanel({ report, co2 }: Ctx) {
         eyebrow="Inventaire"
         title="Tous les postes d’émission"
         action={
-          <div className="hidden items-center gap-1 rounded-xl border border-ivory-300 bg-ivory-100 p-1 sm:flex" role="group" aria-label="Filtrer par scope">
+          <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-ivory-300 bg-ivory-100 p-1 [scrollbar-width:none]" role="group" aria-label="Filtrer par scope">
             {[0, 1, 2, 3].map(s => (
               <button
                 key={s}
                 onClick={() => setScope(s)}
                 aria-pressed={scope === s}
-                className={cn('rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors', scope === s ? 'bg-white text-forest-900 shadow-soft' : 'text-ink-500 hover:text-forest-900')}
+                className={cn('flex-shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors', scope === s ? 'bg-white text-forest-900 shadow-soft' : 'text-ink-500 hover:text-forest-900')}
               >
                 {s === 0 ? 'Tous' : `Scope ${s}`}
               </button>

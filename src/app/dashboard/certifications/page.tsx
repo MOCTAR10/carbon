@@ -272,7 +272,7 @@ function CredentialCard({ cert, onSelect }: { cert: Dossier; onSelect: () => voi
 
       <button
         onClick={onSelect}
-        className="relative block w-full p-6 pb-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-400"
+        className="relative block w-full p-5 pb-4 text-left sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-400"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex size-12 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-gold-100 to-gold-50 ring-1 ring-gold-300/60">
@@ -290,14 +290,14 @@ function CredentialCard({ cert, onSelect }: { cert: Dossier; onSelect: () => voi
         <div className="mt-1"><CardMeta cert={cert} /></div>
       </button>
 
-      <div className="relative mx-6 flex flex-wrap items-center justify-between gap-3 border-t border-ivory-300 py-4">
+      <div className="relative mx-5 flex flex-wrap items-center justify-between gap-3 border-t sm:mx-6 border-ivory-300 py-4">
         <span className="text-xs text-ink-500">
           Délivré le <span className="font-semibold text-ink-700">{fmtD(cert.certifiedAt)}</span>
         </span>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1">
           {cert.certificateNumber && (
             <Button variant="ghost" size="sm" onClick={() => copyText(verifyUrl(cert.certificateNumber!))}>
-              <Link2 /> Copier le lien de vérification
+              <Link2 /> <span className="sm:hidden">Copier le lien</span><span className="hidden sm:inline">Copier le lien de vérification</span>
             </Button>
           )}
           <Button variant="link" size="sm" onClick={onSelect}>

@@ -210,7 +210,7 @@ export default function DashboardPage() {
       {/* ── Certification pipeline (only worth it with several requests) ── */}
       {certifications.length > 3 && (
         <Reveal>
-          <Card className="grid grid-cols-2 divide-ivory-300 sm:grid-cols-5 sm:divide-x">
+          <Card className="grid grid-cols-2 divide-ivory-300 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x">
             {[
               { label: 'En attente',     value: certCounts.pending },
               { label: 'Audit en cours', value: certCounts.inProgress },
@@ -218,7 +218,7 @@ export default function DashboardPage() {
               { label: 'Certifiés',      value: certCounts.certified, accent: true },
               { label: 'Refusées',       value: certCounts.rejected },
             ].map(s => (
-              <div key={s.label} className="px-6 py-5">
+              <div key={s.label} className="px-4 py-4 last:col-span-2 sm:px-6 sm:py-5 sm:last:col-span-1">
                 <p className={cn('font-display text-3xl tabular-nums', s.accent ? 'text-gold-600' : 'text-forest-900')}>{s.value}</p>
                 <p className="mt-1 text-xs font-medium text-ink-500">{s.label}</p>
               </div>
