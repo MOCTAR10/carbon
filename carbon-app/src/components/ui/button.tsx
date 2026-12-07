@@ -15,10 +15,10 @@ export const buttonVariants = cva(
         link:    'text-forest-700 underline-offset-4 hover:underline px-0',
       },
       size: {
-        sm:   'h-8 rounded-lg px-3 text-xs [&_svg]:size-3.5',
+        sm:   'h-9 sm:h-8 rounded-lg px-3 text-xs [&_svg]:size-3.5',
         md:   'h-10 rounded-xl px-4 text-sm [&_svg]:size-4',
         lg:   'h-12 rounded-xl px-6 text-[15px] [&_svg]:size-4',
-        icon: 'size-9 rounded-xl [&_svg]:size-4',
+        icon: 'size-10 sm:size-9 rounded-xl [&_svg]:size-4',
       },
     },
     defaultVariants: { variant: 'primary', size: 'md' },

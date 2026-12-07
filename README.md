@@ -1,22 +1,50 @@
-# CarbonTrack
+# Hyra Carbone — CarbonTrack
 
-Plateforme de bilan carbone et de certification pour les entreprises gabonaises
-(entreprise → GreenLeaves → expert accrédité → dépôt au CNC → certificat).
+Plateforme de comptabilité carbone (RT-GES) et de certification pour les entreprises gabonaises :
+entreprise → demande d’ajout → Ministère (annuaire / avis) → expert accrédité → dépôt CNC → certificat.
 
 | Dossier | Contenu |
 |---|---|
-| [`carbon-app/`](carbon-app/) | Application web Next.js 14 (portails entreprise, admin, expert) + suite de régression |
-| `mobile/` | *(à venir)* application Expo |
+| [`carbon-app/`](carbon-app/) | Application web Next.js 14 — portails entreprise, admin, expert et Ministère — plus la suite de régression Playwright |
+| `mobile/` | *(hors périmètre pour l’instant — application Expo)* |
 
-## Régression
+> Le dépôt suit uniquement l’application web. Les éléments Android/Expo ne sont pas dans ce pipeline.
 
-[![Web regression](https://github.com/MOCTAR10/carbon/actions/workflows/web-regression.yml/badge.svg)](https://github.com/MOCTAR10/carbon/actions/workflows/web-regression.yml)
+## Intégration continue
 
-Chaque push sur `main`, chaque pull request touchant `carbon-app/` et chaque nuit, GitHub Actions :
+[![Web CI](https://github.com/MOCTAR10/carbon/actions/workflows/web-regression.yml/badge.svg)](https://github.com/MOCTAR10/carbon/actions/workflows/web-regression.yml)
 
-1. **Types & lint** — `tsc --noEmit` (app + tests) et ESLint ;
-2. **Migrations** — applique `init-db.sql` + tous les `migrate-*.sql` sur une base vide, puis une seconde fois (idempotence) ;
-3. **Régression** — build de production, PostgreSQL 16, puis la suite Playwright : API, navigateur 1440 px et mobile 390 px.
+Chaque **pull request** vers `main`, chaque **push sur `main`** touchant `carbon-app/`, et chaque **nuit** (04:00 Libreville),
+GitHub Actions exécute le pipeline complet défini dans
+[`web-regression.yml`](.github/workflows/web-regression.yml) :
 
-Le rapport HTML (avec traces des échecs) est téléchargeable dans l’onglet *Actions* → run → *Artifacts*.
-Détails et exécution locale : [`carbon-app/tests/README.md`](carbon-app/tests/README.md).
+| Job | Rôle |
+|---|---|
+| **Types & lint** | `tsc --noEmit` (application + tests) et ESLint — bloque la PR en cas d’erreur |
+| **Migrations** | applique `init-db.sql` + tous les `migrate-*.sql` sur une base PostgreSQL 16 vide, puis les rejoue (aucune table de version : chaque script doit rester idempotent) |
+| **Production build** | `npm run build`, avec la base migrée ; le build est partagé avec les jobs de régression |
+| **Regression (api)** | suite Playwright `tests/api/` — authentification, cloisonnement des portails, calcul, facteurs, uploads, certification |
+| **Regression (desktop)** | parcours navigateur à 1440 px |
+| **Regression (mobile)** | mêmes parcours à 390 px (tests `@desktop-only` exclus) |
+| **CI gate** | agrège les résultats ; c’est **le seul check requis** par la protection de branche |
+
+Chaque job de régression démarre son propre PostgreSQL 16 et exécute l’application en mode production
+(`next start` sur `:3100`), comme PM2 en production. Les rapports HTML et les traces des tests en échec
+sont téléchargeables dans l’onglet *Actions* → run → *Artifacts*.
+
+### Règles de `main`
+
+- pull request obligatoire, **CI gate** verte obligatoire ;
+- merge commit (l’historique de `carbon-app` est conservé) ;
+- branche supprimée après merge ;
+- exécution locale : voir [`carbon-app/tests/README.md`](carbon-app/tests/README.md).
+
+## Développement (Windows)
+
+```bat
+start-server.bat   :: PostgreSQL local
+start-web.bat      :: Next.js sur http://localhost:3000
+```
+
+Guide complet de l’application web : [`carbon-app/AGENTS.md`](carbon-app/AGENTS.md).
+Déploiement PM2 / Jenkins : [`carbon-app/DEPLOYMENT.md`](carbon-app/DEPLOYMENT.md).

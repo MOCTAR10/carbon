@@ -126,7 +126,7 @@ export function DocumentsSheet({
         {locked ? (
           <p className="mb-5 flex items-start gap-2 rounded-xl border border-ivory-300 bg-ivory-50 px-4 py-3 text-xs text-ink-600">
             <Lock className="mt-0.5 size-3.5 flex-shrink-0 text-gold-600" />
-            Les justificatifs sont verrouillés pendant la certification : l’expert consulte ceux qui ont été soumis.
+            Les justificatifs sont verrouillés pendant la demande d’attestation : l’agent Hyra Carbone consulte ceux qui ont été soumis.
           </p>
         ) : (
           <div className="mb-6 space-y-3">

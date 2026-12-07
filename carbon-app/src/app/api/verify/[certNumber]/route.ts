@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { SPLIT_ENTRIES_SQL } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,13 +10,9 @@ export async function GET(_req: NextRequest, { params }: { params: { certNumber:
 
     const result = await query(
       `SELECT
-         cr.id, cr.status, cr.certificate_number, cr.certified_at,
-         cr.expert_name, cr.expert_email, cr.inspection_date, cr.audit_location,
-         -- the expert enters the DGEPN-issued number/date when uploading the certificate
-         CASE WHEN cr.status = 'certified' THEN cr.certificate_number END AS cnc_certificate_number,
-         CASE WHEN cr.status = 'certified' THEN cr.certified_at END AS cnc_certificate_generated_at,
-         cr.avis_number, cr.avis_date,
-         cr.avis_period_start, cr.avis_period_end, cr.avis_total_co2eq,
+         cr.id, cr.status, cr.reference, cr.attestation_at,
+         cr.expert_name, cr.inspection_date, cr.audit_location,
+         cr.ministry_avis_number, cr.ministry_avis_date, cr.ministry_avis_notes,
          a.id as assessment_id, a.name as assessment_name, a.year as assessment_year,
          a.total_co2eq, a.scope1_co2eq, a.scope2_co2eq, a.scope3_co2eq, a.approach,
          c.id as company_id, c.name as company_name, c.sector, c.rccm, c.logo_url,
@@ -24,12 +21,13 @@ export async function GET(_req: NextRequest, { params }: { params: { certNumber:
        JOIN assessments a ON a.id = cr.assessment_id
        JOIN sites s ON s.id = a.site_id
        JOIN companies c ON c.id = cr.company_id
-       WHERE cr.certificate_number = $1`,
+       -- Only a delivered Attestation de Validation is publicly verifiable
+       WHERE cr.reference = $1 AND cr.status = 'attestation_issued'`,
       [certNumber]
     )
 
     if (result.rows.length === 0) {
-      return NextResponse.json({ error: 'Certificat introuvable' }, { status: 404 })
+      return NextResponse.json({ error: 'Attestation introuvable' }, { status: 404 })
     }
 
     const r = result.rows[0]
@@ -37,8 +35,7 @@ export async function GET(_req: NextRequest, { params }: { params: { certNumber:
     // Top emission sources
     const entriesResult = await query(
       `SELECT category, scope, SUM(total_co2eq) AS total_co2eq
-       FROM emission_entries
-       WHERE assessment_id = $1
+       FROM ${SPLIT_ENTRIES_SQL} e
        GROUP BY category, scope
        ORDER BY SUM(total_co2eq) DESC
        LIMIT 10`,
@@ -54,19 +51,14 @@ export async function GET(_req: NextRequest, { params }: { params: { certNumber:
     return NextResponse.json({
       id: r.id,
       status: r.status,
-      certificateNumber: r.certificate_number,
-      certifiedAt: r.certified_at,
+      reference: r.reference,
+      attestationAt: r.attestation_at,
       expertName: r.expert_name,
-      expertEmail: r.expert_email,
       inspectionDate: r.inspection_date,
       auditLocation: r.audit_location,
-      cncCertificateNumber: r.cnc_certificate_number,
-      cncCertificateGeneratedAt: r.cnc_certificate_generated_at,
-      avisNumber: r.avis_number,
-      avisDate: r.avis_date,
-      avisPeriodStart: r.avis_period_start,
-      avisPeriodEnd: r.avis_period_end,
-      avisTotalCo2eq: r.avis_total_co2eq ? parseFloat(r.avis_total_co2eq) : null,
+      ministryAvisNumber: r.ministry_avis_number,
+      ministryAvisDate: r.ministry_avis_date,
+      ministryAvisNotes: r.ministry_avis_notes,
       assessmentName: r.assessment_name,
       assessmentYear: r.assessment_year,
       approach: r.approach,

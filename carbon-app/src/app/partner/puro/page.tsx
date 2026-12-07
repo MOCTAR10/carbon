@@ -213,7 +213,7 @@ export default function PuroDashboard() {
         body: JSON.stringify({
           accountNumber: acct,
           quantity: retireQty,
-          retirementReason: retireReason || 'Voluntary retirement via CarbonTrack',
+          retirementReason: retireReason || 'Voluntary retirement via Hyra Carbone',
         }),
       })
       const data = await res.json()
@@ -646,7 +646,7 @@ export default function PuroDashboard() {
                   type="text"
                   value={retireReason}
                   onChange={e => setRetireReason(e.target.value)}
-                  placeholder="Voluntary retirement via CarbonTrack"
+                  placeholder="Voluntary retirement via Hyra Carbone"
                   className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 text-white rounded-xl text-sm outline-none focus:border-emerald-500"
                 />
               </div>

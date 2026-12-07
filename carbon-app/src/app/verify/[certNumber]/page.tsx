@@ -5,10 +5,12 @@ import { SCOPES, co2UnitFor, fmtCO2, fmtPct, MONTHS_FR, type CO2Unit } from '@/l
 import { sectorLabel } from '@/lib/sectors'
 import { CATEGORY_LABELS } from '@/lib/emission-factors'
 import { siteTypeLabel } from '@/app/dashboard/reports/report-utils'
+import { SPLIT_ENTRIES_SQL } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
 
-// Public page: what a certified company shares with partners. Never expose internal notes or staff e-mails here.
+// Public page: what a company shares once its Attestation de Validation is delivered.
+// Never expose internal notes or staff e-mails here.
 
 interface TopSource {
   category: string
@@ -18,16 +20,14 @@ interface TopSource {
 
 interface CertData {
   status: string
-  certificateNumber: string | null
-  certifiedAt: string | null
+  reference: string | null
+  attestationAt: string | null
   expertName: string | null
   inspectionDate: string | null
   auditLocation: string | null
-  avisNumber: string | null
-  avisDate: string | null
-  avisPeriodStart: number | null
-  avisPeriodEnd: number | null
-  avisTotalCo2eq: number | null
+  ministryAvisNumber: string | null
+  ministryAvisDate: string | null
+  ministryAvisNotes: string | null
   assessmentName: string
   assessmentYear: number
   startMonth: number
@@ -51,10 +51,9 @@ async function getCert(certNumber: string): Promise<CertData | null> {
   try {
     const result = await query(
       `SELECT
-         cr.status, cr.certificate_number, cr.certified_at,
+         cr.status, cr.reference, cr.attestation_at,
          cr.expert_name, cr.inspection_date, cr.audit_location,
-         cr.avis_number, cr.avis_date,
-         cr.avis_period_start, cr.avis_period_end, cr.avis_total_co2eq,
+         cr.ministry_avis_number, cr.ministry_avis_date, cr.ministry_avis_notes,
          a.id as assessment_id, a.name as assessment_name, a.year as assessment_year,
          COALESCE(a.start_month, 1) AS start_month, COALESCE(a.end_month, 12) AS end_month,
          a.total_co2eq, a.scope1_co2eq, a.scope2_co2eq, a.scope3_co2eq, a.approach,
@@ -64,7 +63,8 @@ async function getCert(certNumber: string): Promise<CertData | null> {
        JOIN assessments a ON a.id = cr.assessment_id
        JOIN sites s ON s.id = a.site_id
        JOIN companies c ON c.id = cr.company_id
-       WHERE cr.certificate_number = $1`,
+       -- Only a delivered Attestation de Validation is publicly verifiable
+       WHERE cr.reference = $1 AND cr.status = 'attestation_issued'`,
       [certNumber]
     )
     if (result.rows.length === 0) return null
@@ -72,8 +72,7 @@ async function getCert(certNumber: string): Promise<CertData | null> {
 
     const entriesResult = await query(
       `SELECT category, scope, SUM(total_co2eq) AS total_co2eq
-       FROM emission_entries
-       WHERE assessment_id = $1
+       FROM ${SPLIT_ENTRIES_SQL} e
        GROUP BY category, scope
        ORDER BY SUM(total_co2eq) DESC
        LIMIT 8`,
@@ -82,16 +81,14 @@ async function getCert(certNumber: string): Promise<CertData | null> {
 
     return {
       status: r.status,
-      certificateNumber: r.certificate_number,
-      certifiedAt: r.certified_at,
+      reference: r.reference,
+      attestationAt: r.attestation_at,
       expertName: r.expert_name,
       inspectionDate: r.inspection_date,
       auditLocation: r.audit_location,
-      avisNumber: r.avis_number,
-      avisDate: r.avis_date,
-      avisPeriodStart: r.avis_period_start,
-      avisPeriodEnd: r.avis_period_end,
-      avisTotalCo2eq: r.avis_total_co2eq ? parseFloat(r.avis_total_co2eq) : null,
+      ministryAvisNumber: r.ministry_avis_number,
+      ministryAvisDate: r.ministry_avis_date,
+      ministryAvisNotes: r.ministry_avis_notes,
       assessmentName: r.assessment_name,
       assessmentYear: parseInt(r.assessment_year),
       startMonth: Number(r.start_month),
@@ -126,8 +123,8 @@ const APPROACH_FR: Record<string, string> = {
 }
 
 const STATUS_FR: Record<string, string> = {
-  pending: 'Demande en attente', assigned: 'Expert assigné', in_progress: 'Audit terrain en cours',
-  audit_done: 'Audit validé', submitted_to_cnc: 'Déposé à la DGEPN', certified: 'Certifié', rejected: 'Demande refusée',
+  pending: 'Demande reçue', assigned: 'Audit planifié', in_progress: 'Audit en cours',
+  audit_done: 'Audit réalisé', attestation_issued: 'Attestation délivrée', rejected: 'Demande refusée',
 }
 
 function longDate(d: string | Date | null) {
@@ -203,7 +200,7 @@ function Header() {
           <span className="flex items-center gap-2">
             <span className="flex size-7 items-center justify-center rounded-lg bg-forest-900 text-gold-300"><Leaf className="size-3.5" aria-hidden /></span>
             <span className="font-display text-base text-forest-900">GreenLeaves</span>
-            <span className="hidden text-xs text-ink-400 sm:inline">· CarbonTrack</span>
+            <span className="hidden text-xs text-ink-400 sm:inline">· Hyra Carbone</span>
           </span>
         </div>
         <span className="flex-shrink-0 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-700">Vérification publique</span>
@@ -225,10 +222,10 @@ export default async function VerifyPage({ params }: { params: { certNumber: str
           <span className="flex size-14 items-center justify-center rounded-full border border-ivory-300 bg-white">
             <ShieldCheck className="size-6 text-ink-400" aria-hidden />
           </span>
-          <h1 className="mt-5 font-display text-3xl text-forest-900">Certificat introuvable</h1>
+          <h1 className="mt-5 font-display text-3xl text-forest-900">Attestation introuvable</h1>
           <p className="mt-3 text-sm leading-relaxed text-ink-500">
-            Aucun certificat ne correspond au numéro <strong className="break-all font-semibold text-ink-700">{certNumber}</strong>.
-            Vérifiez le numéro inscrit sur le certificat ou contactez l’entreprise qui vous l’a transmis.
+            Aucune attestation ne correspond au numéro de dossier <strong className="break-all font-semibold text-ink-700">{certNumber}</strong>.
+            Vérifiez le numéro inscrit sur l’Attestation de Validation ou contactez l’entreprise qui vous l’a transmise.
           </p>
           <Link href="/" className="mt-8 text-sm font-semibold text-forest-700 underline-offset-4 hover:underline">
             Retour à l’accueil
@@ -238,7 +235,8 @@ export default async function VerifyPage({ params }: { params: { certNumber: str
     )
   }
 
-  const isCertified = cert.status === 'certified'
+  const isIssued = cert.status === 'attestation_issued'
+  const reference = cert.reference
   const unit = co2UnitFor(cert.totalCo2eq)
   const scopeValues = [cert.scope1, cert.scope2, cert.scope3]
   const maxSource = Math.max(...cert.topSources.map(s => s.totalCo2eq), 1)
@@ -252,31 +250,32 @@ export default async function VerifyPage({ params }: { params: { certNumber: str
         <section className="relative overflow-hidden rounded-3xl bg-forest-900 bg-forest-grain p-6 text-ivory-50 shadow-lifted sm:p-10 print:bg-white print:text-ink-900 print:shadow-none">
           <div className="pointer-events-none absolute -right-20 -top-20 size-72 rounded-full border border-gold-400/15 print:hidden" aria-hidden />
           <div className="pointer-events-none absolute -right-6 -top-6 size-44 rounded-full border border-gold-400/15 print:hidden" aria-hidden />
-          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-300">Bilan carbone certifié</p>
-          <h1 className="mt-3 font-display text-3xl font-light leading-tight sm:text-5xl">Rapport de certification</h1>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-gold-300">Bilan carbone — Attestation de Validation</p>
+          <h1 className="mt-3 font-display text-3xl font-light leading-tight sm:text-5xl">Attestation de Validation</h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-forest-100/80 print:text-ink-600">
             Inventaire des émissions de gaz à effet de serre établi selon le GHG Protocol et l’ISO 14064-1,
-            audité sur site par un expert accrédité, puis certifié par la DGEPN (Direction Générale de l’Environnement et de la Protection de la Nature) après avis du Conseil National Climat (CNC).
+            audité sur site par un agent Hyra Carbone. L’attestation délivrée rend le dossier complet au sens du dispositif national.
           </p>
 
           <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-gold-400/30 bg-white/[0.04] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6 print:border-ink-300">
             <div className="flex items-center gap-4">
-              <span className={isCertified
+              <span className={isIssued
                 ? 'flex size-14 flex-shrink-0 items-center justify-center rounded-full bg-gold-400 text-forest-950 ring-4 ring-gold-400/25'
                 : 'flex size-14 flex-shrink-0 items-center justify-center rounded-full border border-white/25 text-forest-100'}>
-                {isCertified ? <Check className="size-7" strokeWidth={2.5} aria-hidden /> : <Clock className="size-6" aria-hidden />}
+                {isIssued ? <Check className="size-7" strokeWidth={2.5} aria-hidden /> : <Clock className="size-6" aria-hidden />}
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-gold-300">{isCertified ? 'Certifié ✓ — certificat authentique' : STATUS_FR[cert.status] ?? cert.status}</p>
-                {cert.certificateNumber && (
-                  <p className="mt-1 break-all font-display text-2xl text-ivory-50 sm:text-3xl print:text-ink-900">{`N° ${cert.certificateNumber}`}</p>
+                <p className="text-sm font-semibold text-gold-300">{isIssued ? 'Attestation délivrée — document authentique' : STATUS_FR[cert.status] ?? cert.status}</p>
+                {reference && (
+                  <p className="mt-1 break-all font-display text-2xl text-ivory-50 sm:text-3xl print:text-ink-900">{`N° de dossier ${reference}`}</p>
                 )}
+                <p className="mt-1 text-xs text-forest-100/70 print:text-ink-500">Dossier de validation Hyra Carbone</p>
               </div>
             </div>
             <dl className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:text-right">
               <div>
-                <dt className="text-xs text-forest-100/70 print:text-ink-500">Délivré le</dt>
-                <dd className="mt-0.5 font-semibold">{longDate(cert.certifiedAt)}</dd>
+                <dt className="text-xs text-forest-100/70 print:text-ink-500">Délivrée le</dt>
+                <dd className="mt-0.5 font-semibold">{longDate(cert.attestationAt)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-forest-100/70 print:text-ink-500">Exercice</dt>
@@ -319,7 +318,7 @@ export default async function VerifyPage({ params }: { params: { certNumber: str
 
         {/* ── Emissions ── */}
         <section className="rounded-3xl border border-ivory-300 bg-white p-6 shadow-soft sm:p-8" aria-labelledby="emissions">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">Résultats certifiés</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">Résultats validés</p>
           <h2 id="emissions" className="mt-1 font-display text-2xl text-forest-900">Émissions de gaz à effet de serre</h2>
 
           <div className="mt-6 flex flex-col items-center gap-8 md:flex-row md:items-center">
@@ -380,34 +379,38 @@ export default async function VerifyPage({ params }: { params: { certNumber: str
         <div className="grid gap-6 md:grid-cols-2">
           <section className="rounded-3xl border border-ivory-300 bg-white p-6 shadow-soft sm:p-8">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">Vérification</p>
-            <h2 className="mt-1 font-display text-2xl text-forest-900">Audit et certification</h2>
+            <h2 className="mt-1 font-display text-2xl text-forest-900">Audit terrain et sceau national</h2>
             <dl className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <Fact icon={User} label="Expert accrédité">{cert.expertName || '—'}</Fact>
+              <Fact icon={User} label="Agent auditeur Hyra Carbone">{cert.expertName || '—'}</Fact>
               <Fact icon={Calendar} label="Audit terrain">{longDate(cert.inspectionDate)}</Fact>
               <Fact icon={MapPin} label="Lieu de l’audit">{cert.auditLocation || '—'}</Fact>
-              <Fact icon={ShieldCheck} label="Certificat DGEPN">{isCertified ? `Délivré le ${longDate(cert.certifiedAt)}` : 'En attente'}</Fact>
+              <Fact icon={ShieldCheck} label="Attestation de Validation">{isIssued ? `Délivrée le ${longDate(cert.attestationAt)}` : 'En attente'}</Fact>
+              <Fact icon={Scale} label="Avis de Conformité du Ministère">
+                {cert.ministryAvisNumber
+                  ? `N° ${cert.ministryAvisNumber} · ${longDate(cert.ministryAvisDate)}`
+                  : 'Sceau national non apposé (optionnel)'}
+              </Fact>
             </dl>
-            {cert.avisNumber && (
+            {cert.ministryAvisNumber && (
               <div className="mt-6 rounded-2xl border border-gold-200 bg-gold-50 p-4 text-sm">
-                <p className="flex items-center gap-2 font-semibold text-gold-700"><Scale className="size-4" aria-hidden /> Avis de conformité {cert.avisNumber}</p>
+                <p className="flex items-center gap-2 font-semibold text-gold-700"><Scale className="size-4" aria-hidden /> Avis de Conformité n° {cert.ministryAvisNumber}</p>
                 <p className="mt-1 text-ink-600">
-                  Émis le {longDate(cert.avisDate)}
-                  {cert.avisTotalCo2eq != null && <> · {fmtCO2(cert.avisTotalCo2eq, unit).value} {fmtCO2(cert.avisTotalCo2eq, unit).unit} validées</>}
-                  {' '}— Ordonnance N° 019/PR/2021
+                  Émis par le Ministère de l’Environnement &amp; Climat le {longDate(cert.ministryAvisDate)} — sceau national du dossier.
                 </p>
+                {cert.ministryAvisNotes && <p className="mt-2 whitespace-pre-line text-ink-600">{cert.ministryAvisNotes}</p>}
               </div>
             )}
           </section>
 
           <section className="rounded-3xl border border-ivory-300 bg-ivory-50 p-6 sm:p-8">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-700">Méthodologie</p>
-            <h2 className="mt-1 font-display text-2xl text-forest-900">Comment lire ce certificat</h2>
+            <h2 className="mt-1 font-display text-2xl text-forest-900">Comment lire cette attestation</h2>
             <ul className="mt-5 space-y-3 text-sm leading-relaxed text-ink-600">
               <li><b className="text-ink-800">Scope 1</b> — émissions directes de l’entreprise (combustibles, véhicules, fluides frigorigènes).</li>
               <li><b className="text-ink-800">Scope 2</b> — émissions liées à l’électricité et à l’énergie achetées.</li>
               <li><b className="text-ink-800">Scope 3</b> — autres émissions indirectes : fret, déplacements, intrants, déchets, immobilisations.</li>
               <li>Calcul selon le <b className="text-ink-800">GHG Protocol</b> et l’<b className="text-ink-800">ISO 14064-1</b>, avec les facteurs d’émission de références reconnues (Base Carbone ADEME, AIE).</li>
-              <li>Données vérifiées sur site par un expert accrédité GreenLeaves ; certificat délivré par la <b className="text-ink-800">DGEPN</b> après avis du Conseil National Climat.</li>
+              <li>Données vérifiées sur site par un agent <b className="text-ink-800">Hyra Carbone</b> ; Attestation de Validation délivrée par Hyra Carbone. Le <b className="text-ink-800">Ministère</b> peut ensuite apposer son Avis de Conformité.</li>
             </ul>
           </section>
         </div>
@@ -415,8 +418,8 @@ export default async function VerifyPage({ params }: { params: { certNumber: str
         {/* ── Footer ── */}
         <footer className="flex flex-col items-start justify-between gap-3 border-t border-ivory-300 pt-6 text-xs text-ink-500 sm:flex-row sm:items-center">
           <p>
-            Vérifié le {longDate(new Date())} sur la plateforme nationale GreenLeaves · CarbonTrack.
-            Ce document atteste l’authenticité du certificat pour l’exercice {cert.assessmentYear}.
+            Vérifié le {longDate(new Date())} sur la plateforme nationale GreenLeaves · Hyra Carbone.
+            Cette page atteste l’authenticité de l’Attestation de Validation du dossier {reference ?? '—'} pour l’exercice {cert.assessmentYear}.
           </p>
           <a href="https://carbontrack.greenleaves.ga" className="inline-flex flex-shrink-0 items-center gap-1 font-semibold text-forest-700 underline-offset-4 hover:underline print:hidden">
             carbontrack.greenleaves.ga <ArrowUpRight className="size-3.5" aria-hidden />

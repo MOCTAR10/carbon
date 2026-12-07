@@ -15,8 +15,8 @@ interface CertRow {
   requestedAt: string
   updatedAt: string
   inspectionDate: string | null
-  certifiedAt: string | null
-  certificateNumber: string | null
+  attestationAt: string | null
+  reference: string | null
   rejectionReason: string | null
   adminNotes: string | null
   assessmentId: number
@@ -34,12 +34,11 @@ interface CertRow {
 }
 
 const STATUS: Record<string, { label: string; dot: string; badge: string }> = {
-  assigned:    { label: 'Assigné',       dot: 'bg-blue-400',   badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
-  in_progress: { label: 'En cours',      dot: 'bg-violet-400', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
-  audit_done:  { label: 'Audit terminé', dot: 'bg-purple-400', badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
-  submitted_to_cnc: { label: 'Déposé à la DGEPN', dot: 'bg-amber-400', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-  certified:   { label: 'Certifié ✓',   dot: 'bg-green-400',  badge: 'bg-green-500/15 text-green-300 border-green-500/30' },
-  rejected:    { label: 'Rejeté',        dot: 'bg-red-400',    badge: 'bg-red-500/15 text-red-300 border-red-500/30' },
+  assigned:           { label: 'Audit planifié',       dot: 'bg-blue-400',   badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
+  in_progress:        { label: 'Audit en cours',       dot: 'bg-violet-400', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
+  audit_done:         { label: 'Audit réalisé',        dot: 'bg-teal-400',   badge: 'bg-teal-500/15 text-teal-300 border-teal-500/30' },
+  attestation_issued: { label: 'Attestation délivrée', dot: 'bg-green-400',  badge: 'bg-green-500/15 text-green-300 border-green-500/30' },
+  rejected:           { label: 'Refusé',               dot: 'bg-red-400',    badge: 'bg-red-500/15 text-red-300 border-red-500/30' },
 }
 
 const SECTORS: Record<string, string> = {
@@ -97,15 +96,15 @@ export default function ExpertDashboard() {
   useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Derived data
-  const active     = certs.filter(c => ['assigned', 'in_progress', 'audit_done', 'submitted_to_cnc'].includes(c.status))
-  const certified  = certs.filter(c => c.status === 'certified')
+  const active     = certs.filter(c => ['assigned', 'in_progress', 'audit_done'].includes(c.status))
+  const certified  = certs.filter(c => c.status === 'attestation_issued')
   const rejected   = certs.filter(c => c.status === 'rejected')
 
   const totalEmissions = active.reduce((s, c) => s + (c.totalCo2eq || 0), 0)
 
   // Sort active: assigned first, then in_progress, then audit_done, newest first within each
   const sortedActive = [...active].sort((a, b) => {
-    const order: Record<string, number> = { assigned: 0, in_progress: 1, audit_done: 2, submitted_to_cnc: 3 }
+    const order: Record<string, number> = { assigned: 0, in_progress: 1, audit_done: 2 }
     const diff = (order[a.status] ?? 9) - (order[b.status] ?? 9)
     if (diff !== 0) return diff
     return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
@@ -131,7 +130,7 @@ export default function ExpertDashboard() {
         <div>
           <h1 className="text-2xl font-bold text-white">Tableau de bord Expert</h1>
           <p className="text-gray-400 text-sm mt-0.5">
-            GreenLeaves — Inspections &amp; Certification ISO 14064
+            Hyra Carbone — Audits terrain &amp; Attestation de Validation
           </p>
         </div>
         <button
@@ -148,8 +147,8 @@ export default function ExpertDashboard() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { label: 'Dossiers actifs',  value: active.length,     icon: Clock,        color: 'bg-blue-600' },
-          { label: 'Certifiés',        value: certified.length,  icon: CheckCircle2, color: 'bg-green-600' },
-          { label: 'Rejetés',          value: rejected.length,   icon: XCircle,      color: 'bg-red-600' },
+          { label: 'Attestations délivrées', value: certified.length,  icon: CheckCircle2, color: 'bg-green-600' },
+          { label: 'Refusés',          value: rejected.length,   icon: XCircle,      color: 'bg-red-600' },
           { label: 'Total',            value: certs.length,      icon: Award,        color: 'bg-violet-600' },
         ].map(s => (
           <div key={s.label} className="bg-gray-800 border border-gray-700 rounded-xl p-4 flex flex-col gap-3">
@@ -180,7 +179,7 @@ export default function ExpertDashboard() {
             <BarChart3 className="w-5 h-5 text-green-400" />
           </div>
           <div>
-            <p className="text-xs text-gray-400">Taux de certification</p>
+            <p className="text-xs text-gray-400">Taux d’attestations délivrées</p>
             <p className="text-lg font-bold text-white">
               {certs.length > 0 ? Math.round((certified.length / certs.length) * 100) : 0}%
             </p>
@@ -192,11 +191,11 @@ export default function ExpertDashboard() {
             <FileCheck className="w-5 h-5 text-purple-400" />
           </div>
           <div>
-            <p className="text-xs text-gray-400">Dossiers à déposer à la DGEPN</p>
+            <p className="text-xs text-gray-400">Audits réalisés — attestation à délivrer</p>
             <p className="text-lg font-bold text-white">
               {certs.filter(c => c.status === 'audit_done').length}
             </p>
-            <p className="text-xs text-gray-500">{certs.filter(c => c.status === 'submitted_to_cnc').length} en attente du certificat</p>
+            <p className="text-xs text-gray-500">Traités par Hyra Carbone</p>
           </div>
         </div>
       </div>
@@ -296,8 +295,8 @@ export default function ExpertDashboard() {
               <span className="text-sm font-normal text-gray-500 ml-2">({recentDone.length} dossiers clôturés)</span>
             </h2>
           </div>
-          <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
-            <table className="w-full text-sm">
+          <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="text-xs text-gray-500 border-b border-gray-700 bg-gray-800/80">
                   <th className="text-left py-2.5 px-4 font-medium">Entreprise</th>

@@ -13,7 +13,7 @@ import { buildExpertReport, ReportUnavailableError } from '@/lib/documents/build
 
 export const dynamic = 'force-dynamic'
 
-const COMPANY_REPORT_STATUSES = ['audit_done', 'submitted_to_cnc', 'certified']
+const COMPANY_REPORT_STATUSES = ['audit_done', 'attestation_issued']
 
 export async function POST(
   _request: NextRequest,

@@ -271,7 +271,7 @@ export default function PartnerProfilePage() {
             </div>
           ))}
         </div>
-        <p className="text-xs text-gray-600 mt-4">Pour modifier votre email ou mot de passe, contactez l&apos;administrateur CarbonTrack.</p>
+        <p className="text-xs text-gray-600 mt-4">Pour modifier votre email ou mot de passe, contactez l&apos;administrateur Hyra Carbone.</p>
       </div>
 
       {/* Puro link */}

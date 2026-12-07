@@ -222,7 +222,7 @@ function Cell2({ label, value }: { label: string; value: string }) {
 function Footer({ date, version }: { date: string; version: string }) {
   return (
     <View style={s.footer} fixed>
-      <Text style={s.footerText}>CarbonTrack — Document généré automatiquement — Confidentiel</Text>
+      <Text style={s.footerText}>Hyra Carbone — Document généré automatiquement — Confidentiel</Text>
       <Text style={s.footerText}>{date} · v{version}</Text>
       <Text style={s.pageNum} render={({ pageNumber, totalPages }) => `Page ${pageNumber}/${totalPages}`} />
     </View>
@@ -244,7 +244,7 @@ function PDDDocument({ d }: { d: PDDData }) {
     { param: 'Émissions directes du projet', freq: 'Annuelle', resp: 'Partenaire NGO' },
     { param: 'Facteurs d\'émission locaux', freq: 'Tous les 5 ans', resp: 'Vérificateur VVB' },
     { param: 'Données socio-économiques (bénéficiaires)', freq: 'Annuelle', resp: 'Partenaire NGO' },
-    { param: 'Pool tampon (buffer)', freq: 'Par période MRV', resp: 'CarbonTrack' },
+    { param: 'Pool tampon (buffer)', freq: 'Par période MRV', resp: 'Hyra Carbone' },
   ]
 
   return (
@@ -555,7 +555,7 @@ function PDDDocument({ d }: { d: PDDData }) {
           {/* Disclaimer */}
           <View style={[s.noteBox, { marginTop: 20, backgroundColor: C.ltBlue, borderLeftColor: C.blue }]}>
             <Text style={[s.noteText, { color: C.blue }]}>
-              Ce document est généré automatiquement par la plateforme CarbonTrack à partir des données saisies par le partenaire. Il constitue une ébauche de PDD et doit être complété et validé par un organisme de validation accrédité (VVB) avant soumission au registre {STANDARD_LABELS[d.standard] ?? d.standard}.
+              Ce document est généré automatiquement par la plateforme Hyra Carbone à partir des données saisies par le partenaire. Il constitue une ébauche de PDD et doit être complété et validé par un organisme de validation accrédité (VVB) avant soumission au registre {STANDARD_LABELS[d.standard] ?? d.standard}.
             </Text>
           </View>
         </View>

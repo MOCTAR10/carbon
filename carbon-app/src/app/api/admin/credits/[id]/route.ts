@@ -83,7 +83,7 @@ export async function PATCH(
 
     // â”€â”€ Retire â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Records a retirement that was confirmed by Verra on their registry.
-    // Publicly disclosed per Verra ToU Â§6.4: quantity, serial, vintage, date,
+    // Publicly disclosed per Verra ToU §6.4: quantity, serial, vintage, date,
     // project info, beneficial owner, retirement reason.
     case 'retire': {
       const { quantity, beneficialOwner, beneficialOwnerEmail, retirementReason, notes } = body

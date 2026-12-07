@@ -431,7 +431,7 @@ export default function AdminFactors() {
 
       <p className="flex items-start gap-2 text-xs text-gray-500">
         <Library className="w-4 h-4 flex-shrink-0" />
-        Chaque saisie garde la valeur du facteur utilisée au moment de l’enregistrement : un bilan certifié n’est jamais modifié par un import.
+        Chaque saisie garde la valeur du facteur utilisée au moment de l’enregistrement : un bilan validé n’est jamais modifié par un import.
         Colonnes du modèle : séparateur « ; », listes (mots-clés, secteurs, types de site) séparées par « | ».
       </p>
     </div>

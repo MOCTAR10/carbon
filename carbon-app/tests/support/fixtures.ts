@@ -1,6 +1,8 @@
 import { test as base, expect, request as pwRequest, type APIRequestContext, type Page } from '@playwright/test'
+import bcrypt from 'bcryptjs'
 import { ADMIN, EXPERT, PASSWORD, QA_DOMAIN, YEAR, fakeIp, uid } from './data'
 import { deleteCompanies } from './cleanup'
+import { db } from './db'
 
 export type Company = {
   email: string
@@ -42,9 +44,22 @@ export async function registerCompany(baseURL: string, overrides: Record<string,
     acceptedTermsVersion: '1.0',
     ...overrides,
   }
-  const res = await api.post('/api/auth/register', { data: body })
+  // The public register endpoint now queues a Ministry request instead of opening a session.
+  // Fixtures need a live company, so create it directly then log in through the public API.
+  const hash = await bcrypt.hash(body.password as string, 10)
+  const { rows } = await db.query<{ company_id: number; user_id: number }>(
+    `WITH c AS (
+       INSERT INTO companies (name, rccm, sector, contact_email, phone, registry_status, access_status)
+       VALUES ($1, $2, $3, $4, $5, 'registered', 'active') RETURNING id
+     )
+     INSERT INTO users (email, password_hash, first_name, last_name, phone, company_id, role, terms_version, terms_accepted_at)
+     SELECT $6, $7, $8, $9, $5, c.id, 'user', $10, NOW() FROM c
+     RETURNING company_id, id AS user_id`,
+    [body.companyName, null, body.sector, body.email, body.phone, body.email, hash, body.firstName, body.lastName, body.acceptedTermsVersion]
+  )
+  const { company_id: companyId, user_id: userId } = rows[0]
+  const res = await api.post('/api/auth/login', { data: { email: body.email, password: body.password } })
   expect(res.status(), await res.text()).toBe(200)
-  const { userId, companyId } = await res.json()
   return { email: body.email as string, password: body.password as string, name: body.companyName as string, userId, companyId, api }
 }
 

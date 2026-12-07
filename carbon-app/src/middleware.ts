@@ -5,9 +5,10 @@ import { isDisabledPath } from '@/lib/features'
 
 
 const COOKIE = {
-  admin:  'adm_token',
-  expert: 'exp_token',
-  user:   'token',
+  admin:    'adm_token',
+  expert:   'exp_token',
+  ministry: 'mst_token',
+  user:     'token',
 }
 
 async function verifyRole(token: string): Promise<string | null> {
@@ -47,6 +48,26 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // ── Ministry routes (except /ministry/login) ─────────────────────────────
+  if (pathname.startsWith('/ministry') && !pathname.startsWith('/ministry/login')) {
+    const token = request.cookies.get(COOKIE.ministry)?.value
+    if (!token) return NextResponse.redirect(new URL('/ministry/login', request.url))
+    const role = await verifyRole(token)
+    if (role !== 'ministry' && role !== 'ministry_admin') {
+      return NextResponse.redirect(new URL('/ministry/login', request.url))
+    }
+  }
+
+  if (pathname.startsWith('/ministry/login')) {
+    const token = request.cookies.get(COOKIE.ministry)?.value
+    if (token) {
+      const role = await verifyRole(token)
+      if (role === 'ministry' || role === 'ministry_admin') {
+        return NextResponse.redirect(new URL('/ministry', request.url))
+      }
+    }
+  }
+
   // ── Expert routes (except /expert/login) ────────────────────────────────
   if (pathname.startsWith('/expert') && !pathname.startsWith('/expert/login')) {
     const token = request.cookies.get(COOKIE.expert)?.value
@@ -69,7 +90,7 @@ export async function middleware(request: NextRequest) {
     const role = token ? await verifyRole(token) : null
     if (role === 'expert') return NextResponse.redirect(new URL('/expert', request.url))
     if (role === 'admin')  return NextResponse.redirect(new URL('/admin', request.url))
-    if (!role) return NextResponse.redirect(new URL('/login', request.url))
+    if (role !== 'user') return NextResponse.redirect(new URL('/login', request.url))
   }
 
   return NextResponse.next()
@@ -77,7 +98,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/admin/:path*', '/expert/:path*', '/dashboard', '/dashboard/:path*', '/subscription',
+    '/admin/:path*', '/expert/:path*', '/ministry', '/ministry/:path*', '/dashboard', '/dashboard/:path*', '/subscription',
     '/partner', '/partner/:path*',
     '/api/partner/:path*', '/api/partners', '/api/partners/:path*', '/api/market/:path*',
     '/api/puro/:path*', '/api/vvb-registry', '/api/admin/projects/:path*', '/api/admin/credits/:path*',

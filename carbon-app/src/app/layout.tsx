@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Inter, Fraunces, Plus_Jakarta_Sans } from 'next/font/google'
 import { Toaster } from 'sonner'
+import GlobalLoading from '@/components/GlobalLoading'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -10,8 +11,8 @@ const display = Fraunces({ subsets: ['latin'], variable: '--font-display', axes:
 const sans = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-sans' })
 
 export const metadata: Metadata = {
-  title: 'CarbonTrack — Bilan Carbone & Certification GES',
-  description: 'Plateforme de bilan GES pour les entreprises gabonaises — ISO 14064, GHG Protocol, certification officielle GreenLeaves.',
+  title: 'Hyra Carbone — Bilan Carbone & Attestation de Validation',
+  description: 'Plateforme de bilan GES pour les entreprises gabonaises — ISO 14064, GHG Protocol, audit terrain et Attestation de Validation Hyra Carbone.',
 }
 
 export default function RootLayout({
@@ -22,8 +23,10 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`${display.variable} ${sans.variable}`}>
       <body className={inter.className}>
-        {children}
-        <Toaster position="top-right" richColors closeButton />
+        <GlobalLoading>
+          {children}
+          <Toaster position="top-right" richColors closeButton />
+        </GlobalLoading>
       </body>
     </html>
   )

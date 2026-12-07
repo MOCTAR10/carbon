@@ -36,13 +36,14 @@ export function Badge({ className, tone, dot, children, ...props }: BadgeProps) 
 type Tone = NonNullable<BadgeProps['tone']>
 
 export const CERT_STATUS_BADGE: Record<string, { label: string; tone: Tone }> = {
-  pending:          { label: 'En attente',     tone: 'amber' },
-  assigned:         { label: 'Expert assigné', tone: 'sky' },
-  in_progress:      { label: 'Audit terrain',  tone: 'sky' },
-  audit_done:       { label: 'Audit validé',   tone: 'violet' },
-  submitted_to_cnc: { label: 'Déposé à la DGEPN', tone: 'gold' },
-  certified:        { label: 'Certifié',       tone: 'forest' },
-  rejected:         { label: 'Refusée',        tone: 'red' },
+  pending:            { label: 'Demande reçue',        tone: 'amber' },
+  assigned:           { label: 'Audit planifié',       tone: 'sky' },
+  in_progress:        { label: 'Audit en cours',       tone: 'sky' },
+  audit_done:         { label: 'Audit réalisé',        tone: 'violet' },
+  attestation_issued: { label: 'Attestation délivrée', tone: 'forest' },
+  rejected:           { label: 'Refusée',              tone: 'red' },
+  // Legacy value still present in older rows until the migration has run
+  certified:          { label: 'Attestation délivrée', tone: 'forest' },
 }
 
 export function CertStatusBadge({ status }: { status: string }) {

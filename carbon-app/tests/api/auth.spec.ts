@@ -1,53 +1,133 @@
 import { request } from '@playwright/test'
 import { test, expect, registerCompany } from '../support/fixtures'
-import { PASSWORD, QA_DOMAIN, fakeIp, uid } from '../support/data'
-import { one } from '../support/db'
+import { QA_DOMAIN, fakeIp, uid } from '../support/data'
+import { db, one } from '../support/db'
 import { deleteCompanies } from '../support/cleanup'
 
+// Public registration no longer creates an account: it queues a Ministry add-request.
+// The body mirrors what /register sends (sector, exact site count, both declarations).
 const valid = () => ({
-  email: `${uid()}@${QA_DOMAIN}`, password: PASSWORD, firstName: 'Clara', lastName: 'Test',
-  companyName: `QA ${uid()}`, phone: '+241 77 00 00 00', acceptedTermsVersion: '1.0',
+  companyName: `QA ${uid()}`,
+  sector: 'Pétrole & gaz',
+  sitesCount: 2,
+  firstName: 'Clara',
+  lastName: 'Test',
+  email: `${uid()}@${QA_DOMAIN}`,
+  phone: '+241 77 00 00 00',
+  acceptedTerms: true,
+  acceptedAccuracy: true,
+  acceptedTermsVersion: '1.0',
 })
+
+async function companyIdByName(name: string) {
+  const row = await one<{ id: number }>('SELECT id FROM companies WHERE name = $1', [name])
+  return row?.id
+}
+
+async function cleanupByName(names: string[]) {
+  const ids: number[] = []
+  for (const name of names) {
+    const id = await companyIdByName(name)
+    if (id) ids.push(id)
+  }
+  await deleteCompanies(ids)
+}
 
 test.describe('Inscription', () => {
   for (const [label, patch] of [
-    ['mot de passe trop court', { password: 'abc' }],
     ['email invalide', { email: 'pas-un-email' }],
-    ['CGU non acceptées', { acceptedTermsVersion: '' }],
     ['raison sociale manquante', { companyName: '' }],
+    ['secteur manquant', { sector: '' }],
+    ['nombre de sites absent ou invalide', { sitesCount: 0 }],
+    ['CGU non acceptées', { acceptedTerms: false }],
+    ['déclaration d’exactitude non acceptée', { acceptedAccuracy: false }],
   ] as const) {
     test(`refuse : ${label}`, async ({ baseURL }) => {
       const api = await request.newContext({ baseURL, extraHTTPHeaders: { 'X-Real-IP': fakeIp() } })
       const res = await api.post('/api/auth/register', { data: { ...valid(), ...patch } })
       expect(res.status()).toBe(400)
       expect((await res.json()).error).toBeTruthy()
+      await api.dispose()
     })
   }
 
-  test('normalise l’email, enregistre le consentement et refuse le doublon (casse incluse)', async ({ company, baseURL }) => {
-    const u = await one<{ email: string; terms_version: string; terms_accepted_at: Date; role: string }>(
-      'SELECT email, terms_version, terms_accepted_at, role FROM users WHERE id = $1', [company.userId])
-    expect(u).toMatchObject({ email: company.email, terms_version: '1.0', role: 'user' })
-    expect(u.terms_accepted_at).toBeTruthy()
-
+  test('crée une demande en attente, normalise l’email et enregistre le consentement — sans ouvrir de session', async ({ baseURL }) => {
     const api = await request.newContext({ baseURL, extraHTTPHeaders: { 'X-Real-IP': fakeIp() } })
-    const dup = await api.post('/api/auth/register', { data: { ...valid(), email: company.email.toUpperCase() } })
-    expect(dup.status()).toBe(409)
+    const body = { ...valid(), email: `${uid()}@${QA_DOMAIN}`.toUpperCase() }
+    const res = await api.post('/api/auth/register', { data: body })
+    expect(res.status(), await res.text()).toBe(200)
+    expect(await res.json()).toMatchObject({ success: true, status: 'pending' })
+    expect(res.headers()['set-cookie']).toBeFalsy()
+
+    const c = await one<{
+      access_status: string; registry_status: string; sector: string; sites_count: number; declaration_accepted_at: Date
+    }>(
+      `SELECT access_status, registry_status, sector, sites_count, declaration_accepted_at
+       FROM companies WHERE name = $1`, [body.companyName])
+    expect(c).toMatchObject({
+      access_status: 'pending', registry_status: 'registered', sector: body.sector, sites_count: body.sitesCount,
+    })
+    expect(c.declaration_accepted_at).toBeTruthy()
+
+    const req = await one<{
+      status: string; kind: string; email: string; terms_version: string; terms_accepted_at: Date; sites_count: number
+    }>(
+      `SELECT r.status, r.kind, r.email, r.terms_version, r.terms_accepted_at, r.sites_count
+       FROM registry_access_requests r JOIN companies c ON c.id = r.company_id
+       WHERE c.name = $1`, [body.companyName])
+    expect(req).toMatchObject({
+      status: 'pending', kind: 'new', terms_version: '1.0', sites_count: body.sitesCount,
+    })
+    expect(req.email).toBe(body.email.toLowerCase())
+    expect(req.terms_accepted_at).toBeTruthy()
+    // No account is usable before Ministry activation.
+    expect((await api.post('/api/auth/login', { data: { email: body.email, password: 'x' } })).status()).toBe(401)
+
+    await api.dispose()
+    await cleanupByName([body.companyName])
   })
 
-  test('limite les inscriptions répétées depuis une même IP', async ({ baseURL }) => {
+  test('doublon (casse incluse) : nouvelle demande liée à l’entreprise existante, jamais un second dossier', async ({ baseURL }) => {
+    const api = await request.newContext({ baseURL, extraHTTPHeaders: { 'X-Real-IP': fakeIp() } })
+    const first = valid()
+    const created = await api.post('/api/auth/register', { data: first })
+    expect(created.status(), await created.text()).toBe(200)
+    const companyId = (await created.json()).companyId as number
+
+    const dup = await api.post('/api/auth/register', {
+      data: { ...valid(), companyName: first.companyName.toUpperCase(), rccm: 'GA-QA-DUP-1' },
+    })
+    expect(dup.status(), await dup.text()).toBe(200)
+    expect(await dup.json()).toMatchObject({ success: true, status: 'pending_review', companyId })
+
+    const { rows } = await db.query<{ status: string; review_note: string }>(
+      'SELECT status, review_note FROM registry_access_requests WHERE company_id = $1 ORDER BY id', [companyId])
+    expect(rows).toHaveLength(2)
+    expect(rows.every(r => r.status === 'pending')).toBe(true)
+    expect(rows[1].review_note).toContain('doublon')
+    expect((await db.query('SELECT 1 FROM companies WHERE name = $1', [first.companyName])).rowCount).toBe(1)
+
+    await api.dispose()
+    await cleanupByName([first.companyName])
+  })
+
+  test('limite les demandes répétées depuis une même IP', async ({ baseURL }) => {
     test.skip(!process.env.TEST_PROD_SERVER, 'Le limiteur en mémoire est réinitialisé par les recompilations de next dev : testé sur le build de production (CI).')
-    const ip = fakeIp()
-    const api = await request.newContext({ baseURL, extraHTTPHeaders: { 'X-Real-IP': ip } })
-    const created: number[] = []
+    const api = await request.newContext({ baseURL, extraHTTPHeaders: { 'X-Real-IP': fakeIp() } })
+    const names: string[] = []
     let last = 0
-    for (let i = 0; i < 6; i++) {
-      const res = await api.post('/api/auth/register', { data: valid() })
+    for (let i = 0; i < 9; i++) {
+      const body = valid()
+      const res = await api.post('/api/auth/register', { data: body })
       last = res.status()
-      if (res.ok()) created.push((await res.json()).companyId)
+      if (res.ok()) names.push(body.companyName)
+      if (i < 8) expect(res.status(), `demande ${i + 1}`).toBe(200)
     }
-    await deleteCompanies(created)
     expect(last).toBe(429)
+    expect(Number((await api.post('/api/auth/register', { data: valid() })).headers()['retry-after'])).toBeGreaterThan(0)
+
+    await api.dispose()
+    await cleanupByName(names)
   })
 })
 
@@ -126,7 +206,7 @@ test.describe('Cloisonnement des portails', () => {
   })
 })
 
-test('le parcours d’inscription crée une entreprise utilisable immédiatement', async ({ baseURL }) => {
+test('une entreprise active peut utiliser son espace', async ({ baseURL }) => {
   const c = await registerCompany(baseURL!)
   try {
     expect((await c.api.get('/api/sites')).status()).toBe(200)

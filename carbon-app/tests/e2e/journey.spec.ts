@@ -46,8 +46,8 @@ test.describe('Parcours entreprise (interface)', () => {
     await expect(toast(page, 'Bilan enregistré')).toBeVisible()
     await expect(bar).toBeHidden()
 
-    // 100 kg × 3,46 = 346 kgCO₂e
-    const totalCard = page.getByText(/Total annuel \d{4}/).locator('..')
+    // 100 kg × 3,46 = 346 kgCO₂e (hero card: "Empreinte carbone · Année …")
+    const totalCard = page.getByText(/Empreinte carbone/).locator('..')
     await expect(totalCard).toContainText('346')
     await expect(totalCard).toContainText('kgCO₂e')
 
@@ -55,12 +55,12 @@ test.describe('Parcours entreprise (interface)', () => {
     await page.reload()
     await expect(page.getByRole('textbox', { name: new RegExp(`— ${BUTANE.replace(/[()]/g, '\\$&')}`) })).toHaveValue(/^100([,.]0+)?$/, { timeout: 30_000 })
 
-    // ── Demande de certification → données verrouillées ──
-    await page.getByRole('button', { name: /Demander la certification/ }).click()
-    const certDialog = page.getByRole('dialog', { name: 'Certifier ce bilan carbone' })
+    // ── Demande d’attestation → données verrouillées ──
+    await page.getByRole('button', { name: /Demander l.attestation/ }).click()
+    const certDialog = page.getByRole('dialog', { name: 'Demander l’Attestation de Validation de ce bilan' })
     await certDialog.getByRole('button', { name: 'Envoyer la demande' }).click()
-    await expect(toast(page, 'Demande de certification envoyée')).toBeVisible()
-    await expect(page.getByText('Données verrouillées pendant la certification')).toBeVisible()
+    await expect(toast(page, 'Demande d’attestation envoyée')).toBeVisible()
+    await expect(page.getByText('Données verrouillées pendant la demande d’attestation')).toBeVisible()
     await expect(page.getByRole('textbox', { name: /Quantité en/ })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Ajouter une source' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Enregistrer' })).toHaveCount(0)
@@ -81,20 +81,21 @@ test.describe('Parcours entreprise (interface)', () => {
     await qty.blur()
     await expect(page.getByRole('status').filter({ hasText: 'Modifications non enregistrées' })).toBeVisible()
 
-    const sitesLink = page.getByRole('navigation').getByRole('link', { name: 'Sites', exact: true })
+    // The content back-link is a plain <a>, unlike the hover-expanding sidebar rail.
+    const backLink = page.getByRole('main').getByRole('link', { name: /Bilans carbone/ })
 
     // Dismiss → stays on the bilan with the edit kept
     let message = ''
     page.once('dialog', d => { message = d.message(); void d.dismiss() })
-    await sitesLink.click()
+    await backLink.click()
     await expect.poll(() => message).toContain('modifications non enregistrées')
     await expect(page).toHaveURL(new RegExp(`/dashboard/assessments/${asmt.id}$`))
     await expect(qty).toHaveValue('25')
 
     // Accept → leaves, nothing saved
     page.once('dialog', d => void d.accept())
-    await sitesLink.click()
-    await expect(page).toHaveURL(/\/dashboard\/sites$/)
+    await backLink.click()
+    await expect(page).toHaveURL(/\/dashboard\/assessments$/)
     const a = await (await company.api.get(`/api/assessments/${asmt.id}`)).json()
     expect(parseFloat(a.total_co2eq)).toBeCloseTo(34.6, 1)
   })

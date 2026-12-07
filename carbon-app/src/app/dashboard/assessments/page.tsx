@@ -140,7 +140,7 @@ export default function AssessmentsPage() {
         <PageHeader
           eyebrow="Inventaire GES"
           title="Bilans carbone"
-          description="Un bilan par site et par exercice : saisissez vos données, puis demandez la certification."
+          description="Un bilan par site et par exercice : saisissez vos données, puis demandez son Attestation de Validation."
           actions={noSites ? addSiteButton : <Button onClick={() => setShowForm(true)}><Plus /> Nouveau bilan</Button>}
         />
       </Reveal>
@@ -247,7 +247,7 @@ function AssessmentRow({ a, certStatus }: { a: Assessment; certStatus?: string }
   // One unit per row, chosen from the row total, so the total and its scopes compare at a glance
   const unit = co2UnitFor(total)
   const scopes = SCOPES.map(s => ({ ...s, value: num(a[`scope${s.scope}_co2eq` as 'scope1_co2eq']) }))
-  // Under certification the request's stage is what matters; "Brouillon" next to "Audit terrain" read as a contradiction
+  // Under an attestation request the stage is what matters; "Brouillon" next to "Audit terrain" read as a contradiction
   const st = certStatus && certStatus !== 'rejected' ? undefined : ASSESSMENT_STATUS[a.status]
   const partial = a.start_month && a.end_month && !(a.start_month === 1 && a.end_month === 12)
   const t = fmtCO2(total, unit)
@@ -256,9 +256,9 @@ function AssessmentRow({ a, certStatus }: { a: Assessment; certStatus?: string }
     <Reveal>
       <Link
         href={`/dashboard/assessments/${a.id}`}
-        className="group flex flex-col gap-4 rounded-2xl border border-ivory-300/80 bg-white p-5 shadow-soft transition-all duration-200 hover:border-forest-200 hover:shadow-lifted md:flex-row md:items-center md:gap-6"
+        className="group flex flex-col gap-4 rounded-2xl border border-ivory-300/80 bg-white p-5 shadow-soft transition-all duration-200 hover:border-forest-200 hover:shadow-lifted xl:flex-row xl:items-center xl:gap-6"
       >
-        <div className="flex min-w-0 flex-1 items-start gap-4 md:items-center">
+        <div className="flex min-w-0 flex-1 items-start gap-4 xl:items-center">
           <div className="flex size-11 flex-shrink-0 items-center justify-center rounded-xl bg-forest-900 text-gold-300 sm:size-12">
             <ClipboardList className="size-5" strokeWidth={1.7} />
           </div>
@@ -281,12 +281,12 @@ function AssessmentRow({ a, certStatus }: { a: Assessment; certStatus?: string }
               </div>
             )}
           </div>
-          <ArrowUpRight className="size-4 flex-shrink-0 text-ink-400 transition-colors group-hover:text-gold-600 md:hidden" />
+          <ArrowUpRight className="size-4 flex-shrink-0 text-ink-400 transition-colors group-hover:text-gold-600 xl:hidden" />
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-ivory-200 pt-4 md:w-[460px] md:flex-shrink-0 md:flex-row-reverse md:items-center md:gap-6 md:border-t-0 md:pt-0">
-          <div className="hidden md:block"><ArrowUpRight className="size-4 text-ink-400 transition-colors group-hover:text-gold-600" /></div>
-          <div className="flex items-baseline justify-between gap-3 md:w-36 md:flex-shrink-0 md:flex-col-reverse md:items-end md:gap-0">
+        <div className="flex flex-col gap-3 border-t border-ivory-200 pt-4 xl:w-[460px] xl:flex-shrink-0 xl:flex-row-reverse xl:items-center xl:gap-6 xl:border-t-0 xl:pt-0">
+          <div className="hidden xl:block"><ArrowUpRight className="size-4 text-ink-400 transition-colors group-hover:text-gold-600" /></div>
+          <div className="flex items-baseline justify-between gap-3 xl:w-36 xl:flex-shrink-0 xl:flex-col-reverse xl:items-end xl:gap-0">
             <p className="text-[11px] font-medium text-ink-500">Total</p>
             <p className="whitespace-nowrap font-display text-xl tabular-nums text-forest-900">
               {t.value} <span className="text-sm text-ink-500">{t.unit}</span>

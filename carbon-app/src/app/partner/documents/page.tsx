@@ -161,7 +161,7 @@ export default function PartnerDocumentsPage() {
             <button onClick={() => setShowForm(false)} className="text-gray-500 hover:text-gray-300"><X className="w-5 h-5" /></button>
           </div>
           <div className="bg-blue-900/20 border border-blue-800/50 rounded-xl p-3 text-sm text-blue-300">
-            <strong>Note:</strong> Hébergez d&apos;abord votre fichier sur un service (Google Drive, Dropbox, etc.) et collez l&apos;URL ci-dessous. L&apos;équipe CarbonTrack validera le document sous 48h.
+            <strong>Note:</strong> Hébergez d&apos;abord votre fichier sur un service (Google Drive, Dropbox, etc.) et collez l&apos;URL ci-dessous. L&apos;équipe Hyra Carbone validera le document sous 48h.
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

@@ -8,6 +8,9 @@ export type NotifType =
   | 'cert_comment'
   | 'new_subscription'
   | 'subscription_expiring'
+  | 'payment_recorded'
+  | 'payment_proof'
+  | 'compliance_warning'
   | 'assessment_saved'
   | 'system'
 

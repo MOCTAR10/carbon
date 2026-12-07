@@ -10,13 +10,14 @@ export const DropdownMenuTrigger = DropdownPrimitive.Trigger
 export const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownPrimitive.Content>
->(({ className, sideOffset = 8, ...props }, ref) => (
+>(({ className, sideOffset = 8, collisionPadding = 12, ...props }, ref) => (
   <DropdownPrimitive.Portal>
     <DropdownPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
+      collisionPadding={collisionPadding}
       className={cn(
-        'z-50 min-w-[220px] overflow-hidden rounded-xl border border-ivory-300 bg-white p-1.5 font-sans shadow-lifted',
+        'z-50 min-w-[220px] max-w-[calc(100vw-24px)] overflow-hidden rounded-xl border border-ivory-300 bg-white p-1.5 font-sans shadow-lifted',
         'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
         'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95',
         className,

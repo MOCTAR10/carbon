@@ -36,7 +36,7 @@ function PrintCard() {
             {/* Header */}
             <div className="flex justify-between items-start">
                <div>
-                  <h1 className="text-[13px] font-black tracking-[0.2em] text-emerald-100 uppercase">CarbonTrack</h1>
+                  <h1 className="text-[13px] font-black tracking-[0.2em] text-emerald-100 uppercase">Hyra Carbone</h1>
                   <p className="text-[7px] text-emerald-300 font-bold uppercase tracking-widest mt-0.5">{type}</p>
                </div>
                

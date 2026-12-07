@@ -1,5 +1,5 @@
 import { test, expect } from '../support/fixtures'
-import { PASSWORD, QA_DOMAIN, uid } from '../support/data'
+import { QA_DOMAIN, uid } from '../support/data'
 import { db } from '../support/db'
 import { deleteCompanies } from '../support/cleanup'
 import { isolateIp, watchErrors } from './helpers'
@@ -8,69 +8,90 @@ test.describe('Inscription (interface)', () => {
   const emails: string[] = []
   test.afterEach(async () => {
     if (!emails.length) return
-    const { rows } = await db.query<{ company_id: number }>('SELECT company_id FROM users WHERE email = ANY($1)', [emails.splice(0)])
-    await deleteCompanies(rows.map(r => r.company_id).filter(Boolean))
+    const { rows } = await db.query<{ id: number }>(
+      'SELECT id FROM companies WHERE lower(contact_email) = ANY($1)',
+      [emails.splice(0).map(e => e.toLowerCase())])
+    await deleteCompanies(rows.map(r => r.id))
   })
 
-  test('création d’un compte puis arrivée sur le tableau de bord avec l’onboarding', async ({ page }) => {
+  test('envoie une demande d’ajout et affiche la confirmation, sans ouvrir de compte', async ({ page }) => {
     const errors = watchErrors(page)
     await isolateIp(page)
     const email = `${uid('ui')}@${QA_DOMAIN}`
+    const companyName = `QA ${uid('ui')}`
     emails.push(email)
 
     await page.goto('/register')
     await page.getByLabel('Prénom').fill('Clara')
     await page.getByLabel('Nom', { exact: true }).fill('Test')
-    await page.getByLabel('Email professionnel').fill(email)
-    await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD)
-    await page.getByLabel('Confirmer le mot de passe').fill(PASSWORD)
-    await page.getByLabel('Nom de l’entreprise').fill(`QA ${uid('ui')}`)
-    await page.getByLabel('Téléphone').fill('+241 77 00 00 00')
+    await page.getByLabel('Raison sociale').fill(companyName)
     await page.getByLabel('Secteur d’activité').click()
-    await page.getByRole('option', { name: 'Pétrole & Gaz' }).click()
+    await page.getByRole('option', { name: 'Pétrole & gaz' }).click()
+    await page.getByLabel('Nombre exact de sites').fill('2')
+    await page.getByLabel('Email professionnel').fill(email)
+    await page.getByLabel('Téléphone').fill('+241 77 00 00 00')
 
-    const submit = page.getByRole('button', { name: /Créer mon compte/ })
-    await expect(submit).toBeDisabled() // terms not accepted yet
-    await page.getByRole('checkbox').check({ force: true })
+    // Both declarations are mandatory — the button stays disabled until each one is checked.
+    const submit = page.getByRole('button', { name: /Envoyer ma demande/ })
+    await expect(submit).toBeDisabled()
+    const boxes = page.getByRole('checkbox')
+    await boxes.nth(0).check()
+    await expect(submit).toBeDisabled()
+    await boxes.nth(1).check()
     await expect(submit).toBeEnabled()
     await submit.click()
 
-    await expect(page).toHaveURL(/\/dashboard$/, { timeout: 30_000 })
-    await expect(page.getByRole('region', { name: 'Bien démarrer' })).toBeVisible()
-    await expect(page.getByRole('link', { name: /Ajouter votre premier site/ })).toBeVisible()
+    await expect(page.getByText('Demande envoyée', { exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(/Ministère vérifie la demande/)).toBeVisible()
+    await expect(page).toHaveURL(/\/register/)
+    // No session is opened: the company space remains inaccessible.
+    await page.goto('/dashboard')
+    await expect(page).toHaveURL(/\/login/)
     errors.check()
   })
 
-  test('validation en ligne : mot de passe trop court et confirmation différente', async ({ page }) => {
+  test('validation en ligne : champs requis et confirmations obligatoires', async ({ page }) => {
     await isolateIp(page)
     await page.goto('/register')
-    const pwd = page.getByLabel('Mot de passe', { exact: true })
-    await pwd.fill('abc')
-    await pwd.blur()
-    await expect(page.getByText('Au moins 8 caractères.')).toBeVisible()
-    await pwd.fill(PASSWORD)
-    const confirm = page.getByLabel('Confirmer le mot de passe')
-    await confirm.fill(`${PASSWORD}x`)
-    await confirm.blur()
-    await expect(page.getByText('Les mots de passe ne correspondent pas.')).toBeVisible()
-    await expect(page.getByRole('button', { name: /Créer mon compte/ })).toBeDisabled()
+
+    const submit = page.getByRole('button', { name: /Envoyer ma demande/ })
+    await expect(submit).toBeDisabled()
+    await page.getByRole('checkbox').nth(0).check()
+    await page.getByRole('checkbox').nth(1).check()
+    await expect(submit).toBeEnabled()
+
+    // Company, sector and email are missing: the form refuses to send and explains why.
+    await submit.click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Renseignez la raison sociale' }))
+      .toContainText('Renseignez la raison sociale, le secteur et un email professionnel valide.')
+    await expect(page).toHaveURL(/\/register/)
+
+    // Exact site count is validated too.
+    await page.getByLabel('Raison sociale').fill(`QA ${uid('ui')}`)
+    await page.getByLabel('Secteur d’activité').click()
+    await page.getByRole('option', { name: 'Autre secteur' }).click()
+    await page.getByLabel('Email professionnel').fill(`${uid('ui')}@${QA_DOMAIN}`)
+    await page.getByLabel('Nombre exact de sites').fill('0')
+    await submit.click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Indiquez le nombre exact de sites' }))
+      .toContainText('Indiquez le nombre exact de sites')
   })
 
-  test('email déjà utilisé : message du serveur affiché', async ({ page, company }) => {
+  test('entreprise déjà connue : la demande est signalée pour vérification par le Ministère', async ({ page, company }) => {
     await isolateIp(page)
     await page.goto('/register')
     await page.getByLabel('Prénom').fill('Clara')
     await page.getByLabel('Nom', { exact: true }).fill('Test')
-    await page.getByLabel('Email professionnel').fill(company.email.toUpperCase())
-    await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD)
-    await page.getByLabel('Confirmer le mot de passe').fill(PASSWORD)
-    await page.getByLabel('Nom de l’entreprise').fill('QA doublon')
-    await page.getByLabel('Téléphone').fill('+241 77 00 00 00')
+    await page.getByLabel('Raison sociale').fill(company.name.toUpperCase())
     await page.getByLabel('Secteur d’activité').click()
-    await page.getByRole('option', { name: 'Pétrole & Gaz' }).click()
-    await page.getByRole('checkbox').check({ force: true })
-    await page.getByRole('button', { name: /Créer mon compte/ }).click()
-    await expect(page.getByText('Un compte avec cet email existe déjà')).toBeVisible()
+    await page.getByRole('option', { name: 'Pétrole & gaz' }).click()
+    await page.getByLabel('Nombre exact de sites').fill('1')
+    await page.getByLabel('Email professionnel').fill(`${uid('ui')}@${QA_DOMAIN}`)
+    await page.getByLabel('Téléphone').fill('+241 77 00 00 00')
+    await page.getByRole('checkbox').nth(0).check()
+    await page.getByRole('checkbox').nth(1).check()
+    await page.getByRole('button', { name: /Envoyer ma demande/ }).click()
+    await expect(page.getByText(/Un dossier similaire existe déjà/)).toBeVisible({ timeout: 30_000 })
     await expect(page).toHaveURL(/\/register/)
   })
 })

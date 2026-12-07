@@ -1,0 +1,627 @@
+{
+  "entreprise|Se connecter : votre e-mail": {
+    "intro": "La connexion se fait en deux temps. On saisit d’abord son adresse professionnelle ; l’écran vérifie ensuite le compte et affiche l’entreprise associée.",
+    "demo": "Comptes de démonstration : demo10@carbontrack.test (Blue Mangrove, en cours) et demo1@carbontrack.test (Okoumé Transport, certifiée).",
+    "points": [
+      { "label": "Votre e-mail professionnel", "text": "Utilisez l’adresse du compte créé pour l’entreprise, pas une adresse personnelle." },
+      { "label": "Continuer", "text": "Le bouton vérifie que le compte existe avant de demander le mot de passe." },
+      { "label": "Accès au registre", "text": "Sans compte, la recherche publique reste accessible depuis le même écran." },
+      { "label": "Identité visuelle", "text": "Le bandeau rappelle le parcours : mesurer, auditer, recevoir l’avis du Ministère." }
+    ]
+  },
+  "entreprise|Se connecter : votre mot de passe": {
+    "intro": "À l’étape suivante, la plateforme reconnaît le compte : l’entreprise et le nom du responsable sont affichés pour éviter toute confusion.",
+    "demo": "Mot de passe démo : Demo@2026! — identique pour les comptes entreprise de démonstration.",
+    "points": [
+      { "label": "Votre entreprise", "text": "La raison sociale et l’identité du responsable confirment que vous êtes au bon endroit." },
+      { "label": "Ce n’est pas vous ?", "text": "Le lien permet de revenir à l’étape précédente et de changer d’adresse e-mail." },
+      { "label": "Votre mot de passe", "text": "Le champ est masqué ; les erreurs sont signalées sans révéler le secret." },
+      { "label": "Ouvrir votre espace", "text": "Un cookie de session sécurisé ouvre le tableau de bord de l’entreprise." }
+    ]
+  },
+  "entreprise|Créer un compte": {
+    "intro": "Une seule inscription par entreprise. Les informations saisies ici pourront toutes être modifiées ensuite dans les paramètres.",
+    "demo": "Les fiches de démonstration sont déjà créées : cette page montre le parcours d’inscription, sans données à inventer.",
+    "points": [
+      { "label": "Vos informations", "text": "Nom, prénom, e-mail professionnel et téléphone facultatif." },
+      { "label": "Mot de passe", "text": "Au moins huit caractères, avec confirmation." },
+      { "label": "Votre entreprise", "text": "Raison sociale, NIF, RCCM et secteur d’activité." },
+      { "label": "Conditions", "text": "Les conditions générales doivent être acceptées avant la création." },
+      { "label": "Logo", "text": "Facultatif, mais repris ensuite sur les rapports et les avis." }
+    ]
+  },
+  "entreprise|Le registre public": {
+    "intro": "Le registre public s’ouvre dans une fenêtre unique : recherche fixe, résultats et fiche entreprise avec logo. Aucun compte n’est nécessaire.",
+    "demo": "La recherche « Okoumé » renvoie Okoumé Transport & Logistique SA, catégorie Grande, avec son avis délivré.",
+    "points": [
+      { "label": "Recherche fixe", "text": "La barre reste visible pendant le défilement des résultats." },
+      { "label": "Nom, NIF ou RCCM", "text": "Trois critères suffisent ; aucun filtre alphabétique redondant." },
+      { "label": "Fiche entreprise", "text": "Logo, raison sociale, catégorie et avis sont affichés immédiatement." },
+      { "label": "Données privées", "text": "E-mail, téléphone et paiements ne sont jamais exposés au public." },
+      { "label": "C’est mon entreprise", "text": "La revendication ouvre une demande vérifiée par le Ministère." }
+    ]
+  },
+  "entreprise|La vérification publique de l’avis": {
+    "intro": "Un client ou un partenaire ouvre le lien de vérification sans compte. La page atteste de l’authenticité de l’avis et reprend les informations publiques du dossier.",
+    "demo": "Numéro de suivi CT-2026-1001 / avis AVS-2026-0147 — Okoumé Transport & Logistique SA, exercice 2026.",
+    "points": [
+      { "label": "Avis authentique", "text": "La page indique clairement que le document a été délivré par le Ministère." },
+      { "label": "Deux numéros", "text": "Le numéro d’avis public et le numéro de suivi Hyra Carbone sont tous deux acceptés." },
+      { "label": "Date et exercice", "text": "La délivrance et la période couverte sont affichées." },
+      { "label": "Entreprise et site", "text": "Raison sociale, RCCM, site et périmètre de consolidation sont repris." },
+      { "label": "Résultats", "text": "Le total et la répartition par scope sont visibles ; les observations restent privées." }
+    ]
+  },
+  "entreprise|Le menu replié": {
+    "intro": "Le menu entreprise adopte un rail compact, comme l’espace ministère. Les groupes Pilotage, Conformité et Finances restent lisibles d’un coup d’œil.",
+    "demo": "Rail par défaut : icônes seules, avec le nom de l’entreprise et le raccourci de recherche en haut.",
+    "points": [
+      { "label": "Rail compact", "text": "Les icônes occupent 72 px et laissent toute la place au contenu." },
+      { "label": "Pilotage", "text": "Tableau de bord, sites, bilans, rapports et avis délivrés." },
+      { "label": "Conformité", "text": "Conformité & accès : signalements, avertissements et sanctions." },
+      { "label": "Finances", "text": "Paiements : abonnement, renouvellement et historique." },
+      { "label": "Survol", "text": "Au survol, le rail se déplie en aperçu sans modifier le réglage." }
+    ]
+  },
+  "entreprise|Le menu ouvert et épinglé": {
+    "intro": "Un clic sur l’icône d’épinglage garde le menu ouvert. Les libellés complets apparaissent, avec les trois groupes et les actions du compte.",
+    "demo": "Préférence enregistrée localement : le menu reste épinglé d’une page à l’autre.",
+    "points": [
+      { "label": "Ne plus épingler", "text": "L’icône en haut du rail confirme que le menu reste ouvert." },
+      { "label": "PILOTAGE", "text": "Tableau de bord, sites, bilans, rapports, avis et paramètres." },
+      { "label": "Tableau de bord", "text": "Premier accès de la navigation, toujours mis en évidence." },
+      { "label": "CONFORMITÉ / FINANCES", "text": "Les deux autres groupes restent visibles sous le premier." },
+      { "label": "Masquer le menu", "text": "Le menu peut être réduit ou entièrement masqué." }
+    ]
+  },
+  "entreprise|Le tableau de bord": {
+    "intro": "Le tableau de bord est la vue de pilotage : empreinte de l’exercice, accès à la plateforme, conformité et prochaine étape. Les cartes séparent conformité et paiements.",
+    "demo": "Blue Mangrove Conservatoire : 17,84 tCO₂e en 2026, 5 bilans, abonnement annuel actif et 1 sanction ouverte.",
+    "points": [
+      { "label": "Identité active", "text": "Environnement & conservation · 1 site · 5 bilans carbone." },
+      { "label": "Accès et paiements", "text": "La carte « Gérer l’abonnement » ouvre l’espace Finances." },
+      { "label": "Conformité", "text": "La carte « Voir ma conformité » ouvre le journal des avertissements et sanctions." },
+      { "label": "Empreinte 2026", "text": "17,84 tCO₂e, répartis en scopes 1, 2 et 3 avec l’évolution 2022 → 2026." },
+      { "label": "Prochaine étape", "text": "Demander un avis sur le Bilan GES 2022 une fois les données validées." },
+      { "label": "Copilote", "text": "Le guide intégré rappelle les postes et justificatifs à réunir." }
+    ]
+  },
+  "entreprise|Déclarer ses sites": {
+    "intro": "Un site est un lieu d’activité : siège, agence, usine, entrepôt. Chaque bilan GES est rattaché à l’un d’eux.",
+    "demo": "1 site enregistré : « Siège — Blue » à Libreville, au Gabon, avec 5 bilans rattachés.",
+    "points": [
+      { "label": "Sites & entités", "text": "Vue synthétique du périmètre : sites, pays couvert et bilans." },
+      { "label": "Ajouter un site", "text": "Crée une nouvelle entité avant de lui associer un exercice." },
+      { "label": "Type de site", "text": "Bureau, agence, entrepôt, usine… le type oriente le Copilote." },
+      { "label": "Localisation", "text": "Pays et adresse alimentent le facteur d’électricité du bilan." },
+      { "label": "Créer un bilan", "text": "Raccourci direct pour ouvrir un inventaire sur ce site." }
+    ]
+  },
+  "entreprise|Ajouter un site": {
+    "intro": "Quelques informations suffisent pour créer un site. Le type et le pays sont utilisés ensuite pour proposer les bons facteurs d’émission.",
+    "demo": "Exemple : « Siège — Okoumé », type Bureau / Siège social, Gabon.",
+    "points": [
+      { "label": "Nom du site", "text": "Un nom explicite, repris dans les rapports et les avis." },
+      { "label": "Type de site", "text": "Bureau, chantier, entrepôt, usine, clinique, data center…" },
+      { "label": "Pays", "text": "Sert à sélectionner le facteur d’émission électrique approprié." },
+      { "label": "Surface et adresse", "text": "Champs facultatifs mais utiles à l’expert pendant l’audit." },
+      { "label": "Créer le site", "text": "Le site apparaît immédiatement dans la liste des entités." }
+    ]
+  },
+  "entreprise|La liste des bilans": {
+    "intro": "Un bilan par site et par exercice. La liste affiche le statut, le total en tCO₂e et la répartition par scopes.",
+    "demo": "5 bilans finalisés de 2022 à 2026 pour Okoumé : 4,21 ktCO₂e cumulées, de 968,92 à 673,32 tCO₂e.",
+    "points": [
+      { "label": "Nouveau bilan", "text": "Ouvre l’assistant de création pour un site et une année." },
+      { "label": "Filtres", "text": "« Tous les sites » et « Toutes les années » évitent les listes redondantes." },
+      { "label": "Statut", "text": "Finalisé, en cours ou avis délivré, avec verrouillage des données certifiées." },
+      { "label": "Scopes", "text": "S1, S2 et S3 sont toujours visibles avec leur contribution." },
+      { "label": "Total", "text": "Le total affiché est converti automatiquement en tCO₂e ou ktCO₂e." }
+    ]
+  },
+  "entreprise|Créer un bilan carbone": {
+    "intro": "La création d’un bilan demande le site, l’année, l’approche de consolidation et la période couverte. Le nom est proposé automatiquement.",
+    "demo": "Exemple : Bilan GES 2026 sur « Siège — Okoumé », contrôle opérationnel, année complète.",
+    "points": [
+      { "label": "Site concerné", "text": "Le bilan est rattaché à un site existant du périmètre." },
+      { "label": "Année", "text": "Chaque exercice possède son propre inventaire." },
+      { "label": "Approche", "text": "Contrôle opérationnel, contrôle financier ou part du capital." },
+      { "label": "Mois couverts", "text": "Année complète par défaut, ou période personnalisée." },
+      { "label": "Créer le bilan", "text": "La saisie mensuelle et le Copilote deviennent accessibles." }
+    ]
+  },
+  "entreprise|Ouvrir un bilan": {
+    "intro": "Le détail d’un bilan regroupe la synthèse, le Copilote et la saisie par catégorie. Les quantités saisies chaque mois sont converties en émissions.",
+    "demo": "Bilan GES 2022 de Blue Mangrove : 18 lignes héritées hors période signalées, à confirmer avant la première sauvegarde.",
+    "points": [
+      { "label": "Synthèse", "text": "Total annuel et répartition par scope, actualisés après chaque enregistrement." },
+      { "label": "Enregistrer", "text": "La barre signale les modifications non encore sauvegardées." },
+      { "label": "Demander un avis", "text": "Disponible seulement après une donnée d’activité enregistrée." },
+      { "label": "Mois ou Cumul", "text": "Choisissez le mois à saisir, ou la vue cumulée de l’année." },
+      { "label": "Catégories", "text": "Énergie, hors énergie, intrants, fret, transport, déchets, immobilisations." },
+      { "label": "Méthodologie", "text": "ISO 14064-1, ISO 14069, GHG Protocol et Bilan Carbone® sont rappelés." }
+    ]
+  },
+  "entreprise|Hors énergie : les sources": {
+    "intro": "Les émissions directes qui ne proviennent pas d’un combustible : fluides frigorigènes, procédés, torchage et effluents.",
+    "demo": "Fuite de réfrigérant R134a : 1,06 kg enregistrée sur le bilan 2022 de Blue Mangrove.",
+    "points": [
+      { "label": "Onglet Hors énergie", "text": "Regroupe les sources de scope 1 hors combustion." },
+      { "label": "Source", "text": "Exemple : fuites de réfrigérant R134a d’une installation de climatisation." },
+      { "label": "Quantité", "text": "Exprimée en kg de fluide, puis convertie en CO₂e avec le PRG du GIEC." },
+      { "label": "Justificatif", "text": "Fiche d’intervention du frigoriste demandée lors de l’audit." }
+    ]
+  },
+  "entreprise|Intrants : les sources": {
+    "intro": "Les biens et services achetés : métaux, plastiques, papier, béton, eau, maintenance externalisée.",
+    "demo": "Achats de biens et services (780 kg) et services externalisés (251,82 kg) sur le bilan 2022.",
+    "points": [
+      { "label": "Onglet Intrants", "text": "Sources de scope 3 liées à la chaîne d’approvisionnement." },
+      { "label": "Matière", "text": "Acier, plastique, papier ou Services externalisés." },
+      { "label": "Quantité", "text": "Saisie en kg, en tonnes ou en unités selon la source." },
+      { "label": "Justificatif", "text": "La facture d’achat sert de pièce probante." }
+    ]
+  },
+  "entreprise|Fret : les sources": {
+    "intro": "Le transport de marchandises : route, air, rail, maritime et fluvial. La distance et le mode déterminent le facteur appliqué.",
+    "demo": "Fret maritime — conteneurs import : 95 312,5 t.km, soit 1 525 kgCO₂e sur le bilan 2022.",
+    "points": [
+      { "label": "Onglet Fret", "text": "Toutes les sources de transport de marchandises." },
+      { "label": "Mode", "text": "Camion articulé, avion, train ou navire, chacun avec son facteur." },
+      { "label": "Distance", "text": "Saisie en km ou en tonne-kilomètres selon la source." },
+      { "label": "Justificatif", "text": "Facture du transporteur ou connaissement maritime." }
+    ]
+  },
+  "entreprise|Transport : les sources": {
+    "intro": "Les déplacements des équipes : véhicules, transports en commun, avion et navettes domicile-travail.",
+    "demo": "Déplacements professionnels en avion (3 961,9 km) et navettes (8 083,33 km) sur le bilan 2022.",
+    "points": [
+      { "label": "Onglet Transport", "text": "Sources de scope 3 liées aux déplacements des personnes." },
+      { "label": "Source", "text": "Voiture diesel, avion, bus ou navette." },
+      { "label": "Distance du mois", "text": "En km, avec possibilité de cumuler les déplacements." },
+      { "label": "Justificatifs", "text": "Notes de frais, billets d’avion ou titres de transport." }
+    ]
+  },
+  "entreprise|Déchets : les sources": {
+    "intro": "Les déchets produits par l’activité : ordures ménagères, plastiques, organiques, dangereux et eaux usées.",
+    "demo": "Déchets plastiques — traitement : 201,29 kg, soit 624 kgCO₂e sur le bilan 2022.",
+    "points": [
+      { "label": "Onglet Déchets", "text": "Chaque type de déchet possède son propre facteur de traitement." },
+      { "label": "Source", "text": "Déchets plastiques, organiques, minéraux ou dangereux." },
+      { "label": "Quantité", "text": "Saisie en tonnes ou en kg selon l’unité de la source." },
+      { "label": "Bordereau", "text": "Le bordereau de collecte est demandé par l’expert." }
+    ]
+  },
+  "entreprise|Immobilisations : les sources": {
+    "intro": "Les biens durables : bâtiments, véhicules, matériel informatique et mobilier. Leur empreinte est comptabilisée à l’achat.",
+    "demo": "Travaux publics — immobilisations : 1 695,56 kg, soit 763 kgCO₂e sur le bilan 2022.",
+    "points": [
+      { "label": "Onglet Immobilisations", "text": "Catégorie de biens d’investissement du scope 3." },
+      { "label": "Source", "text": "Bâtiment, véhicule, ordinateur portable, mobilier." },
+      { "label": "Quantité", "text": "Nombre d’unités ou masse, selon la source." },
+      { "label": "Facture", "text": "La facture d’achat justifie la donnée saisie." }
+    ]
+  },
+  "entreprise|Rechercher une source": {
+    "intro": "La recherche traverse toute la bibliothèque de facteurs avec les mots de tous les jours : clim, gasoil, bouteille de gaz, billet d’avion…",
+    "demo": "Un mot courant suffit ; chaque résultat indique son onglet et son poste.",
+    "points": [
+      { "label": "Mot-clé", "text": "Tapez un terme courant, un nom de fluide ou un mode de transport." },
+      { "label": "Résultats", "text": "Le nombre de sources correspondantes est affiché." },
+      { "label": "Onglet et poste", "text": "Chaque résultat indique où la source sera ajoutée." },
+      { "label": "Ajout en un clic", "text": "La source est placée au bon endroit, prête à recevoir une quantité." }
+    ]
+  },
+  "entreprise|Toutes les sources disponibles": {
+    "intro": "La bibliothèque complète est organisée par catégories et par scopes. Les facteurs sont officiels et versionnés.",
+    "demo": "Énergie, hors énergie, intrants, fret, transport, déchets, immobilisations et amont énergie.",
+    "points": [
+      { "label": "Bibliothèque", "text": "Des centaines de sources prêtes à l’emploi, classées par onglet." },
+      { "label": "Scope", "text": "S1, S2 ou S3 est indiqué pour chaque source." },
+      { "label": "Facteur", "text": "Valeur et unité sont affichées avant l’ajout." },
+      { "label": "Versions", "text": "Un bilan certifié conserve les facteurs utilisés au moment du calcul." },
+      { "label": "Référentiels", "text": "ADEME, DEFRA, GIEC, Ember et OMI selon la source." }
+    ]
+  },
+  "entreprise|Démarrer le Copilote": {
+    "intro": "Le Copilote est le guide intégré du bilan : il établit le périmètre, indique quoi collecter et contrôle les données comme le fera l’expert.",
+    "demo": "Sur le Bilan GES 2022 de Blue Mangrove, le parcours démarre en deux minutes.",
+    "points": [
+      { "label": "Sur chaque bilan", "text": "La carte se trouve sous les totaux de la synthèse." },
+      { "label": "Quelques questions", "text": "Les activités du site déterminent les postes attendus." },
+      { "label": "Démarrer", "text": "Ouvre le panneau latéral, sans quitter le bilan." },
+      { "label": "Cinq étapes", "text": "Profil, Collecte, Scope 3, Contrôles et Analyse." }
+    ]
+  },
+  "entreprise|Étape 1 : le profil d’activité": {
+    "intro": "Les réponses sont pré-remplies d’après le secteur et le type de site. On corrige ce qui ne s’applique pas, puis on confirme.",
+    "demo": "Profil du site « Siège — Blue », secteur Environnement & conservation.",
+    "points": [
+      { "label": "Le site", "text": "Nom, type et pays sont repris du site déclaré." },
+      { "label": "Les étapes", "text": "Profil, Collecte, Scope 3, Contrôles et Analyse restent visibles." },
+      { "label": "Origine des réponses", "text": "Les suggestions viennent du secteur et du type de site." },
+      { "label": "Oui / Non", "text": "Chaque activité est confirmée ou écartée." },
+      { "label": "Confirmer", "text": "Le plan de collecte est alors généré." }
+    ]
+  },
+  "entreprise|Étape 2 : la collecte": {
+    "intro": "Pour chaque poste attendu : quoi collecter, comment calculer, quelles pièces garder. Un clic ajoute la source recommandée.",
+    "demo": "Le plan distingue les postes déjà renseignés et ceux encore à compléter.",
+    "points": [
+      { "label": "Poste renseigné", "text": "La source, ses émissions et sa part dans le total sont affichées." },
+      { "label": "Poste à compléter", "text": "La donnée exacte à collecter est indiquée en clair." },
+      { "label": "Méthode", "text": "Le calcul suit le GHG Protocol et l’ISO 14064-1." },
+      { "label": "Pièces", "text": "Justificatifs attendus et erreurs fréquentes sont listés." },
+      { "label": "Ajouter", "text": "Le facteur recommandé est inséré dans la saisie en un clic." }
+    ]
+  },
+  "entreprise|Étape 3 : le scope 3": {
+    "intro": "Les émissions chez les fournisseurs, transporteurs et clients. Pour chaque catégorie, on décide si elle concerne l’entreprise.",
+    "demo": "Catégories prioritaires proposées selon le secteur de Blue Mangrove.",
+    "points": [
+      { "label": "Scope 3", "text": "Émissions indirectes en aval et en amont de l’activité." },
+      { "label": "Appliquer", "text": "Les suggestions du secteur peuvent être appliquées en un clic." },
+      { "label": "Catégories", "text": "Biens achetés, fret, déplacements, déchets, immobilisations…" },
+      { "label": "Décision", "text": "Incluse, non pertinente ou à quantifier plus tard." },
+      { "label": "Reste à décider", "text": "Le panneau indique ce qui attend encore une réponse." }
+    ]
+  },
+  "entreprise|Étape 4 : prêt pour l’audit": {
+    "intro": "Les contrôles de l’expert sont effectués avant lui : profil, mois, justificatifs, facteurs et cohérence avec l’an dernier.",
+    "demo": "Chaque contrôle réussi rapproche le bilan de la demande d’avis.",
+    "points": [
+      { "label": "Score", "text": "Nombre de contrôles réussis sur le total attendu." },
+      { "label": "Profil", "text": "Le profil d’activité doit être confirmé." },
+      { "label": "Mois", "text": "Aucun mois écoulé ne doit manquer." },
+      { "label": "Justificatifs", "text": "Chaque donnée doit avoir sa pièce jointe." },
+      { "label": "Facteurs", "text": "Facteurs à jour et électricité du pays du site." },
+      { "label": "Cohérence", "text": "Comparaison avec l’année précédente, à mois égaux." }
+    ]
+  },
+  "entreprise|Étape 5 : l’analyse": {
+    "intro": "L’analyse montre où se concentrent les émissions et quelle est la fiabilité du total avant l’audit.",
+    "demo": "Les postes représentant l’essentiel des émissions sont mis en évidence.",
+    "points": [
+      { "label": "Total", "text": "Le total du bilan, en kgCO₂e puis en tCO₂e." },
+      { "label": "Marge d’erreur", "text": "Estimée selon la méthode du GIEC et la qualité des facteurs." },
+      { "label": "Données approximatives", "text": "Part du total calculée à partir d’hypothèses." },
+      { "label": "Priorités", "text": "Les postes qui font 80 % des émissions sont listés en premier." }
+    ]
+  },
+  "entreprise|Conformité & accès": {
+    "intro": "La page de conformité regroupe l’état de l’accès, les signalements et le journal des sanctions. Elle renvoie vers les paiements sans mélanger les deux sujets.",
+    "demo": "Blue Mangrove : accès actif · abonnement annuel · 1 dossier ouvert pour retard de bilan carbone, 250 000 FCFA.",
+    "points": [
+      { "label": "Accès", "text": "L’état découle de l’abonnement en cours, pas d’une simulation." },
+      { "label": "Signalements", "text": "Avertissements et anomalies comptés séparément des sanctions." },
+      { "label": "Sanctions", "text": "Chaque dossier porte sa référence juridique et son montant." },
+      { "label": "Journal horodaté", "text": "Les événements sont datés et conservés." },
+      { "label": "Vers les paiements", "text": "Le lien « Gérer mes paiements » ouvre l’espace Finances dédié." }
+    ]
+  },
+  "entreprise|Les paiements": {
+    "intro": "L’espace Finances est entièrement dédié à l’abonnement : cycle, montant, échéance, référence et historique. Les tarifs sont lus côté serveur.",
+    "demo": "Abonnement annuel 600 000 FCFA / an, échéance 28 nov. 2030, 4 opérations réglées pour 2 400 002 FCFA.",
+    "points": [
+      { "label": "Accès actif", "text": "Le statut « À jour » est dérivé de l’abonnement réel." },
+      { "label": "Abonnement", "text": "Cycle annuel ou mensuel, avec durée de validité affichée." },
+      { "label": "Renouveler", "text": "Prépare un nouveau paiement avec un montant unique." },
+      { "label": "Historique", "text": "Écritures datées et référencées, avec justificatif restreint." },
+      { "label": "Comptabilité", "text": "L’intégration SYSCOHADA est prévue ultérieurement." }
+    ]
+  },
+  "entreprise|Paramètres du compte": {
+    "intro": "Les paramètres regroupent le profil, l’identité de l’entreprise, la sécurité et les conditions acceptées.",
+    "demo": "Compte « Admin Blue Mangrove Conservatoire », logo BM, coordonnées professionnelles et abonnement annuel actif.",
+    "points": [
+      { "label": "Profil", "text": "Prénom, nom, téléphone facultatif et adresse e-mail de connexion." },
+      { "label": "Entreprise", "text": "Raison sociale, RCCM, secteur et logo PNG/JPG/WebP." },
+      { "label": "Sécurité", "text": "Mot de passe actuel, nouveau mot de passe et confirmation." },
+      { "label": "Conformité", "text": "Conditions générales acceptées lors de la création du compte." },
+      { "label": "Enregistrer", "text": "Chaque bloc possède sa propre validation." }
+    ]
+  },
+  "entreprise|Les notifications": {
+    "intro": "Chaque étape importante d’un dossier est signalée ici : avis, paiements, avertissements et demandes.",
+    "demo": "La cloche affiche le nombre de nouveautés ; « Tout marquer comme lu » efface le badge.",
+    "points": [
+      { "label": "Notifications", "text": "La cloche ouvre le volet depuis toutes les pages de l’espace." },
+      { "label": "Vous êtes à jour", "text": "Le volet indique immédiatement l’absence de nouveauté." },
+      { "label": "Avis et paiements", "text": "Les événements futurs apparaîtront dans ce même volet." },
+      { "label": "Signalements", "text": "Aucun lien superflu : l’information reste lisible d’un coup d’œil." }
+    ]
+  },
+  "entreprise|La recherche rapide": {
+    "intro": "Ctrl K ouvre la palette de commandes : pages, bilans, sites et actions principales en quelques touches.",
+    "demo": "Tapez « rapports » ou un nom de bilan, puis Entrée pour ouvrir le résultat.",
+    "points": [
+      { "label": "Ctrl K", "text": "Raccourci clavier disponible dans tout l’espace." },
+      { "label": "Rechercher", "text": "Un seul champ pour les pages, bilans et sites." },
+      { "label": "ACTIONS", "text": "Nouveau bilan carbone et Ajouter un site sont accessibles ici." },
+      { "label": "PAGES", "text": "Tableau de bord, sites, bilans, rapports, avis, conformité, paiements…" },
+      { "label": "Échap", "text": "Ferme la palette sans naviguer." }
+    ]
+  },
+  "entreprise|Un bilan certifié verrouillé": {
+    "intro": "Après la délivrance de l’avis, les données sont figées : le bilan reste consultable mais n’est plus modifiable.",
+    "demo": "Bilan GES 2026 d’Okoumé Transport & Logistique SA : avis AVS-2026-0147, émissions certifiées 673,32 tCO₂e.",
+    "points": [
+      { "label": "Avis délivré", "text": "Statut affiché en tête de la synthèse." },
+      { "label": "Données figées", "text": "Aucune saisie ni correction n’est possible après certification." },
+      { "label": "Voir l’avis", "text": "Ouvre le détail de l’avis et ses documents." },
+      { "label": "Valeurs conservées", "text": "Les facteurs utilisés au calcul restent ceux de l’époque." }
+    ]
+  },
+  "entreprise|Demander un avis": {
+    "intro": "Une fois le bilan enregistré, la demande d’avis prépare l’audit terrain. Le dossier est ensuite transmis au Ministère pour délivrance de l’attestation.",
+    "demo": "Depuis le Bilan GES 2022 de Blue Mangrove, la demande ouvre le récapitulatif avant transmission.",
+    "points": [
+      { "label": "Demander un avis", "text": "Bouton disponible uniquement après enregistrement d’une donnée d’activité." },
+      { "label": "Récapitulatif", "text": "La fenêtre rappelle l’entreprise, le site, l’exercice et le total du bilan." },
+      { "label": "Audit terrain", "text": "Un expert accrédité vérifie les données et les justificatifs." },
+      { "label": "Transmission", "text": "Le dossier est ensuite adressé à l’autorité compétente." },
+      { "label": "Verrouillage", "text": "Pendant l’instruction, les données sont consultables mais plus modifiables." }
+    ]
+  },
+  "entreprise|Les avis délivrés": {
+    "intro": "Cet écran suit le cycle de l’avis : audit terrain par un expert accrédité, transmission au Ministère, puis délivrance de l’attestation.",
+    "demo": "Okoumé Transport & Logistique SA : avis AVS-2026-0147 délivré le 12 novembre 2026 pour l’exercice 2026.",
+    "points": [
+      { "label": "Avis délivrés", "text": "Les attestation et références de suivi sont réunies ici." },
+      { "label": "Numéro d’avis", "text": "Référence de l’autorité, imprimée sur le document." },
+      { "label": "Numéro de suivi", "text": "Référence Hyra Carbone qui accompagne le dossier." },
+      { "label": "Documents", "text": "Rapport d’audit, copie de l’avis et fiche de suivi." },
+      { "label": "Lien public", "text": "La vérification s’ouvre sans compte." }
+    ]
+  },
+  "entreprise|Le détail d’un avis": {
+    "intro": "La fenêtre de détail reprend les informations de l’avis : validité, période, émissions certifiées, signataire et documents téléchargeables.",
+    "demo": "Avis AVS-2026-0147 — Okoumé Transport & Logistique SA — 673,32 tCO₂e certifiées.",
+    "points": [
+      { "label": "Numéros", "text": "Numéro d’avis et numéro de suivi sont affichés côte à côte." },
+      { "label": "Période", "text": "Exercice couvert et durée de validité." },
+      { "label": "Résultats", "text": "Total et répartition par scope repris du bilan certifié." },
+      { "label": "Télécharger", "text": "La copie numérique de l’avis est disponible au format PDF." },
+      { "label": "Lien de vérification", "text": "À copier pour les clients et partenaires." }
+    ]
+  },
+  "entreprise|Rapports & synthèse": {
+    "intro": "Les rapports transforment le bilan en synthèse lisible selon le GHG Protocol, l’ISO 14064-1 et l’ISO 14069. Le bilan analysé est choisi dans la liste.",
+    "demo": "Bilan GES 2026 d’Okoumé Transport : 673,32 tCO₂e, avis délivré, rapport avec QR code de vérification.",
+    "points": [
+      { "label": "Bilan analysé", "text": "Le sélecteur choisit l’exercice à présenter." },
+      { "label": "Statut", "text": "Un bilan certifié est signalé, avec sa référence de suivi." },
+      { "label": "Émissions totales", "text": "Le total est affiché dans l’unité adaptée." },
+      { "label": "Les vues", "text": "Vue d’ensemble, mensuel, GHG Protocol, ISO 14064 et détail des postes." },
+      { "label": "Répartition", "text": "Scopes et catégories les plus émettrices." },
+      { "label": "Export", "text": "Le bouton Télécharger le PDF ouvre les deux formats de rapport." }
+    ]
+  },
+  "entreprise|Rapports : vue Mensuel": {
+    "intro": "La vue mensuelle détaille l’évolution des émissions mois par mois, utile pour repérer les pics de consommation.",
+    "demo": "Les 18 lignes du bilan Okoumé 2026 sont réparties sur les douze mois de l’exercice.",
+    "points": [
+      { "label": "Suivi mois par mois", "text": "Chaque mois affiche ses émissions et son cumul." },
+      { "label": "Pics", "text": "Les mois les plus émetteurs sont identifiables d’un coup d’œil." },
+      { "label": "Cohérence", "text": "Les totaux mensuel et annuel sont calculés depuis les mêmes saisies." }
+    ]
+  },
+  "entreprise|Rapports : vue GHG Protocol": {
+    "intro": "La vue GHG Protocol classe les émissions par scopes 1, 2 et 3 et par catégories du protocole.",
+    "demo": "Okoumé 2026 : scope 1 282,79 tCO₂e, scope 2 208,73 tCO₂e, scope 3 181,8 tCO₂e.",
+    "points": [
+      { "label": "Scopes", "text": "Direct, énergie indirecte et autres émissions indirectes." },
+      { "label": "Catégories 1 à 15", "text": "Chaque source est rattachée à sa catégorie GHG." },
+      { "label": "Conformité", "text": "La structure du rapport suit le Corporate Standard." }
+    ]
+  },
+  "entreprise|Rapports : vue ISO 14064": {
+    "intro": "La vue ISO 14064 présente les exigences de quantification et de déclaration, complétées par l’ISO 14069.",
+    "demo": "Bilan d’Okoumé Transport, audité selon l’ISO 14064-1 puis faisant l’objet d’un avis du Ministère.",
+    "points": [
+      { "label": "ISO 14064-1", "text": "Spécification pour la quantification et la déclaration des émissions." },
+      { "label": "ISO 14069", "text": "Lignes directrices d’application des catégories." },
+      { "label": "Périmètre", "text": "Site et approche de consolidation sont rappelés." }
+    ]
+  },
+  "entreprise|Rapports : vue Détail des postes": {
+    "intro": "Le détail des postes liste chaque source, sa quantité, son facteur et son résultat en CO₂e.",
+    "demo": "Électricité réseau, diesel, fret maritime, réfrigérant R134a, immobilisations…",
+    "points": [
+      { "label": "Source", "text": "Nom exact du facteur utilisé dans le calcul." },
+      { "label": "Quantité et unité", "text": "Donnée saisie, avec son unité d’origine." },
+      { "label": "Facteur", "text": "Valeur appliquée, conservée pour les bilans certifiés." },
+      { "label": "Résultat", "text": "Émission calculée, en kgCO₂e." }
+    ]
+  },
+  "entreprise|Télécharger le rapport PDF": {
+    "intro": "Deux formats sont proposés : le rapport annuel de synthèse et le rapport mensuel détaillé. Les deux incluent un QR code de vérification.",
+    "demo": "Rapport du bilan 2026 d’Okoumé, avec le numéro de suivi CT-2026-1001.",
+    "points": [
+      { "label": "Télécharger le rapport PDF", "text": "Ouvre le choix de format sans quitter la page d’analyse." },
+      { "label": "Rapport annuel", "text": "Synthèse par scope, catégorie, GHG Protocol et ISO 14069." },
+      { "label": "Rapport mensuel détaillé", "text": "La synthèse annuelle complétée du suivi mois par mois." },
+      { "label": "Fermer", "text": "Le panneau se referme après le téléchargement." }
+    ]
+  },
+  "ministere|Connexion ministère": {
+    "intro": "L’espace de validation est réservé aux agents habilités. L’accès institutionnel sépare clairement l’autorité du registre public et de l’espace entreprise.",
+    "demo": "Compte local : ministre@environnement.ga / Ministere@2026!",
+    "points": [
+      { "label": "Connexion Ministère", "text": "Titre explicite et mention d’accès institutionnel." },
+      { "label": "Adresse institutionnelle", "text": "Identifiant réservé aux agents du Ministère." },
+      { "label": "Mot de passe", "text": "Champ masqué, session distincte de celle des entreprises." },
+      { "label": "Accéder à l’espace", "text": "Ouvre la vue consolidée du dispositif." }
+    ]
+  },
+  "ministere|Vue d’ensemble": {
+    "intro": "La vue 360° consolide registre, demandes, avis, règles, sanctions et recettes. Chaque indicateur renvoie vers son écran de détail.",
+    "demo": "10 entreprises · 9 accès actifs · 3 demandes à traiter · 6 avis délivrés · 5 sanctions · 19,6 M FCFA de recettes.",
+    "points": [
+      { "label": "Vue 360°", "text": "Lecture consolidée et actualisable du dispositif." },
+      { "label": "Instruire les demandes", "text": "Raccourci vers les revendications en attente." },
+      { "label": "Registre national", "text": "10 entreprises inscrites et catégorisées." },
+      { "label": "Actions prioritaires", "text": "Avis, sanctions, règles et catégories en un clic." },
+      { "label": "Dossiers ouverts", "text": "Suivi des dossiers critiques et des échéances." }
+    ]
+  },
+  "ministere|Le registre national": {
+    "intro": "Le registre national est la source des entreprises : nom, NIF, RCCM, catégorie, accès et paiement. La couverture du référentiel y est mesurée.",
+    "demo": "10 entreprises · 9 accès actifs · 0 suspendu · 10 catégorisées ; Okoumé est Actif / Payé.",
+    "points": [
+      { "label": "Entreprises", "text": "Liste unique avec recherche par nom, NIF ou RCCM." },
+      { "label": "Ajouter", "text": "Crée une fiche directement dans le registre." },
+      { "label": "Import en lot", "text": "Charge plusieurs entreprises à la fois." },
+      { "label": "Couverture", "text": "Accès actifs et entreprises catégorisées mesurés en pourcentage." },
+      { "label": "Statuts", "text": "Accès et paiement restent deux colonnes distinctes." }
+    ]
+  },
+  "ministere|Les demandes d’accès": {
+    "intro": "Les demandes reprennent les revendications « C’est mon entreprise » et les nouvelles immatriculations. Chaque dossier est examiné pièce par pièce.",
+    "demo": "4 demandes au total : 3 à traiter, 1 approuvée — dont Blue Mangrove Conservatoire, demandée le 29 nov. 2026.",
+    "points": [
+      { "label": "Demandes d’accès", "text": "Revendications et ajouts sont listés ensemble." },
+      { "label": "À traiter", "text": "Trois décisions attendent encore l’agent habilité." },
+      { "label": "Voir le dossier", "text": "Ouvre pièce d’identité, RCCM et coordonnées." },
+      { "label": "Valider", "text": "Active l’accès après contrôle humain." },
+      { "label": "Rejeter", "text": "Clôt une demande non retenue, avec traçabilité." }
+    ]
+  },
+  "ministere|Le dossier d’une demande": {
+    "intro": "Le dossier rassemble les pièces transmises par le demandeur. La décision est manuelle et horodatée.",
+    "demo": "Pièce d’identité, RCCM et coordonnées de la demande Blue Mangrove Conservatoire.",
+    "points": [
+      { "label": "Identité", "text": "Nom du demandeur et fonction dans l’entreprise." },
+      { "label": "Pièces", "text": "Pièce d’identité et RCCM consultables avant décision." },
+      { "label": "Motif", "text": "Revendication d’une fiche existante ou ajout au registre." },
+      { "label": "Décision", "text": "Approuver ou rejeter, avec trace dans le journal." }
+    ]
+  },
+  "ministere|Les règles de conformité": {
+    "intro": "Une règle active par catégorie définit le calendrier, le montant de sanction, les tarifs d’accès et la base légale. C’est la source unique utilisée ensuite par les sanctions et les paiements.",
+    "demo": "5 catégories, 5 règles actives ; Micro / non assujetti : 250 000 F de sanction, 600 000 F / an et 60 000 F / mois.",
+    "points": [
+      { "label": "Règles de conformité", "text": "Un seul paramétrage par catégorie, modifiable ici." },
+      { "label": "Filtres", "text": "Toutes, Actives, À activer — sans doublon de statut." },
+      { "label": "Sanction", "text": "Montant, fréquence et échéances proposés pour la catégorie." },
+      { "label": "Tarif dédié", "text": "Montants annuel et mensuel lus par l’espace Paiements." },
+      { "label": "Base légale", "text": "Référence d’ordonnance associée à chaque règle." }
+    ]
+  },
+  "ministere|Modifier une règle": {
+    "intro": "L’édition d’une règle permet d’ajuster les montants et les échéances. Les actes déjà délivrés restent indépendants des changements ultérieurs.",
+    "demo": "Exemple : règle Micro / non assujetti, tarif annuel 600 000 FCFA.",
+    "points": [
+      { "label": "Catégorie", "text": "La règle est rattachée à une seule catégorie." },
+      { "label": "Montant de sanction", "text": "Valeur proposée lors de l’application d’une sanction." },
+      { "label": "Fréquence", "text": "Calendrier de déclaration et échéances." },
+      { "label": "Tarifs", "text": "Montants annuel et mensuel de l’accès plateforme." },
+      { "label": "Base légale", "text": "Référence conservée dans les actes." }
+    ]
+  },
+  "ministere|Les sanctions": {
+    "intro": "Les sanctions restent des actes humains : la règle active propose le montant, la fréquence et le fondement, puis l’agent enregistre l’acte après ajustement.",
+    "demo": "5 actes enregistrés pour 7 000 000 F, dont 3 dossiers ouverts ; Blue Mangrove : avertissement de 250 000 F le 29/11/2026.",
+    "points": [
+      { "label": "Sanctions", "text": "Actes délivrés, statuts et montants dans un tableau unique." },
+      { "label": "Appliquer", "text": "Ouvre le formulaire avec les valeurs proposées par la règle." },
+      { "label": "Validation humaine", "text": "Les propositions restent modifiables avant enregistrement." },
+      { "label": "Traçabilité", "text": "Entreprise, catégorie, référence juridique, gravité et date." },
+      { "label": "Paiement distinct", "text": "Le suivi financier se fait dans l’écran Paiements." }
+    ]
+  },
+  "ministere|Appliquer une sanction": {
+    "intro": "Le formulaire reprend automatiquement les valeurs de la règle active de la catégorie. L’agent vérifie, ajuste puis enregistre l’acte.",
+    "demo": "Blue Mangrove, catégorie Micro : 250 000 FCFA proposés, avec référence juridique facultative.",
+    "points": [
+      { "label": "Entreprise", "text": "Le dossier est rattaché à une entreprise du registre." },
+      { "label": "Règle active", "text": "Montant et récurrence proposés, jamais appliqués automatiquement." },
+      { "label": "Référence juridique", "text": "Facultative, mais conservée si elle est renseignée." },
+      { "label": "Gravité", "text": "Avertissement, mise en demeure ou sanction." },
+      { "label": "Enregistrer", "text": "L’acte est horodaté et devient indépendant de la règle." }
+    ]
+  },
+  "ministere|Les paiements": {
+    "intro": "Le journal des paiements recense les recettes du registre : abonnements, sanctions et écritures exceptionnelles. Il ne duplique pas le journal des sanctions.",
+    "demo": "19 550 002 FCFA enregistrés sur 12 écritures, dont 4 abonnements de Blue Mangrove et une sanction de 2 500 000 F.",
+    "points": [
+      { "label": "Paiements", "text": "Total, nombre d’écritures, abonnements et montant moyen." },
+      { "label": "Enregistrer", "text": "Ajoute une recette avec motif, période et référence." },
+      { "label": "Motifs canoniques", "text": "Abonnement plateforme, sanction réglementaire ou autre recette." },
+      { "label": "Période", "text": "Dérivée de la date de paiement, en lecture seule." },
+      { "label": "Justificatif", "text": "Accessible aux seuls agents habilités." },
+      { "label": "Comptabilité", "text": "L’intégration SYSCOHADA est prévue ultérieurement." }
+    ]
+  },
+  "ministere|Enregistrer un paiement": {
+    "intro": "L’enregistrement d’une recette demande le motif, le montant, la date et la référence. La période est calculée automatiquement.",
+    "demo": "Motifs disponibles : abonnement plateforme, sanction réglementaire, autre recette.",
+    "points": [
+      { "label": "Entreprise", "text": "Le paiement peut être rattaché à une fiche du registre." },
+      { "label": "Motif", "text": "Un motif canonique unique, sans catégorie libre redondante." },
+      { "label": "Montant", "text": "Saisi en FCFA, avec référence de l’opération." },
+      { "label": "Date et période", "text": "La période est déduite de la date, en lecture seule." },
+      { "label": "Justificatif", "text": "Le fichier reste dans un espace restreint." }
+    ]
+  },
+  "ministere|Les avis du Ministère": {
+    "intro": "L’écran des avis conserve les modèles finalisés, les pièces archivées et les dossiers en instance. Chaque avis porte une référence de suivi et un PDF horodaté.",
+    "demo": "6 avis délivrés en 2026 ; la vue démo affiche les dossiers transmis et les modèles disponibles.",
+    "points": [
+      { "label": "Avis délivrés", "text": "Modèles finalisés et pièces archivées dans un seul écran." },
+      { "label": "Actualiser", "text": "Recharge l’état du registre après une délivrance." },
+      { "label": "Recherche", "text": "Filtre par entreprise ou numéro de suivi." },
+      { "label": "Dossiers en instance", "text": "Dossiers transmis avant délivrance." },
+      { "label": "Numéro de suivi", "text": "Référence système stable, distincte du numéro public." }
+    ]
+  },
+  "ministere|Les catégories d’entreprises": {
+    "intro": "Le référentiel des catégories alimente le registre, les règles de conformité et les seuils de déclaration. Le code d’une catégorie est définitif.",
+    "demo": "5 catégories actives et 10 entreprises classées : Grande, Moyenne, Micro, PME et PME étendue.",
+    "points": [
+      { "label": "Catégories", "text": "Référentiel dynamique visible par l’administration." },
+      { "label": "Nouvelle catégorie", "text": "Ajoute un code, un libellé et des seuils." },
+      { "label": "Seuils", "text": "Sites, salariés et émissions servent au classement." },
+      { "label": "Entreprises", "text": "Nombre de fiches rattachées à chaque catégorie." },
+      { "label": "Code définitif", "text": "Une catégorie référencée ne peut pas être supprimée." }
+    ]
+  },
+  "ministere|Le journal des événements": {
+    "intro": "Le journal suit les avertissements et anomalies du dispositif. Les sanctions appliquées relèvent de leur propre écran, sans confusion.",
+    "demo": "4 événements enregistrés le 29/11/2026 : 2 avertissements ouverts, 1 gravité critique et 1 dossier clôturé.",
+    "points": [
+      { "label": "Avertissements", "text": "Journal de conformité distinct du journal des sanctions." },
+      { "label": "Nouvel événement", "text": "Enregistre une anomalie ou un avertissement." },
+      { "label": "Gravité", "text": "Avertissement ou alerte, avec priorité de traitement." },
+      { "label": "Statut", "text": "En cours ou clôturé, sans montant de sanction associé." },
+      { "label": "Horodatage", "text": "Chaque ligne porte sa date d’enregistrement." }
+    ]
+  },
+  "mobile|Le tableau de bord sur téléphone": {
+    "intro": "Même adresse, mêmes fonctions : l’espace s’adapte à l’écran. Le menu s’ouvre avec l’icône ☰ en haut à gauche.",
+    "demo": "Vue 390 × 844 du tableau de bord de Blue Mangrove Conservatoire.",
+    "points": [
+      { "label": "Tableau de bord", "text": "Les cartes essentielles restent lisibles et empilées." },
+      { "label": "Empreinte", "text": "Le total et les scopes sont conservés." },
+      { "label": "Raccourcis", "text": "Conformité et paiements restent deux accès distincts." }
+    ]
+  },
+  "mobile|Le menu sur téléphone": {
+    "intro": "Le rail devient un tiroir latéral. Les groupes Pilotage, Conformité et Finances y sont repris à l’identique.",
+    "demo": "Ouverture du tiroir depuis le tableau de bord mobile.",
+    "points": [
+      { "label": "Fermer le menu", "text": "La croix referme le tiroir sans changer de page." },
+      { "label": "PILOTAGE", "text": "Les mêmes accès que sur ordinateur, en colonne unique." },
+      { "label": "CONFORMITÉ / FINANCES", "text": "Les deux autres groupes restent à portée de main." }
+    ]
+  },
+  "mobile|Un bilan sur téléphone": {
+    "intro": "La saisie reste utilisable sur téléphone : synthèse, catégories et Copilote sont conservés dans une mise en page adaptée.",
+    "demo": "Bilan GES 2022 de Blue Mangrove sur un écran de 390 px.",
+    "points": [
+      { "label": "Synthèse", "text": "Le total et les scopes restent visibles en premier." },
+      { "label": "Catégories", "text": "Les onglets défilent horizontalement." },
+      { "label": "Copilote", "text": "Le panneau s’ouvre en plein écran sur mobile." }
+    ]
+  }
+}

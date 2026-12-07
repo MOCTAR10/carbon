@@ -16,12 +16,12 @@ export function PageHeader({
         {eyebrow && (
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-600">{eyebrow}</p>
         )}
-        <h1 className="font-display text-3xl font-normal leading-tight tracking-tight text-forest-900 md:text-[2.5rem]">
+        <h1 className="break-words font-display text-3xl font-normal leading-tight tracking-tight text-forest-900 md:text-[2.5rem]">
           {title}
         </h1>
         {description && <p className="mt-2 max-w-2xl text-sm text-ink-500">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 md:shrink-0">{actions}</div>}
     </header>
   )
 }

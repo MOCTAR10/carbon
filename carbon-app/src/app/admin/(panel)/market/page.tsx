@@ -40,8 +40,8 @@ const PIE_COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ef4444', '#06b
 // 3 data sources, each has a consistent color + label used across the page
 const SOURCES = {
   platform: {
-    label: 'CarbonTrack — Base de données',
-    short: 'CarbonTrack DB',
+    label: 'Hyra Carbone — Base de données',
+    short: 'Hyra Carbone DB',
     desc: 'Transactions, commissions et projets locaux enregistrés sur votre plateforme.',
     dot: 'bg-emerald-500',
     border: 'border-emerald-800',
@@ -190,14 +190,14 @@ export default function AdminMarketPage() {
       </div>
 
       {/* ═══════════════════════════════════════════════════════════════
-          SECTION 1 — VOTRE PLATEFORME (CarbonTrack DB)
+          SECTION 1 — VOTRE PLATEFORME (Hyra Carbone DB)
       ════════════════════════════════════════════════════════════════ */}
       <div className="space-y-5">
         <div className="flex items-center gap-3">
           <div className="h-px flex-1 bg-gray-800" />
           <div className="flex items-center gap-2">
             <CircleDot className="w-4 h-4 text-emerald-500" />
-            <span className="text-emerald-400 text-xs font-black uppercase tracking-widest">Section 1 — Activité CarbonTrack</span>
+            <span className="text-emerald-400 text-xs font-black uppercase tracking-widest">Section 1 — Activité Hyra Carbone</span>
             <SourceBadge source="platform" />
           </div>
           <div className="h-px flex-1 bg-gray-800" />
@@ -247,7 +247,7 @@ export default function AdminMarketPage() {
         <div className="bg-gray-900 border border-gray-800 rounded-3xl p-6">
           <div className="flex items-start justify-between mb-5">
             <div>
-              <h2 className="text-base font-bold text-white">Volume Mensuel — Plateforme CarbonTrack</h2>
+              <h2 className="text-base font-bold text-white">Volume Mensuel — Plateforme Hyra Carbone</h2>
               <p className="text-gray-500 text-xs mt-0.5">Tonnes CO₂ compensées par mois + commissions perçues (FCFA)</p>
             </div>
             <SourceBadge source="platform" />
@@ -650,7 +650,7 @@ export default function AdminMarketPage() {
               <h2 className="text-base font-bold text-white">Tous les Projets Carbone</h2>
               <div className="flex items-center gap-3 mt-1.5">
                 <span className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-bold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />{projects.filter(p => p.is_local).length} ONG Locaux (CarbonTrack DB)
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />{projects.filter(p => p.is_local).length} ONG Locaux (Hyra Carbone DB)
                 </span>
                 <span className="text-gray-700">·</span>
                 <span className="flex items-center gap-1.5 text-[10px] text-blue-400 font-bold">

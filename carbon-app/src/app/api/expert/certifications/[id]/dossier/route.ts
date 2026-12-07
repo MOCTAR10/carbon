@@ -1,12 +1,12 @@
 /**
  * GET /api/expert/certifications/[id]/dossier
  *
- * Full certification dossier (ZIP) that the accredited expert submits to the DGEPN:
+ * Full validation dossier (ZIP) for a dossier:
  *   01_Dossier_certification.pdf   — summary (company, emissions, checklist, opinion)
- *   02_Rapport_audit_expert.pdf    — detailed expert audit report
+ *   02_Rapport_audit_expert.pdf    — detailed field-audit report
  *   03_Detail_emissions.csv        — every emission entry of the assessment
  *   04_Pieces_justificatives/...   — supporting documents uploaded by the company
- * Accessible to: the assigned expert, or any admin.
+ * Accessible to: the assigned agent, or any admin.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -17,8 +17,9 @@ import { zipSync, strToU8, Zippable } from 'fflate'
 import { getSession } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { PRIVATE_UPLOAD_DIR } from '@/lib/certification'
-import { buildCertificationDossier } from '@/lib/documents/build-certification-dossier'
+import { buildBilanPdf } from '@/lib/documents/build-bilan-pdf'
 import { buildExpertReport, ReportUnavailableError } from '@/lib/documents/build-expert-report'
+import { splitUpstream } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
 
@@ -65,18 +66,20 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 
     const files: Zippable = {}
 
-    files['01_Dossier_certification.pdf'] = new Uint8Array(await buildCertificationDossier(certId))
+    const bilan = await buildBilanPdf(certId)
+    files['01_Bilan_GES_complet.pdf'] = new Uint8Array(bilan.buffer)
     const report = await buildExpertReport(certId)
     files['02_Rapport_audit_expert.pdf'] = new Uint8Array(report.buffer)
 
     // Emission detail (semicolon-separated + BOM so Excel FR opens it correctly)
     const entries = await query(
-      `SELECT scope, category, subcategory, factor_name, quantity, unit, factor_value, total_co2eq, month, year, description
+      `SELECT scope, category, subcategory, factor_name, quantity, unit, factor_value, total_co2eq, month, year, description,
+              emission_factor_id, upstream_value, upstream_co2eq
        FROM emission_entries WHERE assessment_id = $1 ORDER BY scope, category, factor_name, month`,
       [cert.assessment_id]
     )
     const header = ['Scope', 'Catégorie', 'Sous-catégorie', 'Facteur', 'Quantité', 'Unité', 'Facteur (kgCO2e/unité)', 'Total (kgCO2e)', 'Mois', 'Année', 'Description']
-    const rows = entries.rows.map(e => [e.scope, e.category, e.subcategory, e.factor_name, e.quantity, e.unit, e.factor_value, e.total_co2eq, e.month, e.year, e.description])
+    const rows = splitUpstream(entries.rows).map(e => [e.scope, e.category, e.subcategory, e.factor_name, e.quantity, e.unit, e.factor_value, e.total_co2eq, e.month, e.year, e.description])
     files['03_Detail_emissions.csv'] = strToU8('﻿' + [header, ...rows].map(r => r.map(csvCell).join(';')).join('\r\n'))
 
     // Supporting documents uploaded by the company, grouped by emission source
@@ -109,7 +112,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 
     // Store without compression: PDFs/images are already compressed, and it keeps generation fast
     const zip = zipSync(files, { level: 0 })
-    const filename = `Dossier_DGEPN_${safe(cert.company_name)}_${cert.assessment_year}_${certId}.zip`
+    const filename = `Dossier_validation_${safe(cert.company_name)}_${cert.assessment_year}_${certId}.zip`
 
     return new NextResponse(zip, {
       headers: {

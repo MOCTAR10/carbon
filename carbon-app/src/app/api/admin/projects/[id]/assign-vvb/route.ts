@@ -162,7 +162,7 @@ export async function POST(
     partnerName:     proj.partner_name ?? 'Partenaire',
     pddData,
     monitoringData,
-    adminName: adminName ?? (`${session.firstName ?? ''} ${session.lastName ?? ''}`.trim() || 'Admin CarbonTrack'),
+    adminName: adminName ?? (`${session.firstName ?? ''} ${session.lastName ?? ''}`.trim() || 'Admin Hyra Carbone'),
     appUrl: process.env.NEXT_PUBLIC_APP_URL,
   })
 

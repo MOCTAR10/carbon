@@ -8,6 +8,7 @@ import { generateExpertReportPDF, AuditChecklistData, MonthRow } from '@/lib/doc
 import QRCode from 'qrcode'
 import fs from 'fs'
 import path from 'path'
+import { splitUpstream } from '@/lib/scope-split'
 
 export class ReportUnavailableError extends Error {}
 
@@ -20,7 +21,7 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
        cr.audit_scheduled_date, cr.audit_location,
        cr.inspection_date, cr.inspection_notes,
        cr.expert_name, cr.expert_email,
-       cr.certified_at, cr.certificate_number,
+       cr.attestation_at, cr.reference,
        a.id as assessment_id,
        a.name as assessment_name,
        a.year as assessment_year,
@@ -107,13 +108,14 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
   const entriesResult = await query(
     `SELECT id, scope, category, subcategory, factor_name,
             quantity, unit, factor_value, total_co2eq,
-            month, ghg_category, description
+            month, ghg_category, description, emission_factor_id, upstream_value, upstream_co2eq
      FROM emission_entries
      WHERE assessment_id = $1
      ORDER BY scope, category, factor_name`,
     [r.assessment_id]
   )
-  const entries = entriesResult.rows.map((e: Record<string, unknown>) => ({
+  // GHG Protocol: the upstream part of scope 1/2 sources is scope 3 category 3
+  const entries = splitUpstream(entriesResult.rows).map((e: Record<string, unknown>) => ({
     id:          Number(e.id),
     scope:       Number(e.scope),
     category:    String(e.category ?? ''),
@@ -145,7 +147,7 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
 
   // ── QR code + company logo ───────────────────────────────────────────────
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://carbontrack.greenleaves.ga'
-  const verifyUrl = r.certificate_number ? `${appUrl}/verify/${encodeURIComponent(r.certificate_number)}` : appUrl
+  const verifyUrl = `${appUrl}/verify/${encodeURIComponent(r.reference ?? `CT-${certId}`)}`
   let qrCodeDataUrl: string | undefined
   try {
     qrCodeDataUrl = await QRCode.toDataURL(verifyUrl, {
@@ -177,7 +179,8 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
   // ── Generate PDF ─────────────────────────────────────────────────────────
   const pdfBuffer = await generateExpertReportPDF({
     certId,
-    missionNumber:  `CT-AUDIT-${certId}-${new Date().getFullYear()}`,
+    // Stable across regenerations: the Hyra Carbone dossier number
+    missionNumber:  r.reference ?? `CT-${certId}`,
     expertName:     r.expert_name,
     expertEmail:    r.expert_email ?? '',
     reportDate:     new Date().toISOString().slice(0, 10),
@@ -200,8 +203,8 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
     entries,
     byMonth,
     status:            r.status ?? null,
-    certifiedAt:       r.certified_at ?? null,
-    certificateNumber: r.certificate_number ?? null,
+    certifiedAt:       r.attestation_at ?? null,
+    certificateNumber: r.reference ?? null,
   })
 
   const filename = `rapport-expert-certification-${certId}.pdf`

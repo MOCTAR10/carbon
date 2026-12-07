@@ -1,0 +1,1220 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8" /><title>Hyra Carbone — Guide de l’espace entreprise</title><style>
+@page { size: A4 landscape; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin:0; padding:0; background:#e9e6df; }
+body { font-family:"Segoe UI",Arial,sans-serif; color:#123A28; }
+.page { position:relative; width:297mm; height:210mm; margin:0 auto 8mm; background:#FDFCF8; overflow:hidden; page-break-after:always; }
+.page:last-child { page-break-after:auto; }
+.footer { position:absolute; left:12mm; right:12mm; bottom:5mm; display:flex; justify-content:space-between; font-size:7.5pt; color:#6E736C; border-top:1px solid #EAE4D6; padding-top:2mm; }
+.footer span:last-child { color:#C99A4A; font-weight:700; }
+.dark .footer { color:#AFCBB9; border-color:rgba(175,203,185,.25); }
+
+.cover { position:relative; width:100%; height:100%; padding:18mm 16mm 14mm; background:#123A28; color:#FDFCF8; }
+.cover::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(135deg,rgba(226,190,126,.045) 0 1px,transparent 1px 26px); }
+.cover > * { position:relative; z-index:1; }
+.cover-mark { font-size:8pt; letter-spacing:.28em; color:#D7E5DC; }
+.cover-rule { width:22mm; height:1mm; background:#D4A85A; margin:8mm 0 9mm; }
+.cover-main { display:grid; grid-template-columns:1fr 82mm; gap:12mm; align-items:center; }
+.cover-kicker { margin:0 0 2mm; font-size:8.5pt; letter-spacing:.18em; text-transform:uppercase; color:#E2BE7E; }
+.cover h1 { margin:0; font-family:Georgia,serif; font-size:38pt; font-weight:400; letter-spacing:-.02em; }
+.cover h1 em { color:#E2BE7E; font-style:italic; }
+.cover h2 { margin:2mm 0 0; font-family:Georgia,serif; font-size:23pt; font-weight:400; line-height:1.14; }
+.cover-lead { margin:6mm 0 0; max-width:150mm; font-size:10pt; line-height:1.5; color:#D7E5DC; }
+.cover-facts { display:flex; gap:6mm; margin-top:7mm; }
+.cover-facts div { padding-left:4mm; border-left:.8mm solid #D4A85A; }
+.cover-facts span { display:block; font-size:7pt; letter-spacing:.16em; text-transform:uppercase; color:#E2BE7E; }
+.cover-facts strong { display:block; margin-top:1mm; font-family:Georgia,serif; font-size:11pt; font-weight:400; }
+.cover-example { padding:5mm 6mm; border-left:1mm solid #D4A85A; background:rgba(255,255,255,.05); }
+.cover-example span { display:block; font-size:7pt; letter-spacing:.16em; text-transform:uppercase; color:#E2BE7E; }
+.cover-example strong { display:block; margin-top:2mm; font-family:Georgia,serif; font-size:13pt; font-weight:400; }
+.cover-example small { display:block; margin-top:1.5mm; font-size:8pt; color:#AFCBB9; }
+.cover-bottom { position:absolute!important; left:16mm; right:16mm; bottom:9mm; display:flex; justify-content:space-between; font-size:7pt; color:#AFCBB9; }
+
+.kicker { margin:0 0 2mm; font-size:8pt; font-weight:700; letter-spacing:.22em; color:#C99A4A; }
+.static-inner { padding:18mm 16mm 14mm; height:100%; }
+.static-inner h1 { margin:0 0 7mm; font-family:Georgia,serif; font-size:26pt; font-weight:400; line-height:1.1; }
+.toc-cols { display:grid; grid-template-columns:repeat(3,1fr); gap:6mm; }
+.toc-cols ol { margin:0; padding:0; list-style:none; }
+.toc-cols li { display:flex; justify-content:space-between; gap:2mm; padding:.55mm 0; border-bottom:1px solid #EAE4D6; font-size:7.2pt; }
+.toc-cols li b { color:#C99A4A; }
+.toc-cols li.sect { border-bottom:1px solid #D8D2C2; }
+.toc-cols li.sect span { font-weight:700; color:#123A28; }
+.steps { display:grid; grid-template-columns:1fr 1fr; gap:3mm 5mm; }
+.steps article { padding:3.5mm 4mm; background:#EEF4F0; border-top:1mm solid #4E9A72; }
+.steps article span { font-family:Georgia,serif; font-size:14pt; color:#C99A4A; }
+.steps article h3 { margin:1mm 0; font-size:10pt; }
+.steps article p { margin:0; font-size:8pt; line-height:1.4; color:#5E635C; }
+.note { margin-top:5mm; padding:3.5mm 4mm; background:#FAF5EC; border-left:1mm solid #D4A85A; font-size:8.5pt; line-height:1.45; }
+.two-cols { display:grid; grid-template-columns:1fr 1fr; gap:10mm; align-items:start; }
+.legend-example { position:relative; height:48mm; background:#123A28; border:1px solid #EAE4D6; overflow:hidden; }
+.legend-example .pastille { width:6mm; height:6mm; font-size:7.4pt; }
+.legend-list { margin:4mm 0 0; padding:0; list-style:none; }
+.legend-list li { display:flex; gap:2mm; align-items:flex-start; padding:1.4mm 0; font-size:8pt; line-height:1.35; color:#5E635C; }
+.legend-list b { color:#123A28; }
+.demo-grid { display:grid; grid-template-columns:1fr 1fr; gap:2mm 8mm; }
+.demo-grid div { padding:2mm 0; border-bottom:1px solid #EAE4D6; }
+.demo-grid span { display:block; font-size:7pt; text-transform:uppercase; letter-spacing:.12em; color:#6E736C; }
+.demo-grid strong { display:block; margin-top:.8mm; font-size:9.5pt; }
+.privacy { display:grid; grid-template-columns:1fr 1fr 1fr; gap:4mm; }
+.privacy article { padding:4mm; border-top:1mm solid #4E9A72; background:#EEF4F0; }
+.privacy article h3 { margin:0 0 1mm; font-size:10pt; }
+.privacy article p { margin:0; font-size:8pt; line-height:1.45; color:#5E635C; }
+
+.divider { position:relative; width:100%; height:100%; padding:38mm 16mm 14mm; background:#0B2519; color:#FDFCF8; display:flex; gap:12mm; align-items:center; }
+.divider::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(135deg,rgba(226,190,126,.04) 0 1px,transparent 1px 24px); }
+.divider > * { position:relative; z-index:1; }
+.divider > span { font-family:Georgia,serif; font-size:70pt; color:rgba(226,190,126,.45); }
+.divider p { margin:0 0 2mm; font-size:8pt; letter-spacing:.22em; text-transform:uppercase; color:#E2BE7E; }
+.divider h2 { margin:0; font-family:Georgia,serif; font-size:27pt; font-weight:400; line-height:1.1; }
+.divider small { display:block; margin-top:6mm; font-size:9pt; color:#AFCBB9; }
+
+.screen { display:grid; grid-template-columns:181mm 1fr; gap:8mm; padding:9mm 12mm 12mm; }
+.left, .right { min-width:0; }
+.left header { display:flex; align-items:flex-end; justify-content:space-between; gap:4mm; margin-bottom:2mm; }
+.eyebrow { display:flex; align-items:center; gap:2mm; font-size:6.5pt; text-transform:uppercase; letter-spacing:.12em; color:#6E736C; }
+.eyebrow i { width:5mm; height:1px; background:#D4A85A; }
+.left h2 { margin:0; font-family:Georgia,serif; font-size:16pt; font-weight:400; line-height:1.05; }
+.route { font-family:Consolas,monospace; font-size:6.2pt; color:#6E736C; text-align:right; max-width:62mm; }
+.shots { position:relative; display:grid; grid-template-columns:1fr; height:139mm; }
+.shots figure { position:relative; min-width:0; min-height:0; margin:0; overflow:hidden; border:1px solid #EAE4D6; background:#F4F0E6; display:flex; align-items:center; justify-content:center; }
+.shots .shot-frame { position:relative; overflow:hidden; max-width:100%; max-height:100%; }
+.shots img { width:100%; height:100%; display:block; object-fit:contain; object-position:center; background:#FDFCF8; }
+.shots figcaption { position:absolute; right:1.5mm; bottom:1mm; padding:.4mm 1.2mm; background:rgba(11,37,25,.78); color:#FDFCF8; font-size:5.6pt; letter-spacing:.04em; }
+.shots .markers { position:absolute; inset:0; pointer-events:none; }
+.pastille { position:absolute; transform:translate(-50%,-50%); width:5mm; height:5mm; border-radius:50%; background:#123A28; color:#fff; border:.5mm solid #E2BE7E; display:flex; align-items:center; justify-content:center; font-size:6.8pt; font-weight:700; box-shadow:0 .5mm 2mm rgba(0,0,0,.35); }
+.demo { display:flex; gap:2mm; align-items:flex-start; margin-top:2mm; padding:2mm 2.5mm; background:#FAF5EC; border-left:.8mm solid #D4A85A; }
+.demo span { flex:0 0 auto; font-size:6.2pt; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:#7F6237; }
+.demo p { margin:0; font-size:7.4pt; line-height:1.35; color:#5E635C; }
+.note-inline { margin-top:1.5mm; padding:1.8mm 2.5mm; background:#EEF4F0; border-left:.8mm solid #4E9A72; font-size:7pt; line-height:1.3; color:#1C5136; }
+.intro { padding:2.5mm 0 2.5mm; border-bottom:1px solid #EAE4D6; }
+.intro span { font-size:6.5pt; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:#C99A4A; }
+.intro p { margin:1.5mm 0 0; font-size:8.6pt; line-height:1.45; }
+.points { margin:2mm 0 0; padding:0; list-style:none; }
+.points li { display:flex; gap:2mm; align-items:flex-start; padding:1.6mm 0; border-bottom:1px solid #F4F0E6; }
+.num { flex:0 0 auto; width:5mm; height:5mm; border-radius:50%; background:#1C5136; color:#fff; font-size:6.2pt; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.points strong { display:block; font-size:8pt; color:#123A28; }
+.points p { margin:.4mm 0 0; font-size:7.3pt; line-height:1.35; color:#5E635C; }
+.closing { background:#123A28; color:#FDFCF8; height:100%; padding:22mm 16mm 14mm; }
+.closing h1 { font-family:Georgia,serif; font-size:27pt; font-weight:400; line-height:1.1; margin:0 0 6mm; }
+.closing > p:not(.kicker) { max-width:210mm; font-size:10pt; line-height:1.55; color:#D7E5DC; }
+.closing-brand { margin-top:14mm; font-family:Georgia,serif; font-size:25pt; }
+.closing-brand em { color:#E2BE7E; }
+.closing small { display:block; margin-top:3mm; font-size:8pt; color:#AFCBB9; }
+@media screen { body { padding:8mm 0; } .page { box-shadow:0 3mm 12mm rgba(18,37,25,.18); } }
+</style></head><body><section class="page static dark">
+      <div class="cover">
+        <div class="cover-mark">RÉPUBLIQUE GABONAISE · SERVICE RT-GES</div><div class="cover-rule"></div>
+        <div class="cover-main"><div>
+          <p class="cover-kicker">Guide de l’espace entreprise · Édition démonstration</p>
+          <h1>Hyra <em>Carbone</em></h1>
+          <h2>Mesurer, saisir,<br />faire certifier.</h2>
+          <p class="cover-lead">Tous les écrans de l’espace entreprise, un par un : la connexion et l’annuaire, le tableau de bord, les sites, la saisie du bilan, le Copilote, l’avis du Ministère, la conformité, les paiements et les rapports.</p>
+          <div class="cover-facts">
+            <div><span>Écrans détaillés</span><strong>58 captures réelles</strong></div>
+            <div><span>Repères</span><strong>Numérotés sur chaque capture</strong></div>
+            <div><span>Référentiels</span><strong>GHG Protocol · ISO 14064-1</strong></div>
+          </div>
+        </div><div class="cover-example">
+          <span>Deux dossiers de démonstration</span>
+          <strong>Blue Mangrove Conservatoire</strong>
+          <small>en cours · demo10@carbontrack.test</small>
+          <strong style="margin-top:3mm">Okoumé Transport &amp; Logistique SA</strong>
+          <small>certifié · demo1@carbontrack.test</small>
+          <small>Mot de passe : Demo@2026!</small>
+        </div></div>
+        <div class="cover-bottom"><span>Propulsé par GreenLeaves Gabon</span><span>© 2026 Hyra Carbone. Tous droits réservés.</span></div>
+      </div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>01</span></footer></section><section class="page static"><div class="static-inner"><p class="kicker">SOMMAIRE</p><h1>Le guide en un coup d’œil</h1><div class="toc-cols"><div><ol><li class="sect"><span>Démarrer</span><b>04</b></li><li class=""><span>Se connecter : votre e-mail</span><b>05</b></li><li class=""><span>Se connecter : votre mot de passe</span><b>06</b></li><li class=""><span>Demander l’ajout de votre entreprise</span><b>07</b></li><li class=""><span>Demander l’ajout : vos coordonnées</span><b>08</b></li><li class=""><span>Demander l’ajout : confirmer et envoyer</span><b>09</b></li><li class=""><span>L’annuaire des entreprises enregistrées</span><b>10</b></li><li class=""><span>La vérification publique de l’avis</span><b>11</b></li><li class=""><span>La vérification publique : le document</span><b>12</b></li><li class="sect"><span>Se repérer dans l’espace</span><b>13</b></li><li class=""><span>Le menu replié</span><b>14</b></li><li class=""><span>Le menu ouvert et épinglé</span><b>15</b></li><li class="sect"><span>Pilotage</span><b>16</b></li><li class=""><span>Le tableau de bord</span><b>17</b></li><li class=""><span>Le tableau de bord : périmètre et activité</span><b>18</b></li><li class="sect"><span>Outils</span><b>19</b></li><li class=""><span>Les notifications</span><b>20</b></li><li class=""><span>La recherche rapide</span><b>21</b></li><li class="sect"><span>Sites &amp; entités</span><b>22</b></li><li class=""><span>La liste de vos sites</span><b>23</b></li><li class=""><span>Ajouter un site</span><b>24</b></li><li class="sect"><span>Bilans carbone</span><b>25</b></li><li class=""><span>La liste de vos bilans</span><b>26</b></li><li class=""><span>Créer un bilan carbone</span><b>27</b></li></ol></div><div><ol><li class=""><span>Ouvrir un bilan</span><b>28</b></li><li class=""><span>La synthèse du bilan</span><b>29</b></li><li class=""><span>Saisir vos consommations</span><b>30</b></li><li class=""><span>Hors énergie</span><b>31</b></li><li class=""><span>Intrants</span><b>32</b></li><li class=""><span>Fret</span><b>33</b></li><li class=""><span>Transport</span><b>34</b></li><li class=""><span>Déchets</span><b>35</b></li><li class=""><span>Immobilisations</span><b>36</b></li><li class=""><span>Rechercher une source</span><b>37</b></li><li class=""><span>Toutes les sources disponibles</span><b>38</b></li><li class=""><span>Enregistrer vos saisies</span><b>39</b></li><li class=""><span>Les justificatifs</span><b>40</b></li><li class=""><span>La méthodologie du bilan</span><b>41</b></li><li class="sect"><span>Le Copilote carbone</span><b>42</b></li><li class=""><span>Étape 1 : le profil d’activité</span><b>43</b></li><li class=""><span>Étape 2 : la collecte</span><b>44</b></li><li class=""><span>Étape 3 : le scope 3</span><b>45</b></li><li class=""><span>Étape 4 : prêt pour l’audit</span><b>46</b></li><li class=""><span>Étape 5 : l’analyse</span><b>47</b></li><li class="sect"><span>Avis &amp; certification</span><b>48</b></li><li class=""><span>Demander un avis</span><b>49</b></li><li class=""><span>Les avis délivrés</span><b>50</b></li><li class=""><span>Le détail d’un avis</span><b>51</b></li></ol></div><div><ol><li class="sect"><span>Conformité &amp; accès</span><b>52</b></li><li class=""><span>Conformité &amp; accès</span><b>53</b></li><li class="sect"><span>Finances</span><b>54</b></li><li class=""><span>Les paiements</span><b>55</b></li><li class=""><span>Téléverser une preuve de paiement</span><b>56</b></li><li class="sect"><span>Rapports</span><b>57</b></li><li class=""><span>Rapports &amp; synthèse</span><b>58</b></li><li class=""><span>La vue mensuelle</span><b>59</b></li><li class=""><span>La vue GHG Protocol</span><b>60</b></li><li class=""><span>La vue ISO 14064</span><b>61</b></li><li class=""><span>Le détail des postes</span><b>62</b></li><li class=""><span>Télécharger le rapport PDF</span><b>63</b></li><li class=""><span>Le bilan exporté : la couverture</span><b>64</b></li><li class=""><span>Le bilan exporté : la synthèse</span><b>65</b></li><li class=""><span>Le bilan exporté : les postes d’émission</span><b>66</b></li><li class=""><span>Le bilan exporté : la méthode</span><b>67</b></li><li class="sect"><span>Votre compte</span><b>68</b></li><li class=""><span>Profil et entreprise</span><b>69</b></li><li class=""><span>Sécurité et conformité</span><b>70</b></li><li class="sect"><span>Sur téléphone</span><b>71</b></li><li class=""><span>Le tableau de bord sur téléphone</span><b>72</b></li><li class=""><span>Le menu sur téléphone</span><b>73</b></li><li class=""><span>Un bilan sur téléphone</span><b>74</b></li><li class=""><span>Conclusion</span><b>75</b></li></ol></div></div></div><footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span><!--PAGE--></span></footer></section><section class="page static">
+      <div class="static-inner"><p class="kicker">DONNÉES DE DÉMONSTRATION</p>
+        <h1>Les dossiers utilisés dans ce guide</h1>
+        <div class="demo-grid">
+          <div><span>Entreprise en cours</span><strong>Blue Mangrove Conservatoire</strong></div>
+          <div><span>Compte</span><strong>demo10@carbontrack.test / Demo@2026!</strong></div>
+          <div><span>Entreprise certifiée</span><strong>Okoumé Transport &amp; Logistique SA</strong></div>
+          <div><span>Compte</span><strong>demo1@carbontrack.test / Demo@2026!</strong></div>
+          <div><span>Empreinte 2026 (en cours)</span><strong>20,24 tCO₂e · 8 sources</strong></div>
+          <div><span>Empreinte certifiée</span><strong>673,32 tCO₂e · exercice 2026</strong></div>
+          <div><span>Avis de démonstration</span><strong>AVS-2026-0147 · suivi CT-2026-1001</strong></div>
+          <div><span>Recherche publique</span><strong>« Okoumé »</strong></div>
+        </div>
+        <p class="note">Les montants, dates et documents visibles dans les captures sont fictifs. Les écrans sont ceux de la plateforme de démonstration, capturés à l’identique.</p>
+      </div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>03</span></footer></section><section class="page static dark">
+      <div class="divider"><span>01</span><div><p>Démarrer</p><h2>Démarrer</h2><small>Connexion, annuaire des entreprises et vérification d’un avis.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>04</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Démarrer</span></div>
+          <h2>Se connecter : votre e-mail</h2><div class="route">/login</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/login-email.jpg" alt="Se connecter : votre e-mail" />
+          <div class="markers"><span class="pastille" style="left:72.22%;top:44.00%">1</span><span class="pastille" style="left:72.22%;top:51.11%">2</span><span class="pastille" style="left:65.69%;top:63.33%">3</span><span class="pastille" style="left:3.89%;top:40.22%">4</span><span class="pastille" style="left:7.78%;top:56.89%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Compte de démonstration : demo10@carbontrack.test (Blue Mangrove Conservatoire, 5 bilans). Le compte demo1@carbontrack.test (Okoumé Transport &amp; Logistique) porte un avis délivré.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’accès à l’espace entreprise se fait en deux temps : l’adresse professionnelle, puis le mot de passe. La colonne de gauche rappelle le parcours complet, de la mesure à l’avis du Ministère.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Adresse email</strong><p>L’adresse du compte entreprise, jamais une adresse personnelle : elle détermine l’entreprise reconnue à l’étape suivante.</p></div></li><li><span class="num">02</span><div><strong>Continuer</strong><p>Le bouton vérifie l’existence du compte avant de demander le mot de passe ; une adresse inconnue renvoie vers la demande d’ajout.</p></div></li><li><span class="num">03</span><div><strong>Trouver ou ajouter mon entreprise</strong><p>Sans compte, ce lien ouvre l’annuaire des entreprises enregistrées : rechercher une entreprise déjà inscrite ou demander son ajout. Aucune fiche existante ne peut être revendiquée.</p></div></li><li><span class="num">04</span><div><strong>Mesurez</strong><p>Première promesse du parcours : les émissions sont mesurées selon l’ISO 14064-1 et le GHG Protocol, scopes 1, 2 et 3.</p></div></li><li><span class="num">05</span><div><strong>Audit terrain accrédité</strong><p>Deuxième étape : un expert accrédité vérifie les données sur site, puis le Ministère délivre l’avis de conformité.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>05</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Démarrer</span></div>
+          <h2>Se connecter : votre mot de passe</h2><div class="route">/login</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/login-password.jpg" alt="Se connecter : votre mot de passe" />
+          <div class="markers"><span class="pastille" style="left:72.22%;top:23.83%">1</span><span class="pastille" style="left:71.52%;top:36.81%">2</span><span class="pastille" style="left:81.52%;top:37.72%">3</span><span class="pastille" style="left:72.22%;top:44.17%">4</span><span class="pastille" style="left:72.22%;top:55.61%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>demo10@carbontrack.test → Blue Mangrove Conservatoire ; mot de passe de démonstration Demo@2026!</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La deuxième étape reconnaît le compte et affiche l’entreprise : le mot de passe n’est demandé qu’après cette vérification.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Votre mot de passe</strong><p>La plateforme a déjà identifié l’adresse : il ne reste que le secret à saisir.</p></div></li><li><span class="num">02</span><div><strong>Blue Mangrove Conservatoire</strong><p>La carte confirme l’entreprise et le responsable associés à l’adresse saisie.</p></div></li><li><span class="num">03</span><div><strong>Modifier</strong><p>« Ce n’est pas vous ? » revient à l’étape e-mail pour changer d’adresse.</p></div></li><li><span class="num">04</span><div><strong>Mot de passe</strong><p>Champ masqué ; les erreurs sont signalées sans révéler le secret.</p></div></li><li><span class="num">05</span><div><strong>Se connecter</strong><p>Ouvre la session entreprise (cookie token, 7 jours) et mène au tableau de bord.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>06</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Démarrer</span></div>
+          <h2>Demander l’ajout de votre entreprise</h2><div class="route">/register</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/register-top.jpg" alt="Demander l’ajout de votre entreprise" />
+          <div class="markers"><span class="pastille" style="left:20.36%;top:50.62%">1</span><span class="pastille" style="left:21.47%;top:57.29%">2</span><span class="pastille" style="left:23.90%;top:63.95%">3</span><span class="pastille" style="left:72.22%;top:31.08%">4</span><span class="pastille" style="left:72.22%;top:41.03%">5</span><span class="pastille" style="left:62.92%;top:50.97%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Formulaire ouvert à toute entreprise gabonaise : raison sociale, secteur, nombre exact de sites et contact. Aucun RCCM ni pièce d’identité à téléverser.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’ajout à l’annuaire des entreprises enregistrées se fait sans pièce justificative : le Ministère vérifie la demande avant d’activer l’accès. Le formulaire tient sur un écran, en trois étapes annoncées.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Demande simple</strong><p>Raison sociale, secteur, nombre de sites et contact : le minimum suffit pour être inscrit à l’annuaire.</p></div></li><li><span class="num">02</span><div><strong>Vérification Ministère</strong><p>Le Ministère contrôle la demande, peut demander une mise à jour, puis active l’entreprise.</p></div></li><li><span class="num">03</span><div><strong>Accès plateforme</strong><p>Après activation, l’entreprise accède au service RT-GES et à l’aide à la décision rattachée au dossier.</p></div></li><li><span class="num">04</span><div><strong>Raison sociale</strong><p>La dénomination exacte de l’entreprise, telle qu’elle apparaîtra dans l’annuaire des entreprises enregistrées et sur les avis.</p></div></li><li><span class="num">05</span><div><strong>Secteur d’activité</strong><p>Le secteur oriente le profil d’activité proposé par le Copilote et les postes d’émission attendus.</p></div></li><li><span class="num">06</span><div><strong>Nombre exact de sites</strong><p>Chaque site déclaré deviendra une entité du périmètre, à laquelle seront rattachés les bilans carbone.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>07</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Démarrer</span></div>
+          <h2>Demander l’ajout : vos coordonnées</h2><div class="route">/register</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/register-bottom.jpg" alt="Demander l’ajout : vos coordonnées" />
+          <div class="markers"><span class="pastille" style="left:63.09%;top:28.33%">1</span><span class="pastille" style="left:62.92%;top:32.75%">2</span><span class="pastille" style="left:81.53%;top:32.75%">3</span><span class="pastille" style="left:72.22%;top:42.69%">4</span><span class="pastille" style="left:72.22%;top:52.64%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Le contact saisi devient l’administrateur du compte après activation par le Ministère.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La seconde partie du formulaire identifie la personne qui porte la demande. Ces coordonnées restent privées : elles ne sont jamais publiées dans l’annuaire.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Contact professionnel</strong><p>Bloc des coordonnées de la personne qui suit le dossier pour le compte de l’entreprise.</p></div></li><li><span class="num">02</span><div><strong>Prénom</strong><p>Le prénom du responsable, repris dans l’espace entreprise et dans les échanges avec l’expert.</p></div></li><li><span class="num">03</span><div><strong>Nom</strong><p>Le nom de famille complète l’identité du contact ; il apparaît sur le compte après activation.</p></div></li><li><span class="num">04</span><div><strong>Email professionnel</strong><p>L’adresse de connexion future : elle doit être professionnelle et accessible par le demandeur.</p></div></li><li><span class="num">05</span><div><strong>Téléphone</strong><p>Facultatif ; utile au Ministère si une précision est nécessaire pendant la vérification.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>08</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Démarrer</span></div>
+          <h2>Demander l’ajout : confirmer et envoyer</h2><div class="route">/register</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/register-send.jpg" alt="Demander l’ajout : confirmer et envoyer" />
+          <div class="markers"><span class="pastille" style="left:60.63%;top:65.72%">1</span><span class="pastille" style="left:72.22%;top:91.94%">2</span></div>
+        </div><figcaption>Capture réelle · 2 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>La demande est horodatée et suivie dans le journal de conformité de l’entreprise.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Avant l’envoi, le formulaire se relit d’un bloc : entreprise, coordonnées et récapitulatif. La demande part ensuite au Ministère.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Confirmation</strong><p>Le récapitulatif reprend la raison sociale, le secteur, le nombre de sites et le contact avant transmission.</p></div></li><li><span class="num">02</span><div><strong>Envoyer ma demande</strong><p>Transmet la demande ; l’entreprise reste invisible du public jusqu’à l’activation par le Ministère.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>09</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Démarrer</span></div>
+          <h2>L’annuaire des entreprises enregistrées</h2><div class="route">/login</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/registre-public.jpg" alt="L’annuaire des entreprises enregistrées" />
+          <div class="markers"><span class="pastille" style="left:25.90%;top:36.33%">1</span><span class="pastille" style="left:50.00%;top:50.22%">2</span><span class="pastille" style="left:51.67%;top:56.56%">3</span><span class="pastille" style="left:32.71%;top:64.67%">4</span><span class="pastille" style="left:70.49%;top:33.17%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>La recherche « Okoumé » renvoie Okoumé Transport &amp; Logistique SA, grande entreprise assujettie, accès actif.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’annuaire des entreprises enregistrées s’ouvre sans compte : un champ de recherche fixe, des résultats immédiats et une fiche entreprise avec son statut d’accès. Une entreprise y figure après une demande d’ajout via le formulaire d’inscription, ou après un ajout réalisé par les administrateurs Hyra Carbone.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Rechercher ou demander l’ajout</strong><p>Le champ sert aux deux usages : trouver une entreprise déjà enregistrée ou lancer une demande d’ajout.</p></div></li><li><span class="num">02</span><div><strong>Okoumé</strong><p>La saisie filtre à la frappe ; le résultat apparaît sans changement de page.</p></div></li><li><span class="num">03</span><div><strong>Okoumé Transport &amp; Logistique SA</strong><p>La fiche indique la catégorie, le statut d’accès et le lien vers l’avis public.</p></div></li><li><span class="num">04</span><div><strong>Ajouter mon entreprise</strong><p>Ouvre le formulaire d’ajout. Les entreprises peuvent aussi être inscrites par les administrateurs Hyra Carbone ; aucune fiche existante ne peut être revendiquée.</p></div></li><li><span class="num">05</span><div><strong>Annuaire RT-GES</strong><p>Rappel du cadre : annuaire du service RT-GES, sous autorité du Ministère.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>10</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Démarrer</span></div>
+          <h2>La vérification publique de l’avis</h2><div class="route">/verify/CT-2026-1001</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/verify-top.jpg" alt="La vérification publique de l’avis" />
+          <div class="markers"><span class="pastille" style="left:43.78%;top:39.33%">1</span><span class="pastille" style="left:43.78%;top:44.89%">2</span><span class="pastille" style="left:43.78%;top:50.22%">3</span><span class="pastille" style="left:41.21%;top:68.94%">4</span><span class="pastille" style="left:25.78%;top:83.17%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Référence applicative AVS-2026-0147, suivi CT-2026-1001, avis délivré le 12 novembre 2026 à Okoumé Transport &amp; Logistique SA pour l’exercice 2026.</p></div>
+        <div class="note-inline"><b>Numéro d’avis.</b> La référence affichée ici est celle de l’application Hyra Carbone. Lorsque l’avis papier officiel est disponible, le Ministère génère son propre numéro d’avis et le publie dans le système : c’est cette référence extérieure, hors application, qui fait foi.</div>
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Un client, une banque ou un partenaire ouvre le lien de vérification sans compte. La page atteste l’authenticité de l’avis et reprend les données publiques du dossier.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Avis délivré — document authentique</strong><p>Le bandeau confirme que le document a bien été délivré par le Ministère ; il ne peut pas être produit depuis l’espace entreprise.</p></div></li><li><span class="num">02</span><div><strong>AVS-2026-0147</strong><p>Référence d’avis affichée dans l’application pour ce dossier de démonstration. Le numéro définitif est celui que le Ministère génère sur l’avis papier, puis publie dans le système.</p></div></li><li><span class="num">03</span><div><strong>CT-2026-1001</strong><p>Numéro de suivi interne Hyra Carbone : il relie le dossier au bilan, au site et à l’audit. Il ne remplace pas le numéro d’avis du Ministère.</p></div></li><li><span class="num">04</span><div><strong>Okoumé Transport &amp; Logistique SA</strong><p>Raison sociale, secteur et RCCM identifient l’entreprise auditée ; aucune donnée privée n’est exposée.</p></div></li><li><span class="num">05</span><div><strong>Bilan GES 2026</strong><p>Bilan couvert, période, site et périmètre de consolidation sont rappelés avant les résultats.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>11</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Démarrer</span></div>
+          <h2>La vérification publique : le document</h2><div class="route">/verify/CT-2026-1001</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/verify-bottom.jpg" alt="La vérification publique : le document" />
+          <div class="markers"><span class="pastille" style="left:32.64%;top:44.83%">1</span><span class="pastille" style="left:25.17%;top:51.06%">2</span><span class="pastille" style="left:40.10%;top:57.72%">3</span><span class="pastille" style="left:40.10%;top:51.06%">4</span><span class="pastille" style="left:20.19%;top:69.39%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Okoumé 2026 : 673,32 tCO₂e certifiées — scope 1 42 %, scope 2 31 %, scope 3 27 %.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le bas de la page détaille la chaîne de contrôle : audit terrain par un expert accrédité, puis avis délivré par l’autorité. Le total et les scopes suivent la même logique.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Audit et avis du Ministère</strong><p>Le texte de référence rappelle la méthode : GHG Protocol et ISO 14064-1, audit sur site, avis de l’autorité compétente.</p></div></li><li><span class="num">02</span><div><strong>Expert accrédité</strong><p>L’audit est réalisé par un expert accrédité GreenLeaves, qui vérifie les données et les justificatifs.</p></div></li><li><span class="num">03</span><div><strong>Avis du Ministère</strong><p>L’avis est délivré par l’autorité, pas par l’entreprise ni par l’expert : c’est ce qui fait sa valeur.</p></div></li><li><span class="num">04</span><div><strong>Audit terrain</strong><p>L’audit se tient sur le site déclaré ; la date et le lieu figurent dans le dossier de l’entreprise.</p></div></li><li><span class="num">05</span><div><strong>Délivré le</strong><p>Date de délivrance et exercice couvert : les deux informations vérifiées en premier par un tiers.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>12</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>02</span><div><p>Se repérer dans l’espace</p><h2>Se repérer dans l’espace</h2><small>Le menu replié, puis le menu ouvert et épinglé.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>13</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Repères</span></div>
+          <h2>Le menu replié</h2><div class="route">/dashboard</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/menu-rail.jpg" alt="Le menu replié" />
+          <div class="markers"><span class="pastille" style="left:2.50%;top:10.56%">1</span><span class="pastille" style="left:2.50%;top:14.78%">2</span><span class="pastille" style="left:2.50%;top:19.00%">3</span><span class="pastille" style="left:2.50%;top:27.44%">4</span><span class="pastille" style="left:2.50%;top:37.00%">5</span><span class="pastille" style="left:2.50%;top:41.67%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Rail compact par défaut : la page active est surlignée et un survol déplie l’aperçu sans modifier le réglage.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le menu entreprise se replie en un rail d’icônes de 72 px, comme les autres portails. Les trois groupes — Pilotage, Conformité, Finances — restent lisibles d’un coup d’œil.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Tableau de bord</strong><p>Vue de pilotage : empreinte de l’exercice, accès, conformité et prochaine étape.</p></div></li><li><span class="num">02</span><div><strong>Sites</strong><p>Périmètre organisationnel : siège, agences, usines et entrepôts, chacun rattaché à des bilans.</p></div></li><li><span class="num">03</span><div><strong>Bilans carbone</strong><p>Inventaire GES : un bilan par site et par exercice, avec la saisie mensuelle.</p></div></li><li><span class="num">04</span><div><strong>Avis délivrés</strong><p>Suivi des demandes d’avis : audit, transmission au Ministère et attestation.</p></div></li><li><span class="num">05</span><div><strong>Conformité &amp; accès</strong><p>État de l’accès, alertes ouvertes et journal des décisions.</p></div></li><li><span class="num">06</span><div><strong>Paiements</strong><p>Abonnement, échéance, preuves de paiement et historique des opérations.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>14</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Repères</span></div>
+          <h2>Le menu ouvert et épinglé</h2><div class="route">/dashboard</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/menu-pinned.jpg" alt="Le menu ouvert et épinglé" />
+          <div class="markers"><span class="pastille" style="left:14.03%;top:8.89%">1</span><span class="pastille" style="left:1.50%;top:12.42%">2</span><span class="pastille" style="left:1.50%;top:40.81%">3</span><span class="pastille" style="left:1.50%;top:47.42%">4</span><span class="pastille" style="left:18.19%;top:15.61%">5</span><span class="pastille" style="left:9.72%;top:97.11%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>La préférence est enregistrée dans le navigateur (ct-company-sidebar-pinned) : elle survit au rechargement.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’épinglage garde le menu ouvert d’une page à l’autre : les libellés complets apparaissent, avec les trois groupes et les actions du compte.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Ne plus épingler</strong><p>L’icône en haut du rail confirme l’état épinglé ; un clic libère le menu, qui redevient un rail.</p></div></li><li><span class="num">02</span><div><strong>PILOTAGE</strong><p>Premier groupe : tableau de bord, sites, bilans, rapports, avis délivrés et paramètres.</p></div></li><li><span class="num">03</span><div><strong>CONFORMITÉ</strong><p>Deuxième groupe : conformité et accès, avec les alertes et le journal.</p></div></li><li><span class="num">04</span><div><strong>FINANCES</strong><p>Troisième groupe : paiements, abonnement et preuves.</p></div></li><li><span class="num">05</span><div><strong>Tableau de bord</strong><p>L’entrée active reste mise en évidence, même menu ouvert.</p></div></li><li><span class="num">06</span><div><strong>Déconnexion</strong><p>En bas du menu : ferme la session et supprime le cookie token de l’entreprise.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>15</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>03</span><div><p>Pilotage</p><h2>Pilotage</h2><small>Tableau de bord : empreinte, accès, conformité et prochaine étape.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>16</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Pilotage</span></div>
+          <h2>Le tableau de bord</h2><div class="route">/dashboard</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/dashboard-top.jpg" alt="Le tableau de bord" />
+          <div class="markers"><span class="pastille" style="left:93.09%;top:18.83%">1</span><span class="pastille" style="left:25.95%;top:27.17%">2</span><span class="pastille" style="left:75.63%;top:28.17%">3</span><span class="pastille" style="left:18.02%;top:39.75%">4</span><span class="pastille" style="left:11.57%;top:62.00%">5</span><span class="pastille" style="left:17.55%;top:80.42%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove Conservatoire : 20,24 tCO₂e en 2026 (S1 4,97 · S2 4,25 · S3 11,02), 5 bilans, abonnement actif jusqu’au 28 nov. 2030.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le tableau de bord réunit l’identité de l’entreprise, l’état de l’abonnement, l’empreinte de l’exercice et la prochaine action attendue.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Nouveau bilan</strong><p>Raccourci principal : ouvre la création d’un bilan pour un site et une année.</p></div></li><li><span class="num">02</span><div><strong>Accès actif</strong><p>La carte d’accès résume l’abonnement en cours et son échéance ; « Gérer l’abonnement » mène aux paiements.</p></div></li><li><span class="num">03</span><div><strong>Voir ma conformité</strong><p>La carte d’alerte indique le nombre de points à suivre et ouvre le journal de conformité.</p></div></li><li><span class="num">04</span><div><strong>EMPREINTE 2026</strong><p>Total de l’exercice en cours, comparé aux quatre années précédentes (2022 → 2026).</p></div></li><li><span class="num">05</span><div><strong>Scope 1</strong><p>Répartition par scope : part et tonnage de chaque périmètre, recalculés après chaque enregistrement.</p></div></li><li><span class="num">06</span><div><strong>PROCHAINE ÉTAPE</strong><p>L’écran propose l’action la plus utile : demander un avis sur un bilan qui contient déjà des données.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>17</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Pilotage</span></div>
+          <h2>Le tableau de bord : périmètre et activité</h2><div class="route">/dashboard</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/dashboard-bottom.jpg" alt="Le tableau de bord : périmètre et activité" />
+          <div class="markers"><span class="pastille" style="left:12.67%;top:56.92%">1</span><span class="pastille" style="left:32.90%;top:66.28%">2</span><span class="pastille" style="left:21.16%;top:65.39%">3</span><span class="pastille" style="left:43.69%;top:56.92%">4</span><span class="pastille" style="left:48.21%;top:90.53%">5</span><span class="pastille" style="left:74.38%;top:56.92%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Un site (« Siège — Blue » à Libreville) et cinq bilans finalisés de 2022 à 2026, de 25,68 à 20,24 tCO₂e.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La seconde moitié du tableau de bord descend au détail : périmètre, bilans récents et avis délivrés. Chaque bloc renvoie à sa page complète.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>PÉRIMÈTRE</strong><p>Bloc des sites et entités, avec le nombre de bilans rattachés à chacun.</p></div></li><li><span class="num">02</span><div><strong>5 bilans</strong><p>Compteur des bilans du site ; « Voir tout » ouvre la liste complète.</p></div></li><li><span class="num">03</span><div><strong>Siège — Blue</strong><p>Type, pays et nombre de bilans du site principal ; le nom mène à la fiche du site.</p></div></li><li><span class="num">04</span><div><strong>ACTIVITÉ</strong><p>Bloc des bilans récents, du plus récent au plus ancien, avec statut et total.</p></div></li><li><span class="num">05</span><div><strong>Bilan GES 2026</strong><p>Chaque ligne ouvre directement le bilan ; le total et la date de mise à jour sont affichés.</p></div></li><li><span class="num">06</span><div><strong>CONFORMITÉ</strong><p>Bloc des avis délivrés ; sans avis, il indique la marche à suivre pour en demander un.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>18</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>04</span><div><p>Outils</p><h2>Outils</h2><small>Notifications et recherche rapide, disponibles sur toutes les pages.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>19</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Outils</span></div>
+          <h2>Les notifications</h2><div class="route">/dashboard</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/notifications.jpg" alt="Les notifications" />
+          <div class="markers"><span class="pastille" style="left:58.54%;top:9.44%">1</span><span class="pastille" style="left:66.93%;top:24.67%">2</span><span class="pastille" style="left:78.92%;top:27.56%">3</span></div>
+        </div><figcaption>Capture réelle · 3 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove n’a aucune nouveauté : le volet affiche « Vous êtes à jour ». Le badge disparaît dès que tout est lu.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La cloche rassemble les événements du dossier : avis, paiements et signalements. Le volet s’ouvre depuis n’importe quelle page de l’espace.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Notifications</strong><p>La cloche, présente dans l’en-tête, ouvre le volet sans quitter la page.</p></div></li><li><span class="num">02</span><div><strong>Vous êtes à jour</strong><p>Tant qu’aucun événement n’est arrivé, le volet le dit explicitement plutôt que d’afficher une liste vide.</p></div></li><li><span class="num">03</span><div><strong>Avis, paiements et signalements apparaîtront ici.</strong><p>Les trois familles d’événements suivies ; « Tout marquer comme lu » efface le compteur.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>20</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Outils</span></div>
+          <h2>La recherche rapide</h2><div class="route">/dashboard</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/command-palette.jpg" alt="La recherche rapide" />
+          <div class="markers"><span class="pastille" style="left:49.11%;top:15.22%">1</span><span class="pastille" style="left:31.18%;top:20.61%">2</span><span class="pastille" style="left:31.18%;top:27.61%">3</span><span class="pastille" style="left:66.18%;top:24.11%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Taper « rapports » ou « bilan » filtre instantanément ; Entrée ouvre le premier résultat, Échap referme la palette.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Ctrl K ouvre la palette de commandes : un seul champ pour les pages, les bilans, les sites et les actions rapides.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Rechercher</strong><p>Le champ unique interroge les pages, les bilans et les sites ; la recherche se fait à la frappe.</p></div></li><li><span class="num">02</span><div><strong>ACTIONS</strong><p>Raccourcis d’action : nouveau bilan carbone, ajouter un site.</p></div></li><li><span class="num">03</span><div><strong>PAGES</strong><p>Navigation directe vers toutes les pages de l’espace entreprise.</p></div></li><li><span class="num">04</span><div><strong>Nouveau bilan carbone</strong><p>L’action sélectionnée s’exécute immédiatement : la palette se ferme et la création s’ouvre.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>21</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>05</span><div><p>Sites &amp; entités</p><h2>Sites &amp; entités</h2><small>Déclarer le périmètre : un site, puis un bilan par site et par exercice.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>22</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Sites</span></div>
+          <h2>La liste de vos sites</h2><div class="route">/dashboard/sites</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/sites-list.jpg" alt="La liste de vos sites" />
+          <div class="markers"><span class="pastille" style="left:93.07%;top:18.17%">1</span><span class="pastille" style="left:24.10%;top:14.50%">2</span><span class="pastille" style="left:21.39%;top:50.28%">3</span><span class="pastille" style="left:29.97%;top:64.33%">4</span><span class="pastille" style="left:21.99%;top:31.61%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove : 1 site enregistré (« Siège — Blue », bureau / siège social, Libreville), 1 pays couvert, 5 bilans rattachés.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Un site est un lieu d’activité — siège, agence, usine, entrepôt — et chaque bilan carbone est rattaché à l’un d’eux.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Ajouter un site</strong><p>Ouvre la fenêtre de création ; le site apparaît ensuite dans le périmètre.</p></div></li><li><span class="num">02</span><div><strong>Sites &amp; entités</strong><p>Compteurs du périmètre : sites enregistrés, pays couverts et bilans rattachés.</p></div></li><li><span class="num">03</span><div><strong>Siège — Blue</strong><p>Carte du site : nom, adresse, type et nombre de bilans ; elle mène à la fiche du site.</p></div></li><li><span class="num">04</span><div><strong>Créer un bilan</strong><p>Raccourci qui ouvre la création d’un bilan déjà rattaché à ce site.</p></div></li><li><span class="num">05</span><div><strong>Site enregistré</strong><p>Le compteur de sites confirme la création et sert de repère pour le contrôle de périmètre.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>23</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Sites</span></div>
+          <h2>Ajouter un site</h2><div class="route">/dashboard/sites</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/sites-modal.jpg" alt="Ajouter un site" />
+          <div class="markers"><span class="pastille" style="left:50.00%;top:26.25%">1</span><span class="pastille" style="left:50.00%;top:35.75%">2</span><span class="pastille" style="left:41.67%;top:45.25%">3</span><span class="pastille" style="left:50.00%;top:57.19%">4</span><span class="pastille" style="left:58.33%;top:45.25%">5</span><span class="pastille" style="left:62.23%;top:86.11%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Exemple : « Siège — Blue », bureau / siège social, Gabon, Libreville.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La fenêtre « Ajouter un site » demande le minimum utile : le type et le pays déterminent ensuite les facteurs d’émission proposés.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Nom du site</strong><p>Un nom explicite, repris dans les rapports, les avis et le Copilote.</p></div></li><li><span class="num">02</span><div><strong>Type de site</strong><p>Bureau, agence, usine, entrepôt, data center… le type oriente les postes attendus.</p></div></li><li><span class="num">03</span><div><strong>Pays</strong><p>Le pays sélectionne le facteur d’électricité du réseau utilisé dans le bilan.</p></div></li><li><span class="num">04</span><div><strong>Adresse</strong><p>Facultative, mais utile à l’expert pendant l’audit terrain.</p></div></li><li><span class="num">05</span><div><strong>Surface</strong><p>Facultative ; sert aux ratios d’intensité et à la comparaison entre sites.</p></div></li><li><span class="num">06</span><div><strong>Créer le site</strong><p>Valide la création ; le site est immédiatement disponible pour un nouveau bilan.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>24</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>06</span><div><p>Bilans carbone</p><h2>Bilans carbone</h2><small>Créer un bilan, saisir chaque catégorie, joindre les justificatifs.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>25</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>La liste de vos bilans</h2><div class="route">/dashboard/assessments</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/assessments-list.jpg" alt="La liste de vos bilans" />
+          <div class="markers"><span class="pastille" style="left:93.09%;top:18.17%">1</span><span class="pastille" style="left:17.02%;top:27.31%">2</span><span class="pastille" style="left:33.02%;top:27.31%">3</span><span class="pastille" style="left:37.92%;top:97.17%">4</span><span class="pastille" style="left:14.71%;top:44.19%">5</span><span class="pastille" style="left:67.57%;top:40.94%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove : 5 bilans · 114,02 tCO₂e cumulées, de 25,68 tCO₂e (2022) à 20,24 tCO₂e (2026).</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La liste des bilans affiche un bilan par site et par exercice, avec son statut, son total et sa répartition par scope.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Nouveau bilan</strong><p>Ouvre l’assistant de création ; le bouton reste accessible en haut de la liste.</p></div></li><li><span class="num">02</span><div><strong>Tous les sites</strong><p>Filtre par site : le périmètre peut compter plusieurs entités.</p></div></li><li><span class="num">03</span><div><strong>Toutes les années</strong><p>Filtre par exercice pour retrouver un bilan ancien sans parcourir la liste.</p></div></li><li><span class="num">04</span><div><strong>Bilan GES 2026</strong><p>Chaque carte ouvre le bilan ; le site, le pays et l’année sont rappelés.</p></div></li><li><span class="num">05</span><div><strong>Finalisé</strong><p>Statut du bilan : finalisé, en cours, ou verrouillé après délivrance de l’avis.</p></div></li><li><span class="num">06</span><div><strong>Scope 1</strong><p>Répartition S1 / S2 / S3 de chaque bilan, avec le total converti en tCO₂e ou ktCO₂e.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>26</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Créer un bilan carbone</h2><div class="route">/dashboard/assessments</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/assessments-create.jpg" alt="Créer un bilan carbone" />
+          <div class="markers"><span class="pastille" style="left:50.00%;top:30.44%">1</span><span class="pastille" style="left:41.67%;top:43.06%">2</span><span class="pastille" style="left:58.33%;top:43.06%">3</span><span class="pastille" style="left:41.74%;top:53.00%">4</span><span class="pastille" style="left:58.26%;top:53.00%">5</span><span class="pastille" style="left:61.96%;top:81.92%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Exemple : « Bilan GES 2026 » sur « Siège — Blue », contrôle opérationnel, année complète (janvier → décembre).</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La création d’un bilan demande le site, l’année, l’approche de consolidation et la période. Le nom du bilan est proposé automatiquement.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Site concerné</strong><p>Un bilan par site : la liste ne propose que les sites du périmètre.</p></div></li><li><span class="num">02</span><div><strong>Année</strong><p>L’exercice du bilan ; une année déjà couverte par un bilan est signalée.</p></div></li><li><span class="num">03</span><div><strong>Approche de consolidation</strong><p>Contrôle opérationnel, contrôle financier ou part du capital : le choix fixe le périmètre.</p></div></li><li><span class="num">04</span><div><strong>Mois de début</strong><p>Premier mois de la période couverte ; janvier par défaut.</p></div></li><li><span class="num">05</span><div><strong>Mois de fin</strong><p>Dernier mois de la période ; décembre pour une année complète.</p></div></li><li><span class="num">06</span><div><strong>Créer le bilan</strong><p>Crée le bilan et ouvre la saisie ; le nom proposé reste modifiable.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>27</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Ouvrir un bilan</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/assessment-top.jpg" alt="Ouvrir un bilan" />
+          <div class="markers"><span class="pastille" style="left:84.50%;top:24.39%">1</span><span class="pastille" style="left:93.80%;top:24.39%">2</span><span class="pastille" style="left:90.53%;top:34.06%">3</span><span class="pastille" style="left:22.56%;top:63.24%">4</span><span class="pastille" style="left:11.72%;top:90.22%">5</span><span class="pastille" style="left:21.48%;top:81.11%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Bilan GES 2026 de Blue Mangrove : 20,24 tCO₂e, 8 sources renseignées, Copilote à 6 contrôles sur 10.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le détail d’un bilan réunit la synthèse, le Copilote et la saisie par catégorie. Les quantités saisies chaque mois sont converties en émissions.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Synthèse</strong><p>L’onglet de tête résume le total annuel, les scopes et la répartition par catégorie.</p></div></li><li><span class="num">02</span><div><strong>Enregistrer</strong><p>La barre d’action enregistre les saisies et signale les modifications non sauvegardées.</p></div></li><li><span class="num">03</span><div><strong>Demander un avis</strong><p>Disponible dès qu’une donnée d’activité est enregistrée ; ouvre le récapitulatif d’audit.</p></div></li><li><span class="num">04</span><div><strong>Copilote carbone</strong><p>Carte du guide intégré : postes renseignés, points d’attention et score de préparation.</p></div></li><li><span class="num">05</span><div><strong>Énergie</strong><p>Onglet de saisie : combustibles fixes, mobiles, marins, réseau et vapeur.</p></div></li><li><span class="num">06</span><div><strong>Cumul</strong><p>Bascule entre la saisie d’un mois précis et la vue cumulée de l’année.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>28</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>La synthèse du bilan</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/assessment-synthese.jpg" alt="La synthèse du bilan" />
+          <div class="markers"><span class="pastille" style="left:17.71%;top:44.64%">1</span><span class="pastille" style="left:34.13%;top:44.72%">2</span><span class="pastille" style="left:57.41%;top:44.72%">3</span><span class="pastille" style="left:80.61%;top:44.72%">4</span><span class="pastille" style="left:17.71%;top:52.25%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : 20,24 tCO₂e — scope 1 4,97 (25 %), scope 2 4,25 (21 %), scope 3 11,02 (54 %).</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La synthèse est la vue d’entrée du bilan : total de l’exercice, répartition par scope et par catégorie GHG. Elle se met à jour après chaque enregistrement.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>TOTAL ANNUEL 2026</strong><p>Total consolidé de l’exercice, toutes catégories et tous mois confondus.</p></div></li><li><span class="num">02</span><div><strong>Scope 1</strong><p>Émissions directes : combustion fixe et mobile, fugitives, procédés.</p></div></li><li><span class="num">03</span><div><strong>Scope 2</strong><p>Énergie indirecte : électricité, vapeur, chaleur et froid achetés.</p></div></li><li><span class="num">04</span><div><strong>Scope 3</strong><p>Autres indirectes : achats, fret, déplacements, déchets, immobilisations, amont énergie.</p></div></li><li><span class="num">05</span><div><strong>sources renseignées</strong><p>Compteur des sources du bilan et rappel de l’année : il sert de contrôle de complétude.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>29</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Saisir vos consommations</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/saisie-energie.jpg" alt="Saisir vos consommations" />
+          <div class="markers"><span class="pastille" style="left:77.27%;top:61.11%">1</span><span class="pastille" style="left:90.94%;top:61.11%">2</span><span class="pastille" style="left:28.51%;top:68.30%">3</span><span class="pastille" style="left:28.40%;top:79.99%">4</span><span class="pastille" style="left:92.78%;top:75.47%">5</span><span class="pastille" style="left:13.82%;top:87.79%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Janvier 2026 : fioul domestique 260 L à 3,25 kgCO₂e/L, soit 0,85 tCO₂e, et électricité Gabon 1 600 kWh à 0,506 kgCO₂e/kWh, soit 0,81 tCO₂e.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La saisie se fait catégorie par catégorie. Dans Énergie, chaque bloc S1/S2 regroupe ses sources, avec la quantité du mois, le facteur et le total.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Rechercher une source</strong><p>Filtre les sources déjà affichées dans la catégorie, sans changer d’onglet.</p></div></li><li><span class="num">02</span><div><strong>Afficher tous les facteurs</strong><p>Interrupteur qui montre la bibliothèque complète : les sources non renseignées réapparaissent.</p></div></li><li><span class="num">03</span><div><strong>Combustibles fossiles (sources fixes)</strong><p>Bloc scope 1 des combustibles brûlés sur site, avec son total et ses sources.</p></div></li><li><span class="num">04</span><div><strong>Fioul domestique</strong><p>Ligne de saisie : quantité du mois, facteur appliqué, total calculé et justificatifs joints.</p></div></li><li><span class="num">05</span><div><strong>Justificatifs</strong><p>Ouvre les pièces de la source pour le mois ; le compteur indique combien sont déjà jointes.</p></div></li><li><span class="num">06</span><div><strong>Ajouter une source</strong><p>Ajoute une ligne de saisie dans le bloc, choisie dans la bibliothèque de facteurs.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>30</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Hors énergie</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/saisie-non-energy.jpg" alt="Hors énergie" />
+          <div class="markers"><span class="pastille" style="left:22.58%;top:14.44%">1</span><span class="pastille" style="left:25.33%;top:29.30%">2</span><span class="pastille" style="left:28.40%;top:40.99%">3</span><span class="pastille" style="left:13.82%;top:48.79%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : fuite de R-134a (HFC) de 1 kg, soit 1,43 tCO₂e avec le potentiel de réchauffement global du GIEC.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’onglet Hors énergie couvre les émissions directes qui ne viennent pas d’un combustible : fluides frigorigènes, procédés, torchage, effluents.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Hors énergie</strong><p>Onglet des sources de scope 1 hors combustion, avec le nombre de sources renseignées.</p></div></li><li><span class="num">02</span><div><strong>Fluides frigorigènes</strong><p>Bloc des recharges et fuites de climatisation et de froid ; le facteur dépend du PRG du fluide.</p></div></li><li><span class="num">03</span><div><strong>R-134a (HFC)</strong><p>Ligne de saisie en kg de fluide ; le total est calculé avec le potentiel de réchauffement global.</p></div></li><li><span class="num">04</span><div><strong>Ajouter une source</strong><p>Ouvre la bibliothèque pour ajouter un autre fluide ou un poste de procédé.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>31</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Intrants</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/saisie-inputs.jpg" alt="Intrants" />
+          <div class="markers"><span class="pastille" style="left:33.44%;top:14.44%">1</span><span class="pastille" style="left:28.40%;top:40.99%">2</span><span class="pastille" style="left:13.82%;top:48.79%">3</span><span class="pastille" style="left:92.78%;top:36.47%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : acier ou fer blanc pour 5,08 tCO₂e, soit 25,1 % du bilan et le premier poste.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’onglet Intrants regroupe les biens et services achetés : métaux, plastiques, papier, béton, eau et maintenance externalisée.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Intrants</strong><p>Onglet scope 3 de la chaîne d’approvisionnement, avec le total du poste.</p></div></li><li><span class="num">02</span><div><strong>Acier ou fer blanc</strong><p>Quantité saisie en kg ou en tonnes ; le facteur dépend du matériau et de son origine.</p></div></li><li><span class="num">03</span><div><strong>Ajouter une source</strong><p>Ajoute un autre matériau ou une prestation achetée.</p></div></li><li><span class="num">04</span><div><strong>Justificatifs</strong><p>Factures d’achat et bons de livraison : la pièce probante attendue par l’expert.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>32</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Fret</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/saisie-freight.jpg" alt="Fret" />
+          <div class="markers"><span class="pastille" style="left:42.24%;top:14.44%">1</span><span class="pastille" style="left:28.40%;top:40.99%">2</span><span class="pastille" style="left:13.82%;top:48.79%">3</span><span class="pastille" style="left:92.78%;top:36.47%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : camion articulé 40 t (charge moyenne 20 t) pour 2,05 tCO₂e, soit 10,1 % du bilan.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le fret couvre le transport de marchandises : route, air, rail, maritime et fluvial. La distance et le mode déterminent le facteur appliqué.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Fret</strong><p>Onglet scope 3 du transport de marchandises, en amont comme en aval.</p></div></li><li><span class="num">02</span><div><strong>Camion articulé 40t</strong><p>Saisie en tonnes-kilomètres ; le facteur dépend du mode et du taux de charge.</p></div></li><li><span class="num">03</span><div><strong>Ajouter une source</strong><p>Ajoute un autre mode : avion, train, navire ou véhicule utilitaire.</p></div></li><li><span class="num">04</span><div><strong>Justificatifs</strong><p>Facture du transporteur ou connaissement, avec le poids et la distance.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>33</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Transport</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/saisie-transport.jpg" alt="Transport" />
+          <div class="markers"><span class="pastille" style="left:51.51%;top:14.44%">1</span><span class="pastille" style="left:28.40%;top:73.96%">2</span><span class="pastille" style="left:91.18%;top:37.60%">3</span><span class="pastille" style="left:92.78%;top:69.44%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : avion moyen-courrier (1 000 à 3 500 km) pour 1,12 tCO₂e, soit 5,5 % du bilan.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’onglet Transport suit les déplacements des personnes : véhicules, transports en commun, avion et navettes domicile-travail.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Transport</strong><p>Onglet scope 3 des déplacements de personnes.</p></div></li><li><span class="num">02</span><div><strong>Avion moyen-courrier</strong><p>Saisie en passagers-kilomètres ou en distance ; le facteur dépend de la distance et de la classe.</p></div></li><li><span class="num">03</span><div><strong>Ajouter une source</strong><p>Ajoute un autre mode : voiture, train, bus ou navette.</p></div></li><li><span class="num">04</span><div><strong>Justificatifs</strong><p>Billets, notes de frais et titres de transport.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>34</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Déchets</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/saisie-waste.jpg" alt="Déchets" />
+          <div class="markers"><span class="pastille" style="left:17.50%;top:29.84%">1</span><span class="pastille" style="left:28.40%;top:41.53%">2</span><span class="pastille" style="left:91.18%;top:5.17%">3</span><span class="pastille" style="left:92.78%;top:37.01%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : déchets dangereux pour 0,48 tCO₂e, soit 2,4 % du bilan.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’onglet Déchets traite les déchets produits par l’activité : ordures, plastiques, organiques, dangereux et eaux usées. Chaque type a son facteur de traitement.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Déchets dangereux</strong><p>Onglet de saisie des déchets ; le compteur indique le nombre de sources renseignées dans la catégorie.</p></div></li><li><span class="num">02</span><div><strong>Déchets dangereux (ligne)</strong><p>Ligne du poste : quantité en tonnes ou en kg, filière de traitement et total calculé.</p></div></li><li><span class="num">03</span><div><strong>Ajouter une source</strong><p>Ajoute une autre filière : plastiques, organiques, minéraux ou eaux usées.</p></div></li><li><span class="num">04</span><div><strong>Justificatifs</strong><p>Bordereau de collecte ou attestation du prestataire, demandés par l’expert.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>35</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Immobilisations</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/saisie-capital.jpg" alt="Immobilisations" />
+          <div class="markers"><span class="pastille" style="left:73.58%;top:14.44%">1</span><span class="pastille" style="left:28.40%;top:73.96%">2</span><span class="pastille" style="left:91.18%;top:37.60%">3</span><span class="pastille" style="left:92.78%;top:69.44%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : immobilisations pour 1,25 tCO₂e, soit 6,2 % du bilan.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Les immobilisations sont les biens durables : bâtiments, véhicules, matériel informatique et mobilier. Leur empreinte est comptée l’année de l’acquisition.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Immobilisations</strong><p>Onglet scope 3 des biens d’investissement, avec le total du poste.</p></div></li><li><span class="num">02</span><div><strong>Ordinateur portable</strong><p>Saisie en nombre d’unités ou en masse, selon la source choisie.</p></div></li><li><span class="num">03</span><div><strong>Ajouter une source</strong><p>Ajoute un bâtiment, un véhicule ou du mobilier acquis dans l’année.</p></div></li><li><span class="num">04</span><div><strong>Justificatifs</strong><p>Facture d’achat ou acte d’acquisition, avec la date.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>36</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Rechercher une source</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/search-source.jpg" alt="Rechercher une source" />
+          <div class="markers"><span class="pastille" style="left:48.33%;top:21.17%">1</span><span class="pastille" style="left:50.00%;top:34.39%">2</span><span class="pastille" style="left:50.00%;top:39.06%">3</span><span class="pastille" style="left:49.02%;top:50.22%">4</span><span class="pastille" style="left:49.02%;top:97.28%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>La recherche « clim » renvoie 17 facteurs, dont R-134a et R-410A, avec leur scope et leur unité.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La recherche de source traverse toute la bibliothèque de facteurs avec les mots de tous les jours : clim, gasoil, bouteille de gaz, billet d’avion.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Toutes les sources d’émission</strong><p>La recherche porte sur la bibliothèque complète, pas seulement sur l’onglet courant.</p></div></li><li><span class="num">02</span><div><strong>Rechercher un facteur d’émission</strong><p>Un mot courant suffit ; les résultats se filtrent à la frappe.</p></div></li><li><span class="num">03</span><div><strong>17 facteurs d’émission pour « clim »</strong><p>Le compteur indique le nombre de facteurs correspondants.</p></div></li><li><span class="num">04</span><div><strong>R-134a (HFC)</strong><p>Chaque résultat affiche sa famille, son unité et son facteur ; un clic l’ajoute à la catégorie.</p></div></li><li><span class="num">05</span><div><strong>R-410A (HFC)</strong><p>Les variantes proches restent visibles, pour choisir le fluide réellement utilisé.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>37</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Toutes les sources disponibles</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/all-factors.jpg" alt="Toutes les sources disponibles" />
+          <div class="markers"><span class="pastille" style="left:90.94%;top:11.89%">1</span><span class="pastille" style="left:28.51%;top:19.08%">2</span><span class="pastille" style="left:28.40%;top:30.76%">3</span><span class="pastille" style="left:28.40%;top:37.99%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Dans Énergie, la bibliothèque affiche anthracite (3 104 kgCO₂e/t), bitumes (3 564 kgCO₂e/t), briquettes de lignite, charbon, coke…</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’interrupteur « Afficher tous les facteurs » ouvre la bibliothèque complète dans l’onglet courant : les sources non renseignées réapparaissent, prêtes à être ajoutées.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Afficher tous les facteurs</strong><p>Interrupteur de la barre de saisie ; il ne modifie pas les données, seulement l’affichage.</p></div></li><li><span class="num">02</span><div><strong>Combustibles fossiles (sources fixes)</strong><p>Bloc où les facteurs supplémentaires sont insérés, avec leur scope.</p></div></li><li><span class="num">03</span><div><strong>Anthracite</strong><p>Facteur affiché avec son unité (tonne) et sa valeur ; la quantité reste à saisir.</p></div></li><li><span class="num">04</span><div><strong>Bitumes</strong><p>Chaque facteur montre son pays ou son origine et sa valeur, avant toute écriture dans le bilan.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>38</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Enregistrer vos saisies</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/save-bar.jpg" alt="Enregistrer vos saisies" />
+          <div class="markers"><span class="pastille" style="left:38.98%;top:94.33%">1</span><span class="pastille" style="left:48.42%;top:94.33%">2</span><span class="pastille" style="left:61.87%;top:94.33%">3</span><span class="pastille" style="left:69.85%;top:94.33%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Exemple : la quantité de fioul de janvier passe de 260 à 280 L ; la barre reste affichée tant que la saisie n’est pas enregistrée.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Dès qu’une quantité change, une barre fixe apparaît en bas de l’écran : elle signale les modifications non enregistrées et propose d’annuler ou d’enregistrer.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Modifications non enregistrées</strong><p>Le message apparaît dès la première saisie modifiée et reste visible pendant le défilement.</p></div></li><li><span class="num">02</span><div><strong>Ctrl S</strong><p>Le raccourci clavier enregistre sans remonter en haut de la page.</p></div></li><li><span class="num">03</span><div><strong>Annuler</strong><p>Revient aux valeurs enregistrées et fait disparaître la barre.</p></div></li><li><span class="num">04</span><div><strong>Enregistrer</strong><p>Écrit les saisies du mois ; le total, les scopes et le Copilote sont alors recalculés.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>39</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>Les justificatifs</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/documents.jpg" alt="Les justificatifs" />
+          <div class="markers"><span class="pastille" style="left:62.22%;top:3.58%">1</span><span class="pastille" style="left:93.57%;top:6.72%">2</span><span class="pastille" style="left:65.60%;top:17.28%">3</span><span class="pastille" style="left:80.00%;top:30.39%">4</span><span class="pastille" style="left:78.40%;top:43.36%">5</span><span class="pastille" style="left:80.00%;top:97.33%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Fioul domestique, janvier 2026 : « facture-fioul-seeg-janvier-2026.pdf » joint ; 2 justificatifs pour cette source sur l’année.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Chaque source possède ses justificatifs, classés par mois. La pièce jointe est ce que l’expert vérifie pendant l’audit terrain.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>JUSTIFICATIFS · JANVIER 2026</strong><p>Le panneau est daté : il ne montre que les pièces du mois sélectionné.</p></div></li><li><span class="num">02</span><div><strong>Fioul domestique</strong><p>Rappel de la source et de la quantité du mois, pour éviter toute erreur d’affectation.</p></div></li><li><span class="num">03</span><div><strong>Mois du justificatif</strong><p>Le mois de rattachement peut être ajusté si la facture couvre une autre période.</p></div></li><li><span class="num">04</span><div><strong>Glissez un fichier ou cliquez pour choisir</strong><p>Dépôt par glisser-déposer ou par sélection ; PDF, image ou document acceptés.</p></div></li><li><span class="num">05</span><div><strong>facture-fioul-seeg-janvier-2026.pdf</strong><p>Chaque pièce jointe peut être ouverte ou supprimée ; le nom du fichier reste celui d’origine.</p></div></li><li><span class="num">06</span><div><strong>2 justificatifs pour cette source sur l’année</strong><p>Vue annuelle : elle permet de repérer les mois encore sans pièce.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>40</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilans carbone</span></div>
+          <h2>La méthodologie du bilan</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/assessment-method.jpg" alt="La méthodologie du bilan" />
+          <div class="markers"><span class="pastille" style="left:18.38%;top:74.89%">1</span><span class="pastille" style="left:19.11%;top:84.36%">2</span><span class="pastille" style="left:41.37%;top:84.36%">3</span><span class="pastille" style="left:63.63%;top:84.36%">4</span><span class="pastille" style="left:85.89%;top:84.36%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>ISO 14064-1 pour la quantification, ISO 14069 pour les catégories, GHG Protocol pour les scopes 1 à 3, Bilan Carbone® pour les facteurs ADEME.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>En bas du bilan, un encadré rappelle les référentiels appliqués au calcul et à la déclaration. Il vaut pour tous les exercices du site.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>MÉTHODOLOGIE</strong><p>Titre de l’encadré, visible sous les onglets de saisie du bilan.</p></div></li><li><span class="num">02</span><div><strong>ISO 14064</strong><p>Spécification et lignes directrices pour quantifier et déclarer les émissions de GES de l’organisation.</p></div></li><li><span class="num">03</span><div><strong>ISO 14069</strong><p>Guide d’application de l’ISO 14064-1 : les catégories d’émissions, poste par poste.</p></div></li><li><span class="num">04</span><div><strong>GHG Protocol</strong><p>Corporate Standard : scopes 1, 2 et 3 et catégories 1 à 15.</p></div></li><li><span class="num">05</span><div><strong>Bilan Carbone®</strong><p>Méthode de l’ADEME et Base Carbone, pour les facteurs France et Europe.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>41</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>07</span><div><p>Le Copilote carbone</p><h2>Le Copilote carbone</h2><small>Profil, collecte, scope 3, contrôles et analyse.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>42</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Copilote carbone</span></div>
+          <h2>Étape 1 : le profil d’activité</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/copilot-profile.jpg" alt="Étape 1 : le profil d’activité" />
+          <div class="markers"><span class="pastille" style="left:65.10%;top:18.06%">1</span><span class="pastille" style="left:72.35%;top:18.06%">2</span><span class="pastille" style="left:80.30%;top:18.06%">3</span><span class="pastille" style="left:96.60%;top:18.06%">4</span><span class="pastille" style="left:91.64%;top:94.22%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Site « Siège — Blue » : environnement &amp; conservation, bureau, Gabon. Profil terminé, Scope 3 terminé, 6 contrôles sur 10.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le Copilote s’ouvre depuis le bilan et se lit comme un parcours en cinq étapes. La première établit le profil d’activité du site.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Profil</strong><p>Étape 1 : une dizaine de questions sur les activités du site, pré-remplies d’après le secteur et le type de site.</p></div></li><li><span class="num">02</span><div><strong>Collecte</strong><p>Étape 2 : le plan de collecte qui découle du profil, poste par poste.</p></div></li><li><span class="num">03</span><div><strong>Scope 3</strong><p>Étape 3 : les quinze catégories du scope 3, à quantifier ou à écarter avec un motif.</p></div></li><li><span class="num">04</span><div><strong>Analyse</strong><p>Étape 5 : concentration des émissions et marge d’erreur du total.</p></div></li><li><span class="num">05</span><div><strong>Mettre à jour le profil</strong><p>Après confirmation, le bouton permet de corriger une réponse ; le plan de collecte est recalculé.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>43</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Copilote carbone</span></div>
+          <h2>Étape 2 : la collecte</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/copilot-collect.jpg" alt="Étape 2 : la collecte" />
+          <div class="markers"><span class="pastille" style="left:72.32%;top:18.06%">1</span><span class="pastille" style="left:77.80%;top:30.50%">2</span><span class="pastille" style="left:77.80%;top:38.72%">3</span><span class="pastille" style="left:77.80%;top:46.94%">4</span><span class="pastille" style="left:93.17%;top:82.39%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : électricité du réseau 4,61 tCO₂e (22,8 %), groupe électrogène 4,23 (20,9 %), fluides frigorigènes 1,43 (7,1 %).</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’étape Collecte explique, pour chaque poste attendu, quelle donnée trouver, où la trouver et quelles pièces garder. Un clic ajoute la source recommandée.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Collecte</strong><p>Étape 2 du parcours, construite à partir du profil confirmé.</p></div></li><li><span class="num">02</span><div><strong>Électricité du réseau</strong><p>Poste renseigné : la source retenue, ses émissions et sa part dans le total.</p></div></li><li><span class="num">03</span><div><strong>Groupe électrogène</strong><p>Poste renseigné via le fioul domestique ; le Copilote rappelle la donnée à saisir chaque mois.</p></div></li><li><span class="num">04</span><div><strong>Fluides frigorigènes</strong><p>Poste renseigné via le R-134a ; les fiches d’intervention du frigoriste sont attendues.</p></div></li><li><span class="num">05</span><div><strong>Ajouter</strong><p>Insère le facteur recommandé dans la saisie du bilan, sans changer d’écran.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>44</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Copilote carbone</span></div>
+          <h2>Étape 3 : le scope 3</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/copilot-scope3.jpg" alt="Étape 3 : le scope 3" />
+          <div class="markers"><span class="pastille" style="left:80.27%;top:18.06%">1</span><span class="pastille" style="left:70.72%;top:37.31%">2</span><span class="pastille" style="left:78.67%;top:42.00%">3</span><span class="pastille" style="left:94.85%;top:41.39%">4</span><span class="pastille" style="left:71.12%;top:55.58%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : 6 catégories quantifiées (10,38 tCO₂e) et 1 catégorie à examiner, les déplacements domicile-travail.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le scope 3 recense les émissions indirectes : achats, fret, déplacements, déchets. Chaque catégorie est quantifiée ou écartée avec une raison, ce que l’expert vérifie.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Scope 3</strong><p>Étape 3 du parcours : la revue des quinze catégories du GHG Protocol.</p></div></li><li><span class="num">02</span><div><strong>À EXAMINER POUR VOTRE ACTIVITÉ (1)</strong><p>Catégories pertinentes mais pas encore décidées ; le compteur indique combien restent à trancher.</p></div></li><li><span class="num">03</span><div><strong>Déplacements domicile-travail</strong><p>Catégorie proposée d’après le profil : navettes, bus du personnel, véhicules personnels.</p></div></li><li><span class="num">04</span><div><strong>À quantifier</strong><p>Décision possible : inclure la catégorie, la déclarer non pertinente ou la quantifier plus tard avec une limite assumée.</p></div></li><li><span class="num">05</span><div><strong>DÉJÀ QUANTIFIÉES PAR VOS SAISIES (6)</strong><p>Les catégories déjà couvertes par les saisies du bilan, avec leur montant et leur part.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>45</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Copilote carbone</span></div>
+          <h2>Étape 4 : prêt pour l’audit</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/copilot-checks.jpg" alt="Étape 4 : prêt pour l’audit" />
+          <div class="markers"><span class="pastille" style="left:68.74%;top:24.31%">1</span><span class="pastille" style="left:96.73%;top:24.31%">2</span><span class="pastille" style="left:74.46%;top:36.33%">3</span><span class="pastille" style="left:72.93%;top:50.56%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : 6 contrôles sur 10 réussis, 14 points d’attention — électricité sans donnée 5 mois, sans justificatif 6 mois.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Les contrôles reproduisent ceux de l’expert : profil, mois complets, justificatifs, facteurs, cohérence avec l’an dernier. Chaque contrôle réussi rapproche le bilan de la demande d’avis.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>PRÊT POUR L’AUDIT DE L’AVIS</strong><p>Titre du tableau de bord des contrôles : il donne le score global avant l’audit.</p></div></li><li><span class="num">02</span><div><strong>6/10</strong><p>Score des contrôles réussis ; les quatre points en échec sont listés juste en dessous.</p></div></li><li><span class="num">03</span><div><strong>Tous les postes attendus sont renseignés</strong><p>Contrôle de complétude : 8 postes sur 11 sont renseignés pour ce bilan.</p></div></li><li><span class="num">04</span><div><strong>Un justificatif pour chaque donnée</strong><p>Contrôle des pièces : 8 sources sans justificatif complet ; le lien mène aux documents.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>46</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Copilote carbone</span></div>
+          <h2>Étape 5 : l’analyse</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/copilot-analysis.jpg" alt="Étape 5 : l’analyse" />
+          <div class="markers"><span class="pastille" style="left:67.50%;top:25.86%">1</span><span class="pastille" style="left:80.00%;top:25.86%">2</span><span class="pastille" style="left:80.00%;top:41.75%">3</span><span class="pastille" style="left:67.15%;top:50.33%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove 2026 : 20,2 tCO₂e, marge d’erreur ± 9,3 % ; 5 postes font 80 % des émissions.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’analyse finale montre où se concentrent les émissions et quelle est la fiabilité du total avant l’audit.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>TOTAL</strong><p>Total du bilan recalculé par le Copilote, en tCO₂e.</p></div></li><li><span class="num">02</span><div><strong>MARGE D’ERREUR</strong><p>Incertitude liée aux facteurs d’émission, combinée selon l’approche 1 du GIEC (2006) ; l’incertitude des données d’activité n’est pas incluse.</p></div></li><li><span class="num">03</span><div><strong>POSTES SIGNIFICATIFS</strong><p>Les postes qui font 80 % du total : c’est là que la qualité des données et les actions de réduction comptent le plus.</p></div></li><li><span class="num">04</span><div><strong>Achats de matières</strong><p>Premier poste : 5,08 tCO₂e, soit 25,1 % du bilan.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>47</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>08</span><div><p>Avis &amp; certification</p><h2>Avis &amp; certification</h2><small>Demander un avis, suivre l’audit, consulter l’attestation délivrée.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>48</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Avis &amp; certification</span></div>
+          <h2>Demander un avis</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/request-avis.jpg" alt="Demander un avis" />
+          <div class="markers"><span class="pastille" style="left:48.33%;top:14.50%">1</span><span class="pastille" style="left:50.00%;top:31.92%">2</span><span class="pastille" style="left:50.00%;top:85.42%">3</span><span class="pastille" style="left:59.44%;top:90.00%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Depuis le Bilan GES 2026 de Blue Mangrove (20,24 tCO₂e), la demande ouvre le récapitulatif, les contrôles du Copilote et le message à l’expert.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Une fois le bilan enregistré, la demande d’avis prépare l’audit terrain. Le dossier est ensuite transmis au Ministère, qui délivre l’attestation.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Demander un avis sur ce bilan carbone</strong><p>La fenêtre rappelle le bilan, la période et le total enregistré avant toute transmission.</p></div></li><li><span class="num">02</span><div><strong>PROCESSUS D’AVIS</strong><p>Les quatre étapes : demande, assignation d’un expert, audit terrain, transmission au Ministère.</p></div></li><li><span class="num">03</span><div><strong>Message pour l’expert (optionnel)</strong><p>Précisions sur le bilan, contraintes d’accès au site, questions ; 2 000 caractères maximum.</p></div></li><li><span class="num">04</span><div><strong>Envoyer la demande</strong><p>Transmet la demande ; pendant l’instruction, les données et justificatifs sont verrouillés.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>49</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Avis &amp; certification</span></div>
+          <h2>Les avis délivrés</h2><div class="route">/dashboard/avis</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/avis-list.jpg" alt="Les avis délivrés" />
+          <div class="markers"><span class="pastille" style="left:8.87%;top:3.11%">1</span><span class="pastille" style="left:8.96%;top:43.19%">2</span><span class="pastille" style="left:49.51%;top:46.33%">3</span><span class="pastille" style="left:16.17%;top:55.50%">4</span><span class="pastille" style="left:42.72%;top:55.50%">5</span><span class="pastille" style="left:36.99%;top:64.94%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Okoumé Transport &amp; Logistique SA : 1 avis délivré — AVS-2026-0147, suivi CT-2026-1001, Bilan GES 2026, 673,32 tCO₂e, délivré le 12 nov. 2026.</p></div>
+        <div class="note-inline"><b>Numéro d’avis.</b> La référence affichée ici est celle de l’application Hyra Carbone. Lorsque l’avis papier officiel est disponible, le Ministère génère son propre numéro d’avis et le publie dans le système : c’est cette référence extérieure, hors application, qui fait foi.</div>
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Cet écran suit le cycle de l’avis : audit terrain par un expert accrédité, transmission au Ministère, puis délivrance. L’application conserve sa référence de suivi ; le numéro officiel de l’avis est celui du Ministère, publié dans le système.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Avis délivrés</strong><p>Liste des demandes et de leur état ; ici, un avis délivré pour Okoumé.</p></div></li><li><span class="num">02</span><div><strong>AVIS DÉLIVRÉ PAR LE MINISTÈRE</strong><p>Mention d’authenticité : l’avis est délivré par l’autorité. Dans cette démonstration, le numéro affiché est une référence de l’application ; le numéro officiel sera publié par le Ministère.</p></div></li><li><span class="num">03</span><div><strong>AVS-2026-0147</strong><p>Référence d’avis générée par l’application pour ce dossier de démonstration. Le numéro définitif est produit par le Ministère sur l’avis papier, puis publié dans le système.</p></div></li><li><span class="num">04</span><div><strong>CT-2026-1001</strong><p>Numéro de suivi interne Hyra Carbone : il relie le dossier au bilan, au site et à l’audit. Il ne remplace pas le numéro d’avis du Ministère.</p></div></li><li><span class="num">05</span><div><strong>673,32 tCO₂e</strong><p>Émissions certifiées de l’exercice ; elles sont figées et reprises dans les rapports.</p></div></li><li><span class="num">06</span><div><strong>Copier le lien de vérification</strong><p>Copie l’URL publique de l’avis, à transmettre à un client, une banque ou un partenaire.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>50</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Avis &amp; certification</span></div>
+          <h2>Le détail d’un avis</h2><div class="route">/dashboard/avis</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/avis-detail.jpg" alt="Le détail d’un avis" />
+          <div class="markers"><span class="pastille" style="left:31.59%;top:19.75%">1</span><span class="pastille" style="left:50.97%;top:78.75%">2</span><span class="pastille" style="left:50.97%;top:88.53%">3</span><span class="pastille" style="left:50.00%;top:37.83%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Référence applicative AVS-2026-0147 : demande le 12 nov. 2026, audit terrain le 20 août 2026 à Libreville, transmission DEP-2026-0147, avis délivré le 12 nov. 2026.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le détail d’un avis reprend la validité, la progression du dossier, les émissions certifiées et les documents téléchargeables.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>AVIS DÉLIVRÉ</strong><p>Statut du dossier en tête de fenêtre, avec la mention de l’avis et sa date de délivrance.</p></div></li><li><span class="num">02</span><div><strong>Rapport d’audit expert</strong><p>Rapport complet de l’audit GreenLeaves, téléchargeable en PDF.</p></div></li><li><span class="num">03</span><div><strong>Fiche de suivi de la demande</strong><p>État d’avancement du dossier, avec les six étapes et leurs dates.</p></div></li><li><span class="num">04</span><div><strong>CT-2026-1001</strong><p>Numéro de suivi interne Hyra Carbone, repris dans l’en-tête et dans le lien de vérification publique.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>51</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>09</span><div><p>Conformité &amp; accès</p><h2>Conformité &amp; accès</h2><small>Contrôles d’accès, alertes ouvertes et journal des décisions.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>52</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Conformité</span></div>
+          <h2>Conformité &amp; accès</h2><div class="route">/dashboard/conformite</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/conformite.jpg" alt="Conformité &amp; accès" />
+          <div class="markers"><span class="pastille" style="left:12.04%;top:28.94%">1</span><span class="pastille" style="left:21.67%;top:33.44%">2</span><span class="pastille" style="left:45.47%;top:28.94%">3</span><span class="pastille" style="left:75.19%;top:28.94%">4</span><span class="pastille" style="left:95.10%;top:52.72%">5</span><span class="pastille" style="left:16.57%;top:62.42%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove : accès actif, 1 alerte ouverte (« 1 point à suivre », à vérifier, enregistrée le 29 nov. 2026), abonnement actif jusqu’au 28 nov. 2030.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La page de conformité sépare l’état de l’accès, les alertes et le journal des décisions. Aucune sanction n’est automatique : chaque décision est humaine et tracée.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>ACCÈS</strong><p>Bloc d’état de l’accès à la plateforme, dérivé de l’abonnement réel.</p></div></li><li><span class="num">02</span><div><strong>Accès actif</strong><p>L’accès est ouvert ; en cas d’échéance dépassée, le statut et la marche à suivre changent ici.</p></div></li><li><span class="num">03</span><div><strong>ALERTES OUVERTES</strong><p>Compteur des points à suivre ; les alertes sont informatives et rattachées au dossier.</p></div></li><li><span class="num">04</span><div><strong>ABONNEMENT</strong><p>Cycle et échéance de l’abonnement, avec le lien vers les paiements.</p></div></li><li><span class="num">05</span><div><strong>Gérer</strong><p>Ouvre l’espace Finances : abonnement, preuve de paiement et historique.</p></div></li><li><span class="num">06</span><div><strong>JOURNAL</strong><p>Journal horodaté des alertes, actions attendues et demandes d’accès, avec leur statut.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>53</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>10</span><div><p>Finances</p><h2>Finances</h2><small>Abonnement, preuve de paiement et historique des opérations.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>54</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Finances</span></div>
+          <h2>Les paiements</h2><div class="route">/dashboard/paiements</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/paiements.jpg" alt="Les paiements" />
+          <div class="markers"><span class="pastille" style="left:11.18%;top:28.94%">1</span><span class="pastille" style="left:21.67%;top:33.44%">2</span><span class="pastille" style="left:34.93%;top:36.17%">3</span><span class="pastille" style="left:42.01%;top:28.94%">4</span><span class="pastille" style="left:72.85%;top:28.94%">5</span><span class="pastille" style="left:83.33%;top:33.44%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove : abonnement annuel de 600 000 FCFA, à jour, échéance 28 nov. 2030 (1 458 jours restants), 4 opérations enregistrées.</p></div>
+        <div class="note-inline"><b>Comptabilité.</b> L’intégration de la comptabilité SYSCOHADA est prévue ultérieurement.</div>
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>L’espace Finances est consacré à l’abonnement : statut, cycle, montant, échéance, preuve de paiement et historique.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>ACCÈS</strong><p>Bloc de statut : il reprend le même état que la page de conformité.</p></div></li><li><span class="num">02</span><div><strong>Accès actif</strong><p>L’accès est ouvert tant que l’abonnement est valide.</p></div></li><li><span class="num">03</span><div><strong>À jour</strong><p>Le statut de paiement découle des opérations vérifiées, pas d’une déclaration de l’entreprise.</p></div></li><li><span class="num">04</span><div><strong>ABONNEMENT</strong><p>Cycle de facturation et durée de validité restante.</p></div></li><li><span class="num">05</span><div><strong>TARIF ANNUEL</strong><p>Montant de référence, lu côté serveur ; il dépend de la catégorie de l’entreprise.</p></div></li><li><span class="num">06</span><div><strong>600 000 FCFA</strong><p>Montant de l’abonnement annuel ; le renouvellement prépare un paiement du même montant.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>55</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Finances</span></div>
+          <h2>Téléverser une preuve de paiement</h2><div class="route">/dashboard/paiements</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/paiements-preuve.jpg" alt="Téléverser une preuve de paiement" />
+          <div class="markers"><span class="pastille" style="left:8.96%;top:9.75%">1</span><span class="pastille" style="left:20.94%;top:12.67%">2</span><span class="pastille" style="left:52.50%;top:20.44%">3</span><span class="pastille" style="left:90.54%;top:41.11%">4</span><span class="pastille" style="left:8.96%;top:52.03%">5</span><span class="pastille" style="left:26.59%;top:54.94%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Blue Mangrove : 4 opérations enregistrées (PAY-2026-83919229 et suivantes) pour 2 400 002 FCFA, dernière demande le 29 nov. 2026.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le règlement se fait hors plateforme : l’entreprise téléverse la preuve, le Ministère vérifie la réception réelle, puis active l’accès.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>PREUVE DE PAIEMENT</strong><p>Bloc de dépôt : il rappelle que le justificatif est vérifié par le Ministère avant activation.</p></div></li><li><span class="num">02</span><div><strong>Téléverser une preuve</strong><p>Ouvre le formulaire de preuve : justificatif, référence, date et montant déclaré.</p></div></li><li><span class="num">03</span><div><strong>Justificatif (PDF/image/document)</strong><p>Pièce acceptée : reçu de virement, bordereau ou capture ; le format est contrôlé.</p></div></li><li><span class="num">04</span><div><strong>Envoyer la preuve</strong><p>Transmet la preuve ; le statut passe en attente de vérification, puis enregistré.</p></div></li><li><span class="num">05</span><div><strong>HISTORIQUE</strong><p>Liste des opérations avec référence, montant et date.</p></div></li><li><span class="num">06</span><div><strong>Paiements vérifiés / enregistrés</strong><p>Le statut de chaque ligne indique si le paiement est seulement enregistré ou vérifié.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>56</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>11</span><div><p>Rapports</p><h2>Rapports</h2><small>Vue d’ensemble, mensuel, GHG Protocol, ISO 14064, export PDF et bilan généré.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>57</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Rapports</span></div>
+          <h2>Rapports &amp; synthèse</h2><div class="route">/dashboard/reports?id=5</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/reports-overview.jpg" alt="Rapports &amp; synthèse" />
+          <div class="markers"><span class="pastille" style="left:92.07%;top:18.17%">1</span><span class="pastille" style="left:17.71%;top:45.11%">2</span><span class="pastille" style="left:34.53%;top:40.94%">3</span><span class="pastille" style="left:57.83%;top:40.94%">4</span><span class="pastille" style="left:81.03%;top:40.94%">5</span><span class="pastille" style="left:14.80%;top:72.11%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Okoumé Transport 2026 : 673,32 tCO₂e sur 18 postes, avis délivré — scope 1 282,79 (42 %), scope 2 208,73 (31 %), scope 3 181,8 (27 %).</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Les rapports transforment le bilan en synthèse lisible selon le GHG Protocol, l’ISO 14064-1 et l’ISO 14069. Le bilan analysé se choisit en haut de page.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Télécharger le PDF</strong><p>Ouvre le choix de format : rapport annuel ou rapport mensuel détaillé.</p></div></li><li><span class="num">02</span><div><strong>673,32 tCO₂e</strong><p>Total consolidé du bilan analysé, tous scopes confondus.</p></div></li><li><span class="num">03</span><div><strong>Scope 1</strong><p>Émissions directes du bilan, avec leur part du total.</p></div></li><li><span class="num">04</span><div><strong>Scope 2</strong><p>Énergie indirecte : électricité, vapeur, chaleur et froid.</p></div></li><li><span class="num">05</span><div><strong>Scope 3</strong><p>Autres indirectes, réparties par catégorie GHG.</p></div></li><li><span class="num">06</span><div><strong>Répartition par scope</strong><p>Graphique et ventilation par sous-catégorie, puis classement des dix sources les plus émettrices.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>58</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Rapports</span></div>
+          <h2>La vue mensuelle</h2><div class="route">/dashboard/reports?id=5</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/reports-monthly.jpg" alt="La vue mensuelle" />
+          <div class="markers"><span class="pastille" style="left:22.59%;top:60.50%">1</span><span class="pastille" style="left:8.96%;top:69.19%">2</span><span class="pastille" style="left:26.85%;top:72.11%">3</span></div>
+        </div><figcaption>Capture réelle · 3 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Okoumé 2026 : janvier concentre 204,69 tCO₂e (30,4 % du total), avril 90,9 tCO₂e, juillet 75,75 tCO₂e.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La vue mensuelle détaille l’évolution des émissions mois par mois, utile pour repérer les pics de consommation.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Mensuel</strong><p>Onglet du suivi mois par mois ; il complète la vue d’ensemble sans changer de bilan.</p></div></li><li><span class="num">02</span><div><strong>SAISONNALITÉ</strong><p>Graphique des émissions mensuelles par scope, avec l’échelle en tonnes.</p></div></li><li><span class="num">03</span><div><strong>Émissions mensuelles par scope</strong><p>Chaque mois distingue S1, S2 et S3 ; le tableau plus bas donne les valeurs et la part du total.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>59</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Rapports</span></div>
+          <h2>La vue GHG Protocol</h2><div class="route">/dashboard/reports?id=5</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/reports-ghg.jpg" alt="La vue GHG Protocol" />
+          <div class="markers"><span class="pastille" style="left:31.96%;top:60.50%">1</span><span class="pastille" style="left:15.17%;top:72.11%">2</span><span class="pastille" style="left:19.38%;top:86.56%">3</span></div>
+        </div><figcaption>Capture réelle · 3 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Okoumé 2026 : 1-1 combustion fixe 73,53 tCO₂e, 1-2 combustion mobile 169,68, 1-4 fugitives 39,59, 2-1 électricité 175,33.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La vue GHG Protocol classe les émissions par scopes et par catégories du Corporate Standard, de 1-1 à 3-15.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>GHG Protocol</strong><p>Onglet du rapport normalisé ; chaque ligne porte son code de catégorie.</p></div></li><li><span class="num">02</span><div><strong>Rapport GHG Protocol</strong><p>Structure du Corporate Standard : scope 1, 2 puis 3, avec le total en bas.</p></div></li><li><span class="num">03</span><div><strong>1-1 Émissions directes de combustion fixe</strong><p>Chaque catégorie affiche son montant et sa part ; les sous-totaux par scope sont rappelés.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>60</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Rapports</span></div>
+          <h2>La vue ISO 14064</h2><div class="route">/dashboard/reports?id=5</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/reports-iso.jpg" alt="La vue ISO 14064" />
+          <div class="markers"><span class="pastille" style="left:41.79%;top:60.50%">1</span><span class="pastille" style="left:15.71%;top:72.11%">2</span><span class="pastille" style="left:26.38%;top:78.00%">3</span><span class="pastille" style="left:26.38%;top:83.33%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Okoumé 2026 : 18 postes, 12 catégories ISO 14069, total 673,32 tCO₂e.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La vue ISO 14064 présente les exigences de quantification et de déclaration, complétées par les catégories de l’ISO 14069.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>ISO 14064</strong><p>Onglet du référentiel international, aligné sur l’ISO 14064-1:2018.</p></div></li><li><span class="num">02</span><div><strong>ISO 14064-1 / ISO 14069</strong><p>Titre du tableau : chaque poste est rattaché à une catégorie ISO 14069.</p></div></li><li><span class="num">03</span><div><strong>POSTE ISO 14069</strong><p>Colonnes du tableau : poste, scope, nombre de sources, émissions et part.</p></div></li><li><span class="num">04</span><div><strong>1-1 · Combustion fixe</strong><p>Exemple de ligne : 2 postes, 73,53 tCO₂e, 10,9 % du total.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>61</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Rapports</span></div>
+          <h2>Le détail des postes</h2><div class="route">/dashboard/reports?id=5</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/reports-posts.jpg" alt="Le détail des postes" />
+          <div class="markers"><span class="pastille" style="left:52.39%;top:60.50%">1</span><span class="pastille" style="left:8.96%;top:69.19%">2</span><span class="pastille" style="left:23.36%;top:72.11%">3</span><span class="pastille" style="left:18.67%;top:82.78%">4</span></div>
+        </div><figcaption>Capture réelle · 4 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Okoumé 2026 : 18 postes — électricité site principal 108,54 tCO₂e, diesel flotte 96,15, gaz naturel 59,39.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le détail des postes liste chaque source du bilan avec son mois, sa catégorie, sa quantité, son facteur et son résultat.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Détail des postes</strong><p>Onglet de l’inventaire ligne à ligne, le plus proche des données saisies.</p></div></li><li><span class="num">02</span><div><strong>INVENTAIRE</strong><p>En-tête du tableau : source, catégorie, mois, poste ISO, scope, quantité, facteur et total.</p></div></li><li><span class="num">03</span><div><strong>Tous les postes d’émission</strong><p>La liste couvre toutes les catégories du bilan, sans filtre.</p></div></li><li><span class="num">04</span><div><strong>Diesel moteur — flotte routière</strong><p>Chaque ligne montre la quantité d’origine, le facteur appliqué et l’émission calculée.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>62</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Rapports</span></div>
+          <h2>Télécharger le rapport PDF</h2><div class="route">/dashboard/reports?id=5</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/reports-download.jpg" alt="Télécharger le rapport PDF" />
+          <div class="markers"><span class="pastille" style="left:46.64%;top:33.14%">1</span><span class="pastille" style="left:52.08%;top:44.69%">2</span><span class="pastille" style="left:52.08%;top:56.36%">3</span></div>
+        </div><figcaption>Capture réelle · 3 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Rapport du bilan 2026 d’Okoumé, suivi CT-2026-1001, avis de démonstration AVS-2026-0147.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Deux formats sont proposés : le rapport annuel de synthèse et le rapport mensuel détaillé. Les deux incluent le numéro de suivi et un QR code de vérification.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Télécharger le rapport PDF</strong><p>Ouvre le choix de format sans quitter la page d’analyse.</p></div></li><li><span class="num">02</span><div><strong>Rapport annuel</strong><p>Synthèse par scope, catégories GHG Protocol et postes ISO 14069.</p></div></li><li><span class="num">03</span><div><strong>Rapport mensuel détaillé</strong><p>La synthèse annuelle complétée du suivi mois par mois et du détail des postes.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>63</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilan exporté</span></div>
+          <h2>Le bilan exporté : la couverture</h2><div class="route">/dashboard/reports</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:1654/2339;height:100%;">
+          <img src="entreprise-guide-assets/bilan-pdf-cover.jpg" alt="Le bilan exporté : la couverture" />
+          <div class="markers"><span class="pastille" style="left:50.12%;top:36.47%">1</span><span class="pastille" style="left:17.65%;top:56.22%">2</span><span class="pastille" style="left:40.57%;top:65.98%">3</span><span class="pastille" style="left:50.07%;top:86.55%">4</span><span class="pastille" style="left:77.76%;top:58.60%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Okoumé Transport &amp; Logistique SA · Bilan GES 2026 · 673,32 tCO₂e · scope 1 42 %, scope 2 31 %, scope 3 27 % · suivi CT-2026-1001.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Le bilan carbone s’exporte en PDF depuis l’espace Rapports. La couverture identifie l’entreprise, l’exercice et le total, puis rappelle les trois scopes et le numéro de suivi à citer.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Bilan carbone</strong><p>Titre du document exporté, avec la raison sociale et l’exercice couvert.</p></div></li><li><span class="num">02</span><div><strong>Total des émissions</strong><p>Le total de l’exercice en tCO₂e, calculé à partir des saisies du bilan.</p></div></li><li><span class="num">03</span><div><strong>Scope 1 · 2 · 3</strong><p>Répartition entre émissions directes, énergie achetée et émissions indirectes, avec part et tonnage.</p></div></li><li><span class="num">04</span><div><strong>N° de suivi</strong><p>Le numéro de suivi Hyra Carbone relie le PDF au dossier ; il figure aussi dans le QR code de vérification.</p></div></li><li><span class="num">05</span><div><strong>Contrôle du Ministère</strong><p>Mention du contrôle et rappel du nombre de postes d’émission pris en compte.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>64</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilan exporté</span></div>
+          <h2>Le bilan exporté : la synthèse</h2><div class="route">/dashboard/reports</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:1654/2339;height:100%;">
+          <img src="entreprise-guide-assets/bilan-pdf-synthese.jpg" alt="Le bilan exporté : la synthèse" />
+          <div class="markers"><span class="pastille" style="left:19.06%;top:8.22%">1</span><span class="pastille" style="left:12.05%;top:14.22%">2</span><span class="pastille" style="left:50.30%;top:25.41%">3</span><span class="pastille" style="left:15.03%;top:40.06%">4</span><span class="pastille" style="left:59.10%;top:40.06%">5</span><span class="pastille" style="left:15.91%;top:60.93%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Okoumé 2026 : 673,32 tCO₂e, 8 postes, 12 mois suivis ; énergie 434,96 tCO₂e, intrants 81,81, fret 63,63.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La synthèse condense le dossier sur une page : identité de l’entreprise et du site, total, répartition par scope, catégories et suivi mensuel. C’est la page à transmettre à un comité ou à un financeur.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Synthèse</strong><p>Titre de la page de synthèse, deuxième page du PDF exporté.</p></div></li><li><span class="num">02</span><div><strong>Entreprise et site</strong><p>Raison sociale, site, RCCM/NIF et catégorie d’entreprise composent l’en-tête du dossier.</p></div></li><li><span class="num">03</span><div><strong>Émissions totales</strong><p>Total de l’exercice et périmètre temporel, repris des données validées du bilan.</p></div></li><li><span class="num">04</span><div><strong>Répartition par scope</strong><p>Anneau et légende donnent la part de chaque scope dans le total.</p></div></li><li><span class="num">05</span><div><strong>Émissions par catégorie</strong><p>Classement par catégorie de source : énergie, intrants, fret, hors énergie, déplacements.</p></div></li><li><span class="num">06</span><div><strong>Suivi mensuel par scope</strong><p>Courbes mensuelles et cumul permettent de repérer les mois porteurs et les ruptures.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>65</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilan exporté</span></div>
+          <h2>Le bilan exporté : les postes d’émission</h2><div class="route">/dashboard/reports</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:1654/2339;height:100%;">
+          <img src="entreprise-guide-assets/bilan-pdf-postes.jpg" alt="Le bilan exporté : les postes d’émission" />
+          <div class="markers"><span class="pastille" style="left:20.37%;top:8.22%">1</span><span class="pastille" style="left:50.03%;top:14.56%">2</span><span class="pastille" style="left:50.02%;top:33.52%">3</span><span class="pastille" style="left:18.57%;top:38.98%">4</span><span class="pastille" style="left:21.74%;top:68.06%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>8 postes pour 673,32 tCO₂e ; la ligne la plus émettrice est le diesel mobile (127,26 tCO₂e), suivie du groupe froid (114,8).</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La page des postes détaille chaque ligne de calcul : source, catégorie, scope, quantité, unité, facteur d’émission et résultat. Elle rend le bilan auditable ligne à ligne.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Postes par scope</strong><p>Titre du tableau principal, qui regroupe les huit lignes de calcul du bilan.</p></div></li><li><span class="num">02</span><div><strong>Tableau des calculs</strong><p>Chaque source affiche sa quantité, son unité, son facteur d’émission et son résultat en tCO₂e.</p></div></li><li><span class="num">03</span><div><strong>Total des 8 postes</strong><p>Le total du tableau doit correspondre au total de la synthèse ; c’est le premier contrôle de cohérence.</p></div></li><li><span class="num">04</span><div><strong>Catégories GHG Protocol</strong><p>Regroupement par catégorie GHG Protocol, avec la part de chaque poste dans le total.</p></div></li><li><span class="num">05</span><div><strong>Postes ISO 14064-1</strong><p>Regroupement par poste ISO 14064-1 / ISO 14069, utile pour l’audit et la déclaration.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>66</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Bilan exporté</span></div>
+          <h2>Le bilan exporté : la méthode</h2><div class="route">/dashboard/reports</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:1654/2339;height:100%;">
+          <img src="entreprise-guide-assets/bilan-pdf-methode.jpg" alt="Le bilan exporté : la méthode" />
+          <div class="markers"><span class="pastille" style="left:19.32%;top:8.22%">1</span><span class="pastille" style="left:23.88%;top:13.81%">2</span><span class="pastille" style="left:33.30%;top:22.23%">3</span><span class="pastille" style="left:26.16%;top:25.59%">4</span><span class="pastille" style="left:26.23%;top:28.68%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>GHG Protocol Corporate Standard, ISO 14064-1:2018 et ISO 14069:2013 ; facteurs Base Carbone ADEME ; périmètre de 12 mois ; suivi CT-2026-1001.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La dernière page documente la méthode : référentiels appliqués, facteurs d’émission, périmètre et mention de contrôle. Le PDF se suffit à lui-même, sans note externe.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Méthodologie</strong><p>Titre de la page de méthode, dernière page du PDF exporté.</p></div></li><li><span class="num">02</span><div><strong>Référentiels</strong><p>Les trois référentiels appliqués au calcul et à la déclaration, cités avec leur intitulé complet.</p></div></li><li><span class="num">03</span><div><strong>Facteurs d’émission</strong><p>Source des facteurs utilisés et unité des résultats, pour reproduire les calculs.</p></div></li><li><span class="num">04</span><div><strong>Périmètre et suivi</strong><p>Périmètre temporel et numéro de suivi Hyra Carbone, rappelés en pied de document.</p></div></li><li><span class="num">05</span><div><strong>Contrôle du Ministère</strong><p>Mention finale : bilan réalisé par l’entreprise, contrôlé par le Ministère, document de démonstration.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>67</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>12</span><div><p>Votre compte</p><h2>Votre compte</h2><small>Profil, identité de l’entreprise, sécurité et conformité.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>68</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Compte</span></div>
+          <h2>Profil et entreprise</h2><div class="route">/dashboard/settings</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/settings-top.jpg" alt="Profil et entreprise" />
+          <div class="markers"><span class="pastille" style="left:26.67%;top:32.17%">1</span><span class="pastille" style="left:51.91%;top:28.69%">2</span><span class="pastille" style="left:63.61%;top:51.03%">3</span><span class="pastille" style="left:82.62%;top:66.67%">4</span><span class="pastille" style="left:26.67%;top:85.11%">5</span><span class="pastille" style="left:53.45%;top:92.61%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Compte « Admin Blue Mangrove Conservatoire » : logo BM, secteur Environnement &amp; conservation, compte créé le 29 nov. 2026.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Les paramètres regroupent le profil du responsable, l’identité de l’entreprise, la sécurité et les conditions acceptées. Chaque bloc se valide séparément.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Profil</strong><p>Bloc du responsable : prénom, nom, téléphone facultatif et adresse de connexion.</p></div></li><li><span class="num">02</span><div><strong>Prénom</strong><p>Chaque champ est modifiable ; l’enregistrement ne concerne que ce bloc.</p></div></li><li><span class="num">03</span><div><strong>Adresse e-mail</strong><p>L’adresse de connexion ; elle est aussi affichée sur l’écran de mot de passe.</p></div></li><li><span class="num">04</span><div><strong>Enregistrer</strong><p>Valide les modifications du profil ; les autres blocs ont leur propre bouton.</p></div></li><li><span class="num">05</span><div><strong>Entreprise</strong><p>Raison sociale, RCCM, secteur d’activité et logo, repris sur les rapports et les avis.</p></div></li><li><span class="num">06</span><div><strong>Ajouter un logo</strong><p>PNG, JPG ou WebP, 2 Mo maximum, fond transparent idéal ; il apparaît dans l’annuaire et sur les documents.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>69</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Compte</span></div>
+          <h2>Sécurité et conformité</h2><div class="route">/dashboard/settings</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:2880/1800;width:100%;">
+          <img src="entreprise-guide-assets/settings-security.jpg" alt="Sécurité et conformité" />
+          <div class="markers"><span class="pastille" style="left:26.67%;top:44.50%">1</span><span class="pastille" style="left:63.61%;top:41.03%">2</span><span class="pastille" style="left:51.91%;top:50.97%">3</span><span class="pastille" style="left:75.31%;top:50.97%">4</span><span class="pastille" style="left:79.51%;top:64.17%">5</span><span class="pastille" style="left:26.67%;top:82.61%">6</span></div>
+        </div><figcaption>Capture réelle · 6 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Mot de passe d’au moins 8 caractères, idéalement une phrase longue mêlant chiffres et symboles. Conditions acceptées à l’inscription ; compte créé le 29 nov. 2026.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>La page sécurité permet de changer le mot de passe et rappelle les conditions acceptées à la création du compte.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Sécurité</strong><p>Bloc dédié au mot de passe, séparé du profil pour éviter les modifications accidentelles.</p></div></li><li><span class="num">02</span><div><strong>Mot de passe actuel</strong><p>Vérification avant changement : le mot de passe en cours est exigé.</p></div></li><li><span class="num">03</span><div><strong>Nouveau mot de passe</strong><p>Au moins 8 caractères ; le champ est masqué.</p></div></li><li><span class="num">04</span><div><strong>Confirmer le nouveau mot de passe</strong><p>La confirmation doit correspondre, sinon le bouton reste inactif.</p></div></li><li><span class="num">05</span><div><strong>Modifier le mot de passe</strong><p>Applique le changement ; les sessions existantes continuent avec le cookie en cours.</p></div></li><li><span class="num">06</span><div><strong>Conformité</strong><p>Rappel des conditions d’utilisation et de la politique de confidentialité acceptées à l’inscription.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>70</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="divider"><span>13</span><div><p>Sur téléphone</p><h2>Sur téléphone</h2><small>Le même espace, adapté à l’écran : tableau de bord, menu et bilan.</small></div></div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>71</span></footer></section>
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Sur téléphone</span></div>
+          <h2>Le tableau de bord sur téléphone</h2><div class="route">/dashboard</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:780/1688;height:100%;">
+          <img src="entreprise-guide-assets/mobile-dashboard.jpg" alt="Le tableau de bord sur téléphone" />
+          <div class="markers"><span class="pastille" style="left:42.96%;top:63.60%">1</span><span class="pastille" style="left:34.75%;top:27.55%">2</span><span class="pastille" style="left:6.15%;top:3.32%">3</span><span class="pastille" style="left:19.11%;top:97.27%">4</span><span class="pastille" style="left:76.17%;top:51.24%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Vue 390 × 844 : 20,24 tCO₂e en 2026, 2 points à faire dans le Copilote, 5 bilans récents.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Sur téléphone, le tableau de bord garde la même hiérarchie : empreinte de l’exercice, prochaine étape, Copilote, périmètre, activité et conformité.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>EMPREINTE 2026</strong><p>Le total de l’exercice passe en pleine largeur, avec la répartition par scope juste en dessous.</p></div></li><li><span class="num">02</span><div><strong>Nouveau bilan</strong><p>L’action principale reste accessible en haut de l’écran.</p></div></li><li><span class="num">03</span><div><strong>Ouvrir le menu</strong><p>Le bouton hamburger remplace le rail latéral sur petit écran.</p></div></li><li><span class="num">04</span><div><strong>Scope 1</strong><p>Chaque scope conserve sa part et son tonnage, empilés verticalement.</p></div></li><li><span class="num">05</span><div><strong>Voir ma conformité</strong><p>Le bloc conformité renvoie au journal des alertes, comme sur ordinateur.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>72</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Sur téléphone</span></div>
+          <h2>Le menu sur téléphone</h2><div class="route">/dashboard</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:780/1688;height:100%;">
+          <img src="entreprise-guide-assets/mobile-menu.jpg" alt="Le menu sur téléphone" />
+          <div class="markers"><span class="pastille" style="left:69.23%;top:3.73%">1</span><span class="pastille" style="left:38.46%;top:12.74%">2</span><span class="pastille" style="left:38.46%;top:21.74%">3</span><span class="pastille" style="left:38.46%;top:50.06%">4</span><span class="pastille" style="left:38.46%;top:96.92%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Le panneau affiche l’entreprise, les groupes Pilotage, Conformité et Finances, puis le responsable et la déconnexion.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Sur téléphone, le menu s’ouvre en panneau. Les trois groupes et le compte restent identiques à la version bureau.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Fermer le menu</strong><p>La croix referme le panneau et rend la page au premier plan.</p></div></li><li><span class="num">02</span><div><strong>Tableau de bord</strong><p>Première entrée du groupe Pilotage, avec l’état actif.</p></div></li><li><span class="num">03</span><div><strong>Bilans carbone</strong><p>Accès direct à la liste des bilans et à la saisie.</p></div></li><li><span class="num">04</span><div><strong>Paiements</strong><p>Groupe Finances : abonnement, preuves et historique.</p></div></li><li><span class="num">05</span><div><strong>Déconnexion</strong><p>Ferme la session entreprise sur cet appareil.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>73</span></footer>
+    </section>
+    
+    <section class="page screen">
+      <div class="left">
+        <header><div class="eyebrow"><span>Espace entreprise</span><i></i><span>Sur téléphone</span></div>
+          <h2>Un bilan sur téléphone</h2><div class="route">/dashboard/assessments/50</div></header>
+        <div class="shots"><figure><div class="shot-frame" style="aspect-ratio:780/1688;height:100%;">
+          <img src="entreprise-guide-assets/mobile-assessment.jpg" alt="Un bilan sur téléphone" />
+          <div class="markers"><span class="pastille" style="left:18.65%;top:29.74%">1</span><span class="pastille" style="left:52.99%;top:29.74%">2</span><span class="pastille" style="left:50.00%;top:52.37%">3</span><span class="pastille" style="left:50.00%;top:63.66%">4</span><span class="pastille" style="left:50.00%;top:71.77%">5</span></div>
+        </div><figcaption>Capture réelle · 5 repères</figcaption></figure></div>
+        <div class="demo"><span>Exemple démo</span><p>Bilan GES 2026 de Blue Mangrove sur mobile : 20,24 tCO₂e, 8 sources renseignées, saisie du mois en cours.</p></div>
+        
+      </div>
+      <aside class="right">
+        <div class="intro"><span>En clair</span><p>Un bilan reste entièrement consultable sur téléphone : synthèse, onglets de saisie, Copilote et méthodologie s’empilent en une colonne.</p></div>
+        <ol class="points"><li><span class="num">01</span><div><strong>Synthèse</strong><p>L’onglet de tête reste le point d’entrée, avec les actions d’enregistrement à portée de pouce.</p></div></li><li><span class="num">02</span><div><strong>Enregistrer</strong><p>La barre d’action est conservée sur mobile ; elle signale les modifications non sauvegardées.</p></div></li><li><span class="num">03</span><div><strong>Demander un avis</strong><p>La demande d’avis reste accessible sans repasser par le bureau.</p></div></li><li><span class="num">04</span><div><strong>TOTAL ANNUEL 2026</strong><p>Le total s’affiche en grand, suivi de la répartition par scope.</p></div></li><li><span class="num">05</span><div><strong>sources renseignées</strong><p>Le compteur de sources et l’année rappellent la complétude du bilan.</p></div></li></ol>
+      </aside>
+      <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>74</span></footer>
+    </section>
+    <section class="page static dark">
+      <div class="closing"><p class="kicker">POUR ALLER PLUS LOIN</p>
+        <h1>De la saisie mensuelle à l’avis vérifiable.</h1>
+        <p>L’espace entreprise couvre toute la chaîne : déclarer le périmètre, saisir les données avec leurs justificatifs, laisser le Copilote contrôler le dossier, demander l’audit, puis publier un avis que chacun peut vérifier. Les fonctions de conformité et de paiement restent séparées du bilan, avec un journal des décisions.</p>
+        <p>Les chiffres de ce guide viennent de deux dossiers de démonstration : Blue Mangrove Conservatoire, en cours, et Okoumé Transport &amp; Logistique SA, certifiée. Tous les écrans ont été capturés sur la plateforme réelle.</p>
+        <div class="closing-brand">Hyra <em>Carbone</em></div>
+        <small>Guide de l’espace entreprise · © 2026 Hyra Carbone · Propulsé par GreenLeaves Gabon</small>
+      </div>
+    <footer class="footer"><span>Hyra Carbone · Guide de l’espace entreprise</span><span>75</span></footer></section></body></html>

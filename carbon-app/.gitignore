@@ -36,7 +36,21 @@ next-env.d.ts
 
 # uploads & user files
 /uploads
+/public/uploads/
 /public/logos/
+
+# local scratch / one-off maintenance scripts (not part of the app)
+/dashboard-orig.tsx
+/original-page.tsx
+/fix-*.js
+/fixdash.py
+/redirect.py
+/generate-*.js
+/regen-*.js
+/update-contacts*.js
+/tsc*.txt
+/scripts/tmp-*.mjs
+/scripts/__pycache__/
 
 # docs/Downloads (large external projects)
 /docs/Downloads/
