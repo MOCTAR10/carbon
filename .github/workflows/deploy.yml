@@ -1,0 +1,159 @@
+name: Deploy production
+
+# Runs only after the full Web CI is green on main (the exact commit CI tested),
+# or manually for a specific SHA. Deployment is serialised and never cancelled mid-flight.
+on:
+  workflow_run:
+    workflows: ["Web CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit SHA to deploy (on main, with a green Web CI run)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  checks: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Preflight
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.config.outputs.deploy }}
+      sha: ${{ steps.target.outputs.sha }}
+    steps:
+      - name: Resolve target commit
+        id: target
+        env:
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          sha="${INPUT_REF:-$RUN_SHA}"
+          if ! [[ "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::A full 40-character commit SHA is required (got: $sha)."
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Target commit: $sha"
+
+      - name: Check deployment configuration
+        id: config
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if [ -n "$HOST" ] && [ -n "$KEY" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::VPS_HOST / VPS_SSH_KEY are not configured yet. See carbon-app/DEPLOYMENT.md."
+          fi
+
+  deploy:
+    name: Deploy to VPS
+    needs: preflight
+    if: needs.preflight.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    timeout-minutes: 45
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+      VPS_USER: ${{ vars.VPS_USER || 'deployer' }}
+      APP_ROOT: ${{ vars.APP_ROOT || '/var/www/carbontrack' }}
+      RELEASE_SHA: ${{ needs.preflight.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
+          fetch-depth: 1
+
+      - name: Validate deployment paths
+        run: |
+          set -euo pipefail
+          [[ "$APP_ROOT" =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "::error::Invalid APP_ROOT"; exit 1; }
+          [[ "$VPS_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "::error::Invalid VPS_USER"; exit 1; }
+          [[ "$VPS_PORT" =~ ^[0-9]+$ ]] || { echo "::error::Invalid VPS_PORT"; exit 1; }
+
+      - name: Verify the CI gate for this commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Manual dispatches must not bypass the regression gate.
+          conclusions=$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_SHA/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name == "CI gate") | .conclusion] | join(",")')
+          case ",$conclusions," in
+            *",success,"*) echo "CI gate is green for $RELEASE_SHA" ;;
+            *) echo "::error::No successful CI gate found for $RELEASE_SHA (found: ${conclusions:-none})."; exit 1 ;;
+          esac
+
+      - name: Configure SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          if [ -n "$VPS_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" > ~/.ssh/known_hosts 2>/dev/null
+            echo "::warning::VPS_KNOWN_HOSTS is not set — host key was fetched with ssh-keyscan."
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload release source
+        run: |
+          set -euo pipefail
+          ssh -p "$VPS_PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" "mkdir -p '$APP_ROOT/incoming/$RELEASE_SHA'"
+          rsync -az --delete --exclude-from=carbon-app/.deployignore \
+            -e "ssh -p $VPS_PORT -o BatchMode=yes" \
+            carbon-app/ "$VPS_USER@$VPS_HOST:$APP_ROOT/incoming/$RELEASE_SHA/"
+
+      - name: Deploy on VPS
+        run: |
+          set -euo pipefail
+          ssh -p "$VPS_PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
+            "APP_ROOT='$APP_ROOT' APP_NAME='carbontrack' PORT='3000' RELEASE_SHA='$RELEASE_SHA' SOURCE_DIR='$APP_ROOT/incoming/$RELEASE_SHA' bash '$APP_ROOT/incoming/$RELEASE_SHA/scripts/deploy/deploy.sh'" \
+            2>&1 | tee deploy.log
+
+      - name: Upload deployment log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-log-${{ needs.preflight.outputs.sha }}
+          path: deploy.log
+          retention-days: 30
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Deployment"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| Commit | \`$RELEASE_SHA\` |"
+            echo "| Target | \`$VPS_USER@$VPS_HOST:$APP_ROOT\` |"
+            echo "| Result | ${{ job.status }} |"
+          } >> "$GITHUB_STEP_SUMMARY"

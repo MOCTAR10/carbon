@@ -1,0 +1,9 @@
+/var/log/pm2/carbontrack-out.log /var/log/pm2/carbontrack-error.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}

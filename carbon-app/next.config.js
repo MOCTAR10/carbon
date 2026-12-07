@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   productionBrowserSourceMaps: false,
+  poweredByHeader: false,
 
   // ESLint still runs in dev / IDE — only the production build skips it.
   // We had ~50 cosmetic `react/no-unescaped-entities` errors blocking the build.

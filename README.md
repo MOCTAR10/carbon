@@ -39,6 +39,20 @@ sont téléchargeables dans l’onglet *Actions* → run → *Artifacts*.
 - branche supprimée après merge ;
 - exécution locale : voir [`carbon-app/tests/README.md`](carbon-app/tests/README.md).
 
+## Déploiement
+
+Une fois **Web CI** verte sur `main`, le workflow
+[`Deploy production`](.github/workflows/deploy.yml) (environnement protégé) déploie le commit exact :
+
+1. envoi de la source sur le VPS par SSH/rsync ;
+2. sauvegarde PostgreSQL + uploads (`shared/backups/`, rétention 14 jours) ;
+3. build de production, migrations, bascule atomique du symlink `current` ;
+4. rechargement PM2, vérification de `/api/health` et `/login` ;
+5. rollback automatique vers la release précédente si une étape échoue.
+
+Guide complet (bootstrap du VPS, secrets GitHub, sauvegardes, restauration, rollback) :
+[`carbon-app/DEPLOYMENT.md`](carbon-app/DEPLOYMENT.md).
+
 ## Développement (Windows)
 
 ```bat
@@ -47,4 +61,4 @@ start-web.bat      :: Next.js sur http://localhost:3000
 ```
 
 Guide complet de l’application web : [`carbon-app/AGENTS.md`](carbon-app/AGENTS.md).
-Déploiement PM2 / Jenkins : [`carbon-app/DEPLOYMENT.md`](carbon-app/DEPLOYMENT.md).
+Déploiement VPS / sauvegardes : [`carbon-app/DEPLOYMENT.md`](carbon-app/DEPLOYMENT.md).

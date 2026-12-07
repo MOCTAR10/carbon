@@ -1,0 +1,5 @@
+# Deployment and workflow files must be portable (LF) when checked out on Linux.
+*.sh text eol=lf
+carbon-app/scripts/deploy/* text eol=lf
+carbon-app/deploy/* text eol=lf
+.github/workflows/*.yml text eol=lf
