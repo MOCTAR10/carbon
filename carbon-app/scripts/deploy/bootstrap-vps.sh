@@ -33,8 +33,10 @@ NGINX_TEMPLATE=${NGINX_TEMPLATE:-$SCRIPT_DIR/../../deploy/nginx-carbontrack.conf
 LOGROTATE_TEMPLATE=${LOGROTATE_TEMPLATE:-$SCRIPT_DIR/../../deploy/logrotate-carbontrack}
 
 [[ "$(id -u)" -eq 0 ]] || die "bootstrap doit être exécuté en root (sudo)"
+[[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || die "DOMAIN invalide"
 [[ "$DB_NAME" =~ ^[A-Za-z0-9_]+$ ]] || die "DB_NAME invalide"
 [[ "$DB_USER" =~ ^[A-Za-z0-9_]+$ ]] || die "DB_USER invalide"
+[[ -z "$DB_PASSWORD" || "$DB_PASSWORD" =~ ^[A-Za-z0-9._-]+$ ]] || die "DB_PASSWORD invalide (caractères alphanumériques, . _ - uniquement)"
 [[ -f "$NGINX_TEMPLATE" ]] || die "template nginx introuvable : $NGINX_TEMPLATE"
 
 export DEBIAN_FRONTEND=noninteractive
