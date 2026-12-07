@@ -125,15 +125,15 @@ jobs:
       - name: Upload release source
         run: |
           set -euo pipefail
-          ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" "mkdir -p '$APP_ROOT/incoming/$RELEASE_SHA'"
+          ssh -p "$VPS_PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" "mkdir -p '$APP_ROOT/incoming/$RELEASE_SHA'"
           rsync -az --delete --exclude-from=carbon-app/.deployignore \
-            -e "ssh -p $VPS_PORT" \
+            -e "ssh -p $VPS_PORT -o BatchMode=yes" \
             carbon-app/ "$VPS_USER@$VPS_HOST:$APP_ROOT/incoming/$RELEASE_SHA/"
 
       - name: Deploy on VPS
         run: |
           set -euo pipefail
-          ssh -p "$VPS_PORT" "$VPS_USER@$VPS_HOST" \
+          ssh -p "$VPS_PORT" -o BatchMode=yes "$VPS_USER@$VPS_HOST" \
             "APP_ROOT='$APP_ROOT' APP_NAME='carbontrack' PORT='3000' RELEASE_SHA='$RELEASE_SHA' SOURCE_DIR='$APP_ROOT/incoming/$RELEASE_SHA' bash '$APP_ROOT/incoming/$RELEASE_SHA/scripts/deploy/deploy.sh'" \
             2>&1 | tee deploy.log
 
