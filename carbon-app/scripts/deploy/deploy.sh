@@ -56,6 +56,7 @@ acquire_lock "$APP_ROOT"
 
 PREVIOUS_TARGET=""
 SWITCHED=0
+PRE_PID=""
 
 rollback_release() {
   trap - EXIT
@@ -78,6 +79,9 @@ rollback_release() {
 on_exit() {
   local rc=$?
   trap - EXIT
+  if [[ -n "${PRE_PID:-}" ]]; then
+    kill "$PRE_PID" 2>/dev/null || true
+  fi
   if (( rc != 0 && SWITCHED == 1 )); then
     warn "échec après bascule — rollback automatique"
     rollback_release || true
@@ -123,6 +127,24 @@ npm prune --omit=dev --no-audit --no-fund
 # 4. Migrations avant bascule. Un échec ici laisse 'current' intact.
 log "application des migrations"
 npm run db:migrate
+
+# 4b. Smoke pré-bascule sur un port isolé : valide la release avant de toucher à la production
+# (indispensable au premier déploiement, où aucune release précédente n'existe).
+if [[ "${PRE_SWITCH_SMOKE:-1}" == "1" ]]; then
+  SMOKE_PORT=${SMOKE_PORT:-3101}
+  log "smoke pré-bascule sur 127.0.0.1:$SMOKE_PORT"
+  APP_COMMIT="$RELEASE_SHA" node node_modules/next/dist/bin/next start -p "$SMOKE_PORT" -H 127.0.0.1 &
+  PRE_PID=$!
+  if ! bash "$SCRIPT_DIR/smoke.sh" "http://127.0.0.1:$SMOKE_PORT" "$APP_NAME" "$RELEASE_SHA"; then
+    kill "$PRE_PID" 2>/dev/null || true
+    wait "$PRE_PID" 2>/dev/null || true
+    PRE_PID=""
+    die "smoke pré-bascule échoué — release non déployée, production intacte"
+  fi
+  kill "$PRE_PID" 2>/dev/null || true
+  wait "$PRE_PID" 2>/dev/null || true
+  PRE_PID=""
+fi
 
 # 5. Bascule atomique du symlink.
 if [[ -L "$CURRENT_LINK" ]]; then
