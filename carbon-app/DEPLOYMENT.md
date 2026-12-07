@@ -175,14 +175,13 @@ Test the connection:
 PGPASSWORD='REPLACE_WITH_STRONG_PASSWORD' psql -h 127.0.0.1 -U carbontrack -d carbontrack_prod -c '\dt'
 ```
 
-Run the migrations (after first deploy — see Phase 4):
+Apply the schema (after first deploy — see Phase 4). The same command now runs automatically in the
+Jenkins **Deploy: migrate database** stage, reading `shared/.env.local`:
 
 ```bash
 cd /var/www/carbontrack/current
-for sql in scripts/migrate-*.sql; do
-  PGPASSWORD='...' psql -h 127.0.0.1 -U carbontrack -d carbontrack_prod -f "$sql"
-done
-node scripts/seed-admin.js   # creates the default admin user
+npm run db:migrate            # init-db.sql + every migrate-*.sql, idempotent
+node scripts/seed-admin.js    # creates the default admin user
 ```
 
 ---

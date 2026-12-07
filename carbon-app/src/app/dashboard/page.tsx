@@ -6,14 +6,13 @@ import { toast } from 'sonner'
 import {
   Building2, ClipboardList, Plus, ArrowRight, ArrowUpRight, Leaf, Upload, Award,
   Globe2, RefreshCw, Check, FileCheck2, Link2, ShieldCheck, PencilLine, Send,
-  AlertTriangle, CalendarRange, type LucideIcon,
+  AlertTriangle, CalendarRange, CircleDot, Sparkles, type LucideIcon, X,
 } from 'lucide-react'
 import { cn, fmtCO2, fmtCO2Text, fmtDate, fmtPct, co2UnitFor, plural, SCOPES, type CO2Unit } from '@/lib/utils'
 import { sectorLabel } from '@/lib/sectors'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardContent } from '@/components/ui/card'
 import { CertStatusBadge } from '@/components/ui/badge'
-import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Stagger, Reveal } from '@/components/ui/motion'
@@ -26,8 +25,9 @@ type Assessment = {
   site_name: string; site_country: string | null
 }
 type Cert = {
-  id: number; status: string; requested_at: string; certified_at: string | null
-  certificate_number: string | null; expert_name: string | null
+  id: number; status: string; requested_at: string; attestation_at: string | null
+  reference: string | null; expert_name: string | null; audit_scheduled_date: string | null
+  ministry_avis_number: string | null
   assessment_id?: number; assessment_name: string; assessment_year: number
 }
 
@@ -49,7 +49,7 @@ const SITE_TYPE_FR: Record<string, string> = {
 const siteTypeLabel = (t: string) => SITE_TYPE_FR[t] ?? (t ? t.charAt(0).toUpperCase() + t.slice(1).replace(/_/g, ' ') : '')
 
 const ASSESSMENT_STATUS: Record<string, string> = { draft: 'Brouillon', in_progress: 'En cours', completed: 'Finalisé' }
-const LIVE = ['pending', 'assigned', 'in_progress', 'audit_done', 'submitted_to_cnc']
+const LIVE = ['pending', 'assigned', 'in_progress', 'audit_done']
 
 const num = (v: number | string | null | undefined) => parseFloat(String(v ?? 0)) || 0
 const certKey = (c: Cert) => (c.assessment_id ? `id:${c.assessment_id}` : `${c.assessment_name}|${c.assessment_year}`)
@@ -120,7 +120,7 @@ export default function DashboardPage() {
   for (const c of certifications) if (!certByBilan.has(certKey(c))) certByBilan.set(certKey(c), c)
   const latestCerts = Array.from(certByBilan.values())
   const certFor = (a: Assessment) => assessmentKeys(a).map(k => certByBilan.get(k)).find(Boolean)
-  const latestCertified = certifications.find(c => c.status === 'certified' && c.certificate_number)
+  const latestCertified = certifications.find(c => c.status === 'attestation_issued' && c.reference)
 
   const hasData = assessments.some(a => num(a.total_co2eq) > 0)
   const latestYear = byYear.find(y => y.total > 0)
@@ -141,25 +141,28 @@ export default function DashboardPage() {
   const recentUnit = maxUnit(recent.map(a => num(a.total_co2eq)))
 
   return (
-    <Stagger className="space-y-8">
+    <div className="relative">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(60%_60%_at_50%_0%,rgba(184,147,90,0.10),transparent_70%)]" />
+      <Stagger className="relative space-y-7">
 
-      {/* ── Header ── */}
+      {/* Masthead */}
       <Reveal>
-        <PageHeader
-          eyebrow={todayLabel()}
-          title={
-            <span className="flex items-center gap-4">
+        <header className="relative overflow-hidden rounded-3xl border border-ivory-300/80 bg-gradient-to-br from-white via-ivory-50 to-ivory-100/70 px-5 py-5 shadow-soft sm:px-8 sm:py-7">
+          <span aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-gold-300/80 to-transparent" />
+          <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-64 rounded-full bg-gold-200/20 blur-3xl" />
+          <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div className="flex min-w-0 items-start gap-4">
               <button
                 type="button"
                 onClick={() => logoInput.current?.click()}
                 disabled={uploading}
-                aria-label={company.logoUrl ? 'Changer le logo de l’entreprise' : 'Ajouter le logo de l’entreprise'}
-                className="group relative flex size-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-ivory-300 bg-white shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2"
+                aria-label={company.logoUrl ? 'Changer le logo de l\'entreprise' : 'Ajouter le logo de l\'entreprise'}
+                className="group relative flex size-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-gold-200 bg-white shadow-soft ring-1 ring-gold-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2"
               >
                 {company.logoUrl
                   // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={company.logoUrl} alt="" className="h-full w-full object-contain p-1.5" />
-                  : <Leaf className="size-6 text-forest-400" strokeWidth={1.6} />}
+                  ? <img src={company.logoUrl} alt="" className="h-full w-full object-contain p-2" />
+                  : <Leaf className="size-7 text-forest-400" strokeWidth={1.5} />}
                 <span className={cn(
                   'absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-forest-950/70 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100',
                   uploading && 'opacity-100',
@@ -170,32 +173,43 @@ export default function DashboardPage() {
                 </span>
               </button>
               <input ref={logoInput} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleLogoUpload} className="sr-only" tabIndex={-1} aria-hidden />
-              <span className="min-w-0 break-words">{company.name}</span>
-            </span>
-          }
-          description={
-            <>
-              {company.sector ? `${sectorLabel(company.sector)} · ` : ''}
-              {plural(sites.length, 'site')} · {plural(assessments.length, 'bilan')} carbone
-            </>
-          }
-          actions={
-            <>
+
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-700">
+                  <span aria-hidden className="h-px w-6 bg-gold-400" />
+                  Espace entreprise
+                  <span aria-hidden className="size-1 rounded-full bg-gold-300" />
+                  <span className="font-medium normal-case tracking-normal text-ink-500">{todayLabel()}</span>
+                </p>
+                <h1 className="mt-2 break-words font-display text-3xl font-normal leading-[1.05] tracking-tight text-forest-900 sm:text-[2.6rem]">
+                  {company.name}
+                </h1>
+                <p className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-ink-500">
+                  {company.sector && <span>{sectorLabel(company.sector)}</span>}
+                  {company.sector && <span aria-hidden className="size-1 rounded-full bg-ink-300" />}
+                  <span>{plural(sites.length, 'site')}</span>
+                  <span aria-hidden className="size-1 rounded-full bg-ink-300" />
+                  <span>{plural(assessments.length, 'bilan carbone', 'bilans carbone')}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 md:flex-shrink-0">
               <Button variant="outline" size="icon" onClick={() => load(true)} aria-label="Rafraîchir les données">
                 <RefreshCw className={cn(refreshing && 'animate-spin')} />
               </Button>
               {sites.length > 0 && (
-                <Button asChild>
+                <Button asChild variant="gold" size="sm">
                   <Link href="/dashboard/assessments?new=1"><Plus /> Nouveau bilan</Link>
                 </Button>
               )}
-            </>
-          }
-        />
+            </div>
+          </div>
+        </header>
       </Reveal>
 
       {!hasData ? (
-        /* ── Onboarding (no data yet) ── */
+        /* Onboarding (no data yet) */
         <Reveal><Onboarding sites={sites.length} assessments={assessments.length} next={next} /></Reveal>
       ) : (
         <>
@@ -203,21 +217,21 @@ export default function DashboardPage() {
 
           {latestYear && <Reveal><FootprintHero byYear={byYear} latest={latestYear} /></Reveal>}
           <Reveal><NextStepCard next={next} /></Reveal>
+          <Reveal><CopilotTodo /></Reveal>
         </>
       )}
 
-      {/* ── Certification pipeline (only worth it with several requests) ── */}
+      {/* Attestation pipeline (only worth it with several requests) */}
       {certifications.length > 3 && (
         <Reveal>
-          <Card className="grid grid-cols-2 divide-ivory-300 sm:grid-cols-5 sm:divide-x">
+          <Card className="grid grid-cols-2 divide-ivory-300 sm:grid-cols-3 lg:grid-cols-4 lg:divide-x">
             {[
-              { label: 'En attente',     value: certCounts.pending },
-              { label: 'Audit en cours', value: certCounts.inProgress },
-              { label: 'Déposés à la DGEPN', value: certCounts.atCnc ?? 0 },
-              { label: 'Certifiés',      value: certCounts.certified, accent: true },
-              { label: 'Refusées',       value: certCounts.rejected },
+              { label: 'Demandes reçues',   value: certCounts.pending },
+              { label: 'Audits en cours',   value: certCounts.inProgress },
+              { label: 'Dossiers complets', value: certCounts.certified, accent: true },
+              { label: 'Refusées',          value: certCounts.rejected },
             ].map(s => (
-              <div key={s.label} className="px-6 py-5">
+              <div key={s.label} className="px-4 py-4 last:col-span-2 sm:px-6 sm:py-5 sm:last:col-span-1">
                 <p className={cn('font-display text-3xl tabular-nums', s.accent ? 'text-gold-600' : 'text-forest-900')}>{s.value}</p>
                 <p className="mt-1 text-xs font-medium text-ink-500">{s.label}</p>
               </div>
@@ -226,7 +240,7 @@ export default function DashboardPage() {
         </Reveal>
       )}
 
-      {/* ── Emissions by country (headline year) ── */}
+      {/* Emissions by country (headline year) */}
       {latestYear && countryStats.length > 1 && (
         <Reveal>
           <Card>
@@ -251,11 +265,11 @@ export default function DashboardPage() {
         </Reveal>
       )}
 
-      {/* ── Lists ── */}
+      {/* Lists */}
       {sites.length > 0 && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <Reveal className="min-w-0">
-            <Card className="h-full">
+            <Card className="h-full transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lifted">
               <CardHeader eyebrow="Périmètre" title="Sites et entités" action={<SeeAll href="/dashboard/sites" />} />
               <CardContent>
                 <ul className="-mx-2">
@@ -283,7 +297,7 @@ export default function DashboardPage() {
           </Reveal>
 
           <Reveal className="min-w-0">
-            <Card className="h-full">
+            <Card className="h-full transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lifted">
               <CardHeader eyebrow="Activité" title="Bilans récents" action={<SeeAll href="/dashboard/assessments" />} />
               <CardContent>
                 {recent.length === 0 ? (
@@ -321,25 +335,25 @@ export default function DashboardPage() {
           </Reveal>
 
           <Reveal className="min-w-0">
-            <Card className="h-full">
-              <CardHeader eyebrow="Conformité" title="Certifications" action={<SeeAll href="/dashboard/certifications" />} />
+            <Card className="h-full transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lifted">
+              <CardHeader eyebrow="Conformité" title="Attestations" action={<SeeAll href="/dashboard/attestations" />} />
               <CardContent>
                 {latestCerts.length === 0 ? (
                   <EmptyState
                     icon={Award}
-                    title="Aucune certification"
-                    description="Saisissez les données d’un bilan, puis demandez sa certification."
+                    title="Aucune attestation"
+                    description="Saisissez les données d'un bilan, puis demandez son Attestation de Validation."
                   />
                 ) : (
                   <ul className="-mx-2">
                     {latestCerts.slice(0, 5).map(c => (
                       <li key={c.id}>
-                        <Link href="/dashboard/certifications" className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-ivory-100">
+                        <Link href="/dashboard/attestations" className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-ivory-100">
                           <span className={cn(
                             'flex size-9 flex-shrink-0 items-center justify-center rounded-lg',
-                            c.status === 'certified' ? 'bg-gold-50 text-gold-600' : 'bg-ivory-200 text-ink-500',
+                            c.status === 'attestation_issued' ? 'bg-gold-50 text-gold-600' : 'bg-ivory-200 text-ink-500',
                           )}>
-                            {c.status === 'certified' ? <FileCheck2 className="size-4" strokeWidth={1.8} /> : <Award className="size-4" strokeWidth={1.8} />}
+                            {c.status === 'attestation_issued' ? <FileCheck2 className="size-4" strokeWidth={1.8} /> : <Award className="size-4" strokeWidth={1.8} />}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold text-ink-800">{c.assessment_name}</span>
@@ -356,11 +370,12 @@ export default function DashboardPage() {
           </Reveal>
         </div>
       )}
-    </Stagger>
+      </Stagger>
+    </div>
   )
 }
 
-/* ─────────────────────────── Next step logic ─────────────────────────── */
+/* ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇNext step logic ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ*/
 
 type Next = {
   key: string
@@ -398,18 +413,18 @@ function nextStep(
   const live = certifications.find(c => LIVE.includes(c.status))
   if (live) {
     const ctx = `${live.assessment_name} · exercice ${live.assessment_year}`
-    const base = { key: `cert-${live.status}`, icon: ShieldCheck, eyebrow: 'Certification en cours', cert: live, context: ctx }
+    const base = { key: `cert-${live.status}`, icon: ShieldCheck, eyebrow: 'Attestation de validation en cours', cert: live, context: ctx }
     switch (live.status) {
       case 'pending':
-        return { ...base, title: 'Demande en cours d’examen', body: 'Votre demande est en cours d’examen par GreenLeaves. Un expert accrédité vous sera assigné prochainement.' }
+        return { ...base, title: "Demande reçue par Hyra Carbone", body: "Votre demande d’Attestation de Validation est en cours de traitement. Hyra Carbone planifie l’audit terrain et vous contactera." }
       case 'assigned':
-        return { ...base, title: 'Préparez l’audit terrain', body: `${live.expert_name ?? 'Votre expert'} va vous contacter pour planifier la visite. Rassemblez factures et justificatifs pour chaque source déclarée.` }
+        return { ...base, title: "Préparez l'audit terrain", body: `${live.expert_name ?? 'L’agent Hyra Carbone'} réalisera l’audit${live.audit_scheduled_date ? ` le ${new Date(live.audit_scheduled_date).toLocaleDateString('fr-FR')}` : ''}. Rassemblez factures et justificatifs pour chaque source déclarée.` }
       case 'in_progress':
-        return { ...base, title: 'Audit terrain en cours', body: `${live.expert_name ?? 'L’expert'} vérifie vos données sur site. Restez disponible pour répondre à ses questions.` }
+        return { ...base, title: "Audit terrain en cours", body: `${live.expert_name ?? "L'agent Hyra Carbone"} vérifie vos données sur site. Restez disponible pour répondre à ses questions.` }
       case 'audit_done':
-        return { ...base, title: 'Audit validé', body: 'Le dossier est en préparation pour la DGEPN. L’expert le déposera en votre nom.' }
+        return { ...base, title: "Audit terrain réalisé", body: "Hyra Carbone prépare et signe votre Attestation de Validation. Elle sera disponible ici dès sa délivrance." }
       default:
-        return { ...base, title: 'Dossier déposé à la DGEPN', body: 'Dossier déposé à la DGEPN — avis du CNC puis délivrance du certificat. Vous serez notifié dès sa délivrance.' }
+        return { ...base, title: "Attestation en cours de délivrance", body: "Votre dossier sera complet dès la délivrance de l’Attestation de Validation." }
     }
   }
 
@@ -419,32 +434,32 @@ function nextStep(
   if (num(focus.total_co2eq) <= 0) {
     return {
       key: 'data', icon: PencilLine, eyebrow: 'Prochaine étape', title: 'Saisissez vos données', context: ctx,
-      body: 'Renseignez vos consommations d’énergie, de carburant et vos achats pour calculer l’empreinte de ce bilan.',
+      body: "Renseignez vos consommations d'énergie, de carburant et vos achats pour calculer l'empreinte de ce bilan.",
       cta: { label: 'Saisir vos données', href: `/dashboard/assessments/${focus.id}` },
     }
   }
   if (cert?.status === 'rejected') {
     return {
       key: 'rejected', icon: AlertTriangle, eyebrow: 'Demande refusée', title: 'Corrigez puis soumettez à nouveau', context: ctx, cert,
-      body: 'Consultez le motif du refus, complétez vos données ou justificatifs, puis renouvelez votre demande.',
-      cta: { label: 'Voir le motif', href: '/dashboard/certifications' },
+      body: "Consultez le motif du refus, complétez vos données ou justificatifs, puis renouvelez votre demande.",
+      cta: { label: 'Voir le motif', href: '/dashboard/attestations' },
     }
   }
   if (!cert) {
     return {
-      key: 'request', icon: Send, eyebrow: 'Prochaine étape', title: 'Demandez la certification', context: ctx,
-      body: 'Votre bilan contient des données. Un expert accrédité réalisera l’audit terrain puis déposera votre dossier à la DGEPN.',
-      cta: { label: 'Demander la certification', href: `/dashboard/assessments/${focus.id}` },
+      key: 'request', icon: Send, eyebrow: 'Prochaine étape', title: 'Demandez l’Attestation de Validation', context: ctx,
+      body: "Votre bilan contient des données. Hyra Carbone planifie l’audit terrain, le réalise puis délivre votre Attestation de Validation : votre dossier sera complet.",
+      cta: { label: 'Demander l’attestation', href: `/dashboard/assessments/${focus.id}` },
     }
   }
   return {
     key: 'new-year', icon: CalendarRange, eyebrow: 'Prochaine étape', title: 'Préparez votre prochain exercice',
-    body: 'Votre dernier bilan est certifié. Ouvrez le bilan de l’exercice suivant pour suivre votre trajectoire.',
+    body: "Votre dernier bilan dispose de son Attestation de Validation. Ouvrez le bilan de l'exercice suivant pour suivre votre trajectoire.",
     cta: { label: 'Créer un bilan', href: '/dashboard/assessments?new=1' },
   }
 }
 
-/* ─────────────────────────── Blocks ─────────────────────────── */
+/* ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇBlocks ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇ*/
 
 function FootprintHero({ byYear, latest }: { byYear: YearRow[]; latest: YearRow }) {
   const prev = byYear.find(y => y.year < latest.year && y.total > 0)
@@ -462,40 +477,49 @@ function FootprintHero({ byYear, latest }: { byYear: YearRow[]; latest: YearRow 
   return (
     <section
       aria-label={`Empreinte carbone ${latest.year}`}
-      className="relative overflow-hidden rounded-3xl bg-forest-900 bg-forest-grain p-6 text-ivory-50 shadow-lifted sm:p-8"
+      className="relative overflow-hidden rounded-3xl border border-white/10 bg-forest-950 p-6 text-ivory-50 shadow-lifted sm:p-8"
     >
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-forest-grain" />
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full bg-gold-400/[0.13] blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -left-24 bottom-0 size-64 rounded-full bg-forest-400/10 blur-3xl" />
       <div className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full border border-gold-400/10" />
       <div className="pointer-events-none absolute -right-4 -top-4 size-40 rounded-full border border-gold-400/10" />
+      <span aria-hidden className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-gold-300/60 to-transparent" />
 
-      <div className="flex flex-wrap items-start justify-between gap-6">
+      <div className="relative flex flex-wrap items-start justify-between gap-6">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-300/90">Empreinte {latest.year}</p>
+          <p className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-300/90">
+            <span aria-hidden className="size-1 rounded-full bg-gold-400" />
+            Empreinte carbone
+            <span className="font-normal tracking-normal text-forest-100/45">· exercice {latest.year}</span>
+          </p>
           <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="font-display text-5xl font-light tracking-tight tabular-nums sm:text-6xl md:text-7xl">{total.value}</span>
             <span className="text-lg font-medium text-forest-100/70">{total.unit}</span>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             {delta === null || !prev ? (
-              <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-xs font-semibold text-forest-100/80">
+              <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-forest-100/80">
                 {running ? 'Exercice en cours' : prev ? `Périmètre différent de ${prev.year}` : 'Premier exercice'}
               </span>
             ) : (
               <span className={cn(
-                'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums',
+                'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums',
                 delta <= 0 ? 'bg-forest-300/15 text-forest-200' : 'bg-gold-400/15 text-gold-300',
               )}>
                 {delta <= 0 ? '▼' : '▲'} {Math.abs(delta * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %
                 <span className="sr-only">par rapport à</span>
               </span>
             )}
-            <span className="text-forest-100/60">
-              {delta !== null && prev ? `vs ${prev.year} · ` : ''}{plural(latest.assessments, 'bilan')} sur l’exercice
+            <span className="text-[11px] text-forest-100/55">
+              {delta !== null && prev ? `vs ${prev.year} · ` : ''}{plural(latest.assessments, 'bilan')} sur l'exercice
             </span>
           </div>
         </div>
 
-        {trend.length > 1 && (
+        {trend.length > 1 ? (
           <figure className="flex-shrink-0" aria-label="Évolution annuelle">
+            <figcaption className="mb-2 text-right text-[9px] font-semibold uppercase tracking-[0.16em] text-forest-100/40">Trajectoire</figcaption>
             <div className="flex h-20 items-end gap-2">
               {trend.map(y => (
                 <div key={y.year} className="flex flex-col items-center gap-1.5" title={`${y.year} : ${fmtCO2Text(y.total, trendUnit)}`}>
@@ -513,31 +537,103 @@ function FootprintHero({ byYear, latest }: { byYear: YearRow[]; latest: YearRow 
               {trend.map(y => `${y.year} : ${fmtCO2Text(y.total, trendUnit)}`).join(', ')}
             </figcaption>
           </figure>
+        ) : (
+          <aside className="hidden min-w-[220px] flex-col gap-2.5 rounded-2xl border border-white/10 bg-white/[0.035] p-4 lg:flex" aria-label="Synthèse du dossier">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-gold-300/80">Dossier</p>
+            {[
+              { label: 'Exercice', value: String(latest.year) },
+              { label: 'Périmètre', value: plural(latest.siteIds?.length ?? 1, 'site') },
+              { label: 'Bilans', value: String(latest.assessments) },
+              { label: 'Référentiel', value: 'GHG · ISO' },
+            ].map(row => (
+              <div key={row.label} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2 text-[11px] last:border-0 last:pb-0">
+                <span className="text-forest-100/45">{row.label}</span>
+                <span className="font-semibold text-ivory-50">{row.value}</span>
+              </div>
+            ))}
+          </aside>
         )}
       </div>
 
       {/* Scope split */}
-      <div className="mt-8 flex h-2.5 overflow-hidden rounded-full bg-white/10" role="img" aria-label="Répartition par scope">
+      <div className="relative mt-7 flex h-2.5 overflow-hidden rounded-full bg-white/10" role="img" aria-label="Répartition par scope">
         {SCOPES.map((s, i) => (
           <div key={s.scope} className={cn(s.onDark, 'h-full transition-all duration-700')} style={{ width: `${(scopes[i] / latest.total) * 100}%` }} />
         ))}
       </div>
-      <dl className="mt-5 grid gap-3 sm:mt-6 sm:grid-cols-3 sm:gap-4">
+
+      <dl className="relative mt-4 grid gap-2.5 sm:grid-cols-3">
         {SCOPES.map((s, i) => (
-          <div key={s.scope} className="flex items-baseline justify-between gap-3 border-b border-white/10 pb-3 last:border-0 last:pb-0 sm:block sm:border-0 sm:pb-0">
-            <dt className="min-w-0">
-              <span className="flex items-center gap-2">
-                <span className={cn('size-2 rounded-full', s.onDark)} />
-                <span className="text-xs font-semibold text-ivory-50">{s.label}</span>
-                <span className="text-xs tabular-nums text-forest-100/60">{fmtPct(scopes[i], latest.total)}</span>
+          <div key={s.scope} className="rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-3">
+            <dt className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-forest-100/80">
+                <span className={cn('size-1.5 rounded-full', s.onDark)} />
+                {s.label}
               </span>
-              <span className="mt-0.5 hidden text-[11px] text-forest-100/50 sm:block">{s.name}</span>
+              <span className="text-[10px] tabular-nums text-forest-100/50">{fmtPct(scopes[i], latest.total)}</span>
             </dt>
-            <dd className="whitespace-nowrap font-display text-lg tabular-nums sm:mt-1.5 sm:text-xl">{fmtCO2Text(scopes[i], unit)}</dd>
+            <dd className="mt-1.5 font-display text-xl tabular-nums text-ivory-50">{fmtCO2Text(scopes[i], unit)}</dd>
+            <p className="mt-0.5 text-[10px] text-forest-100/40">{s.name}</p>
           </div>
         ))}
       </dl>
+
+      <div className="relative mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/10 pt-3 text-[10px] text-forest-100/40">
+        <span>GHG Protocol</span>
+        <span aria-hidden className="size-0.5 rounded-full bg-gold-300/40" />
+        <span>ISO 14064-1</span>
+        <span aria-hidden className="size-0.5 rounded-full bg-gold-300/40" />
+        <span>ISO 14069</span>
+        <span className="ml-auto">{plural(latest.siteIds?.length ?? 1, 'site')} · {plural(latest.assessments, 'bilan')}</span>
+      </div>
     </section>
+  )
+}
+
+interface TodoItem { id: string; severity: 'warning' | 'info'; title: string; detail: string; href: string }
+
+/** Copilote reminders across sites: last month to enter, profiles to confirm, sites without a bilan */
+function CopilotTodo() {
+  const [items, setItems] = useState<TodoItem[] | null>(null)
+  const [all, setAll] = useState(false)
+  useEffect(() => {
+    fetch('/api/dashboard/copilot', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : { items: [] }))
+      .then(d => setItems(d.items ?? []))
+      .catch(() => setItems([]))
+  }, [])
+  if (!items?.length) return null
+  const shown = all ? items : items.slice(0, 4)
+  return (
+    <Card className="p-5 sm:p-6">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">
+          <Sparkles className="size-3.5" /> Copilote · À faire
+        </p>
+        <span className="text-xs text-ink-400">{plural(items.length, 'point', 'points')}</span>
+      </div>
+      <ul className="divide-y divide-ivory-200">
+        {shown.map(it => (
+          <li key={it.id}>
+            <Link href={it.href} className="group flex items-start gap-3 py-2.5">
+              {it.severity === 'warning'
+                ? <AlertTriangle className="mt-0.5 size-4 flex-shrink-0 text-amber-600" />
+                : <CircleDot className="mt-0.5 size-4 flex-shrink-0 text-forest-500" />}
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-forest-900 group-hover:underline">{it.title}</span>
+                <span className="block text-xs text-ink-500">{it.detail}</span>
+              </span>
+              <ArrowRight className="mt-0.5 size-4 flex-shrink-0 text-ink-300 transition-transform group-hover:translate-x-0.5 group-hover:text-forest-700" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {items.length > 4 && (
+        <button type="button" onClick={() => setAll(a => !a)} className="mt-1 text-xs font-semibold text-forest-700 hover:underline">
+          {all ? 'Réduire' : `Voir les ${items.length} points`}
+        </button>
+      )}
+    </Card>
   )
 }
 
@@ -545,40 +641,40 @@ function NextStepCard({ next }: { next: Next }) {
   const Icon = next.icon
   const journey = next.cert && next.cert.status !== 'rejected'
   return (
-    <Card className="p-6 sm:p-8">
-      <div className={cn('grid gap-6', !journey && 'md:grid-cols-[minmax(0,1fr)_auto] md:items-center')}>
-        <div className="flex min-w-0 items-start gap-4">
-          <span className="flex size-11 flex-shrink-0 items-center justify-center rounded-xl border border-gold-200 bg-gold-50 text-gold-600">
-            <Icon className="size-5" strokeWidth={1.7} />
+    <Card className="border-l-[3px] border-l-gold-400/80 bg-gradient-to-br from-white via-white to-ivory-50/80 p-5 sm:p-6">
+      <div className={cn('grid gap-5', !journey && 'md:grid-cols-[minmax(0,1fr)_auto] md:items-center')}>
+        <div className="flex min-w-0 items-start gap-3.5">
+          <span className="flex size-10 flex-shrink-0 items-center justify-center rounded-xl border border-gold-200 bg-gradient-to-br from-gold-50 to-white text-gold-600 shadow-soft">
+            <Icon className="size-[18px]" strokeWidth={1.7} />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">{next.eyebrow}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">{next.eyebrow}</p>
               {next.cert && <CertStatusBadge status={next.cert.status} />}
             </div>
-            <h2 className="mt-1.5 font-display text-2xl text-forest-900">{next.title}</h2>
-            {next.context && <p className="mt-1 truncate text-xs font-medium text-ink-500">{next.context}</p>}
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-600">{next.body}</p>
+            <h2 className="mt-1 font-display text-xl text-forest-900">{next.title}</h2>
+            {next.context && <p className="mt-0.5 truncate text-xs font-medium text-ink-500">{next.context}</p>}
+            <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-ink-600">{next.body}</p>
           </div>
         </div>
 
         {!journey && next.cta && (
-          <Button asChild size="lg" className="w-full md:w-auto">
+          <Button asChild size="sm" className="w-full md:w-auto">
             <Link href={next.cta.href}>{next.cta.label} <ArrowRight /></Link>
           </Button>
         )}
       </div>
 
       {journey && next.cert && (
-        <div className="mt-8 border-t border-ivory-200 pt-6">
+        <div className="mt-6 border-t border-ivory-200 pt-5">
           <CertJourney status={next.cert.status} />
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-ink-500">
               Demande du {fmtDate(next.cert.requested_at)}
               {next.cert.expert_name && <> · Expert : <span className="font-semibold text-ink-700">{next.cert.expert_name}</span></>}
             </p>
-            <Button asChild variant="outline" className="w-full sm:w-auto">
-              <Link href="/dashboard/certifications">Suivre ma demande <ArrowRight /></Link>
+            <Button asChild variant="outline" size="sm" className="w-full sm:w-auto">
+              <Link href="/dashboard/attestations">Suivre ma demande <ArrowRight /></Link>
             </Button>
           </div>
         </div>
@@ -589,9 +685,9 @@ function NextStepCard({ next }: { next: Next }) {
 
 function Onboarding({ sites, assessments, next }: { sites: number; assessments: number; next: Next }) {
   const steps = [
-    { title: 'Ajouter un site', body: 'Siège, usine, agence… le périmètre de votre bilan.', done: sites > 0 },
+    { title: 'Ajouter un site', body: 'Siège, usine, agence — le périmètre de votre bilan.', done: sites > 0 },
     { title: 'Bilan et données', body: 'Créez un bilan puis saisissez vos consommations mensuelles.', done: false, started: assessments > 0 },
-    { title: 'Certification', body: 'Audit terrain par un expert accrédité, puis certificat délivré par la DGEPN.', done: false },
+    { title: 'Attestation de Validation', body: 'Audit terrain par un agent Hyra Carbone, puis Attestation délivrée : le dossier est complet.', done: false },
   ]
   const activeIdx = steps.findIndex(s => !s.done)
   const doneCount = steps.filter(s => s.done).length
@@ -605,7 +701,7 @@ function Onboarding({ sites, assessments, next }: { sites: number; assessments: 
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-300/90">Bien démarrer · {doneCount}/3</p>
           <h2 className="mt-3 font-display text-3xl font-light leading-tight sm:text-4xl">
-            Votre bilan carbone certifié,<br className="hidden sm:block" /> en trois étapes.
+            Votre bilan carbone validé,<br className="hidden sm:block" /> en trois étapes.
           </h2>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-forest-100/70">{next.body}</p>
           {next.cta && (
@@ -653,8 +749,31 @@ function Onboarding({ sites, assessments, next }: { sites: number; assessments: 
 }
 
 function CertifiedHero({ cert }: { cert: Cert }) {
+  const storageKey = 'ct-attestation-banner-dismissed'
+  const signature = `${cert.reference ?? cert.id}|${cert.attestation_at ?? ''}`
+  const [dismissed, setDismissed] = useState(false)
+
+  useEffect(() => {
+    try {
+      setDismissed(localStorage.getItem(storageKey) === signature)
+    } catch {
+      setDismissed(false)
+    }
+  }, [signature])
+
+  const dismiss = () => {
+    try {
+      localStorage.setItem(storageKey, signature)
+    } catch { /* storage disabled: hide for this visit only */ }
+    setDismissed(true)
+    toast.success('Attestation masquée du tableau de bord', {
+      description: 'Retrouvez-la à tout moment dans le menu Attestations.',
+      action: { label: 'Ouvrir', onClick: () => { window.location.href = '/dashboard/attestations' } },
+    })
+  }
+
   const copyLink = async () => {
-    const url = `${window.location.origin}/verify/${encodeURIComponent(cert.certificate_number ?? '')}`
+    const url = `${window.location.origin}/verify/${encodeURIComponent(cert.reference ?? '')}`
     try {
       await navigator.clipboard.writeText(url)
       toast.success('Lien de vérification copié', { description: url })
@@ -663,35 +782,53 @@ function CertifiedHero({ cert }: { cert: Cert }) {
     }
   }
 
+  if (dismissed) return null
+
   return (
     <section
-      aria-label="Certificat DGEPN"
-      className="relative overflow-hidden rounded-3xl border border-gold-200 bg-gradient-to-br from-gold-50 via-ivory-50 to-white p-6 shadow-gold sm:p-8"
+      aria-label="Attestation de Validation"
+      className="relative overflow-hidden rounded-2xl border border-gold-200/70 bg-white/85 px-4 py-3.5 shadow-soft ring-1 ring-gold-100/60 backdrop-blur sm:px-5 sm:py-4"
     >
-      <div className="pointer-events-none absolute -right-10 top-1/2 size-56 -translate-y-1/2 rounded-full border border-gold-300/40" />
-      <div className="pointer-events-none absolute -right-2 top-1/2 size-36 -translate-y-1/2 rounded-full border border-gold-300/30" />
+      <span aria-hidden className="pointer-events-none absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-gradient-to-b from-gold-300 via-gold-500 to-gold-300" />
+      <span aria-hidden className="pointer-events-none absolute -right-10 top-1/2 size-36 -translate-y-1/2 rounded-full border border-gold-200/50" />
 
-      <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <div className="flex min-w-0 items-start gap-4">
-          <span className="flex size-14 flex-shrink-0 items-center justify-center rounded-2xl bg-gold-500 text-forest-950 shadow-soft">
-            <Award className="size-7" strokeWidth={1.6} />
+      <div className="relative flex flex-col gap-3.5 md:flex-row md:items-center md:justify-between">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="flex size-10 flex-shrink-0 items-center justify-center rounded-full border border-gold-300/70 bg-gold-50 text-gold-700 ring-4 ring-gold-50/80">
+            <Award className="size-[18px]" strokeWidth={1.7} />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gold-700">Bilan certifié par la DGEPN</p>
-            <p className="mt-1 break-words font-display text-xl text-forest-900 sm:text-3xl">N° {cert.certificate_number}</p>
-            <p className="mt-1 text-sm text-ink-600">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-700">Attestation de Validation délivrée</p>
+              <span className="inline-flex items-center gap-1 rounded-full bg-forest-50 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-forest-700 ring-1 ring-forest-100">
+                <Check className="size-2.5" strokeWidth={3} /> Dossier complet
+              </span>
+            </div>
+            <p className="mt-0.5 break-words font-display text-lg leading-tight text-forest-900 sm:text-xl">
+              N° de dossier <span className="font-mono text-[0.82em] tracking-tight text-forest-800">{cert.reference}</span>
+            </p>
+            <p className="mt-0.5 text-[11px] text-ink-500">
               {cert.assessment_name} · exercice {cert.assessment_year}
-              {cert.certified_at && <> · délivré le {fmtDate(cert.certified_at)}</>}
+              {cert.attestation_at && <> · délivrée le {fmtDate(cert.attestation_at)}</>}
             </p>
           </div>
         </div>
-        <div className="grid gap-2 sm:flex sm:flex-wrap md:flex-shrink-0">
-          <Button asChild variant="primary">
-            <Link href="/dashboard/certifications"><FileCheck2 /> Voir le certificat</Link>
+        <div className="flex flex-wrap items-center gap-1.5 md:flex-shrink-0">
+          <Button asChild size="sm" variant="primary">
+            <Link href="/dashboard/attestations"><FileCheck2 /> Voir l’attestation</Link>
           </Button>
-          <Button variant="outline" onClick={copyLink}>
+          <Button size="sm" variant="ghost" onClick={copyLink}>
             <Link2 /> Lien de vérification
           </Button>
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label="Masquer l’attestation du tableau de bord"
+            title="Masquer"
+            className="flex size-7 flex-shrink-0 items-center justify-center rounded-full text-ink-400 transition-colors hover:bg-ivory-100 hover:text-ink-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+          >
+            <X className="size-3.5" />
+          </button>
         </div>
       </div>
     </section>
@@ -707,7 +844,7 @@ function ErrorState({ onRetry, show }: { onRetry: () => void; show: boolean }) {
       </span>
       <h1 className="mt-4 font-display text-2xl text-forest-900">Tableau de bord indisponible</h1>
       <p className="mt-2 text-sm text-ink-500">
-        Nous n’avons pas pu charger vos données. Vérifiez votre connexion puis réessayez.
+        Nous n'avons pas pu charger vos données. Vérifiez votre connexion puis réessayez.
       </p>
       <Button className="mt-6" onClick={onRetry}><RefreshCw /> Réessayer</Button>
     </Card>

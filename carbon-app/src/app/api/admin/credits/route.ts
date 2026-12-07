@@ -21,7 +21,7 @@ async function requireAdmin() {
 
 // â”€â”€â”€ Internal reference generator â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Format: REF-{projectId:04d}-{vintageYear}-{sequence:05d}
-// This is an internal CarbonTrack tracking reference — NOT a Verra serial number.
+// This is an internal Hyra Carbone tracking reference — NOT a Verra serial number.
 // The real Verra serial (e.g. VCS-4271-2024-001) is stored in verra_credit_ref
 // and can be filled in via the link_verra action once Verra issues the credits.
 

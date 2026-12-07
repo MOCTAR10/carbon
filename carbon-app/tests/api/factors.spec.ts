@@ -66,7 +66,10 @@ test.describe('Bibliothèque de facteurs (base de données)', () => {
     expect((await company.api.get('/api/admin/emission-factors/export')).status()).toBe(403)
 
     const adm = await (await admin.get('/api/admin/emission-factors')).json()
-    expect(adm.factors.length).toBe(list.factors.length)
+    // Admin sees the same library; a parallel test may add a temporary qa_ factor between the two reads,
+    // so assert containment rather than an exact count.
+    const adminIds = new Set((adm.factors as { id: string }[]).map(f => f.id))
+    expect((list.factors as { id: string }[]).filter(f => !adminIds.has(f.id))).toEqual([])
     expect(typeof adm.usage).toBe('object')
   })
 

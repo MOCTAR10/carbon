@@ -65,7 +65,7 @@ export default function PartnerHome() {
     return (
       <div className="text-center py-20 text-gray-500">
         <p>Aucun partenaire associé à ce compte.</p>
-        <p className="text-sm mt-1">Contactez l&apos;administrateur CarbonTrack.</p>
+        <p className="text-sm mt-1">Contactez l&apos;administrateur Hyra Carbone.</p>
       </div>
     )
   }
@@ -180,7 +180,7 @@ export default function PartnerHome() {
           </div>
           <div className="flex-1">
             <p className="text-white font-bold text-sm">Mes Ventes Carbone</p>
-            <p className="text-gray-500 text-xs mt-0.5">Crédits vendus aux entreprises via CarbonTrack</p>
+            <p className="text-gray-500 text-xs mt-0.5">Crédits vendus aux entreprises via Hyra Carbone</p>
           </div>
           <ArrowUpRight className="w-4 h-4 text-gray-600 group-hover:text-blue-400 transition-colors" />
         </Link>

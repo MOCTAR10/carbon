@@ -193,15 +193,15 @@ export default function MarketPage() {
     const doc = new jsPDF()
     doc.setFillColor(16, 185, 129); doc.rect(0, 0, 210, 40, 'F')
     doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(22)
-    doc.text('CarbonTrack', 14, 20); doc.setFontSize(11); doc.setFont('helvetica', 'normal')
-    doc.text('Certificat de Compensation Carbone', 14, 32)
+    doc.text('Hyra Carbone', 14, 20); doc.setFontSize(11); doc.setFont('helvetica', 'normal')
+    doc.text('Attestation de compensation carbone', 14, 32)
     doc.setTextColor(30, 30, 30); doc.setFontSize(14); doc.setFont('helvetica', 'bold')
-    doc.text('CERTIFICAT OFFICIEL', 105, 60, { align: 'center' })
+    doc.text('ATTESTATION OFFICIELLE', 105, 60, { align: 'center' })
     doc.setFontSize(10); doc.setFont('helvetica', 'normal'); doc.setTextColor(100, 100, 100)
-    doc.text('Ce document certifie la compensation vérifiée des émissions de gaz à effet de serre.', 105, 70, { align: 'center' })
+    doc.text('Ce document atteste la compensation vérifiée des émissions de gaz à effet de serre.', 105, 70, { align: 'center' })
     doc.setDrawColor(16, 185, 129); doc.setLineWidth(0.5); doc.line(14, 78, 196, 78)
     const rows = [
-      ['N° Transaction', `#${tx.id}`], ['Projet', tx.display_name || 'Projet Certifié'],
+      ['N° Transaction', `#${tx.id}`], ['Projet', tx.display_name || 'Projet vérifié'],
       ['Type', tx.display_type || 'Reforestation'], ['Tonnes CO₂', `${tx.tons_purchased.toLocaleString('fr-FR')} tCO₂eq`],
       ['Montant', `${tx.amount_paid.toLocaleString('fr-FR')} FCFA`], ['Date', tx.date],
       ['Standard', 'VCS / Toucan Protocol TCO2'], ['Statut', 'COMPLÉTÉ ET VÉRIFIÉ'],
@@ -215,8 +215,8 @@ export default function MarketPage() {
     }
     doc.setFillColor(245, 245, 245); doc.rect(0, 255, 210, 42, 'F')
     doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor(130, 130, 130)
-    doc.text('© CarbonTrack · Toucan Protocol TCO2 · KlimaDAO Carbonmark · Polygon Network', 105, 276, { align: 'center' })
-    doc.save(`certificat-carbone-${tx.id}.pdf`)
+    doc.text('© Hyra Carbone · Toucan Protocol TCO2 · KlimaDAO Carbonmark · Polygon Network', 105, 276, { align: 'center' })
+    doc.save(`attestation-carbone-${tx.id}.pdf`)
   }
 
   // ─── PORTFOLIO ─────────────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ export default function MarketPage() {
             <Leaf className="absolute -right-8 -bottom-8 w-40 h-40 text-white/5" />
             <p className="text-gray-400 uppercase text-xs font-bold tracking-widest mb-3">Volume Compensé</p>
             <h2 className="text-6xl font-black text-emerald-400 mb-2">{portfolio.stats.totalTons.toLocaleString()} <span className="text-2xl opacity-50">T</span></h2>
-            <p className="text-gray-400 text-sm flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Certifié conforme</p>
+            <p className="text-gray-400 text-sm flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500" /> Conforme</p>
           </div>
           <div className="bg-white rounded-3xl p-8 border border-gray-100 flex flex-col justify-center">
             <p className="text-gray-500 uppercase text-xs font-bold tracking-widest mb-3">Impact Financier</p>
@@ -282,7 +282,7 @@ export default function MarketPage() {
                     <p className="font-black text-emerald-600 text-lg">+{tx.tons_purchased} <span className="text-sm">T</span></p>
                     <p className="text-gray-400 text-xs font-mono">{tx.amount_paid.toLocaleString('fr-FR')} F</p>
                   </div>
-                  <button onClick={() => handleDownloadCert(tx)} className="text-blue-600 hover:bg-blue-50 p-2.5 rounded-xl border border-blue-100 transition-colors" title="Télécharger le Certificat PDF">
+                  <button onClick={() => handleDownloadCert(tx)} className="text-blue-600 hover:bg-blue-50 p-2.5 rounded-xl border border-blue-100 transition-colors" title="Télécharger l’attestation PDF">
                     <Download className="w-5 h-5" />
                   </button>
                 </div>
@@ -368,7 +368,7 @@ export default function MarketPage() {
             <Globe className="w-4 h-4 flex-shrink-0" />
             <span className="text-sm font-bold">Source des données :</span>
           </div>
-          <span className="text-blue-600 text-sm">Crédits carbone réels — <strong>Tokens Toucan Protocol TCO2</strong> (standard VCS, certifiés sur Polygon) en vente sur <strong>KlimaDAO Carbonmark</strong>. Données live, aucune donnée fictive.</span>
+          <span className="text-blue-600 text-sm">Crédits carbone réels — <strong>Tokens Toucan Protocol TCO2</strong> (standard VCS, vérifiés sur Polygon) en vente sur <strong>KlimaDAO Carbonmark</strong>. Données live, aucune donnée fictive.</span>
         </div>
 
         {/* HORIZONTAL FILTER BAR */}
@@ -566,7 +566,7 @@ export default function MarketPage() {
           <div className="min-w-0">
             <h1 className="text-3xl font-extrabold mb-2 tracking-tight">Plateforme Carbone Mondiale</h1>
             <p className="text-emerald-100 text-sm max-w-xl">
-              {marketStats?.activeListings || '...'} projets certifiés — Tokens <strong>Toucan Protocol TCO2</strong> sur Polygon, via <strong>KlimaDAO Carbonmark</strong>.
+              {marketStats?.activeListings || '...'} projets vérifiés — Tokens <strong>Toucan Protocol TCO2</strong> sur Polygon, via <strong>KlimaDAO Carbonmark</strong>.
             </p>
             {marketStats && (
               <div className="mt-4 flex flex-wrap gap-2.5">

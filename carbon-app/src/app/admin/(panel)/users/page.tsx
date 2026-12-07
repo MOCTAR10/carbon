@@ -133,7 +133,7 @@ export default function AdminUsers() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-white">Utilisateurs</h1>
           <p className="text-gray-400 text-sm mt-1">
@@ -274,7 +274,7 @@ export default function AdminUsers() {
                   <CheckCircle className="w-4 h-4 flex-shrink-0" />{createSuccess}
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-gray-400 mb-1.5">Prénom *</label>
                   <input type="text" required placeholder="Jean"
@@ -309,7 +309,7 @@ export default function AdminUsers() {
                   </button>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium text-gray-400 mb-1.5">Téléphone</label>
                   <input type="tel" placeholder="+242 06 000 0000"

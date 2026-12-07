@@ -2,13 +2,17 @@ import { request as pwRequest } from '@playwright/test'
 import { test, expect, createSite, createAssessment, saveEntries, requestCertification, registerCompany, YEAR } from '../support/fixtures'
 import { deleteCompanies } from '../support/cleanup'
 import { db } from '../support/db'
+import { EXPERT } from '../support/data'
 import type { LibraryFactor } from '../../src/lib/factor-library'
 import {
   QUESTIONS, analyse, buildHints, buildPlan, checklist, resolveAnswers, searchFactors, replacementFor, type Context, type Quantities,
+  screenScope3, defaultScreening, scope3Hints, helpFor, companyTodo, isJustified, type TodoBilan,
 } from '../../src/lib/copilot'
 
 const ALL_MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 const monthly = (v: number, months = ALL_MONTHS) => Object.fromEntries(months.map(m => [m, v]))
+// Checks run as if the financial year were over, unless a test says otherwise
+const YEAR_OVER = new Date(YEAR + 1, 0, 15)
 const ids = (hints: { id: string }[]) => hints.map(h => h.id)
 
 test.describe('Copilote carbone — règles métier', () => {
@@ -59,7 +63,7 @@ test.describe('Copilote carbone — règles métier', () => {
     }
     const plan = buildPlan(answers, BANK, library, qty)
     const docs = ALL_MONTHS.map(m => ({ emission_factor_id: 'defra24_diesel_station_l', month: m, year: YEAR }))
-    const hints = buildHints({ plan, factors: library, qty, docs, year: YEAR, months: ALL_MONTHS, ctx: BANK })
+    const hints = buildHints({ plan, factors: library, qty, docs, year: YEAR, months: ALL_MONTHS, ctx: BANK, today: YEAR_OVER })
     const h = ids(hints)
     expect(h).toContain('gap:elec_ember_gabon')
     const spike = hints.find(x => x.id === 'spike:elec_ember_gabon:6')!
@@ -80,7 +84,7 @@ test.describe('Copilote carbone — règles métier', () => {
 
     const qty: Quantities = { elec_gabon: monthly(10), elec_ember_cameroun: monthly(10) }
     const plan = buildPlan(answers, BANK, library, qty)
-    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK })
+    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, today: YEAR_OVER })
     expect(hints.find(x => x.id === 'retired:elec_gabon')?.replacementId).toBe('elec_ember_gabon')
     expect(hints.find(x => x.id === 'country:elec_ember_cameroun')?.replacementId).toBe('elec_ember_gabon')
     // 240 kWh/year on 800 m² of offices: far below the usual range
@@ -92,10 +96,30 @@ test.describe('Copilote carbone — règles métier', () => {
     const qty: Quantities = { elec_ember_gabon: monthly(1000) } // 6,3 t
     const plan = buildPlan(answers, BANK, library, qty)
     const previous = { year: YEAR - 1, kgByFactor: { elec_gabon: 2000, r410a: 1924 } } // 2 t, fuites l'an dernier
-    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, previous })
+    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, previous, today: YEAR_OVER })
     expect(hints.find(x => x.id === 'yoy:electricity')?.title).toMatch(/\+\d+/)
     expect(ids(hints)).toContain('yoymissing:refrigerants')
     expect(ids(hints)).not.toContain('missing:refrigerants')
+  })
+
+  test('exercice en cours : seuls les mois écoulés sont attendus et comparés', () => {
+    const answers = resolveAnswers({}, BANK)
+    const nineMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    const qty: Quantities = { elec_ember_gabon: monthly(1000, nineMonths) }
+    const plan = buildPlan(answers, BANK, library, qty)
+    // Same consumption as last year, month by month: no "-25 %" just because the year is not over
+    const kgLastYear = 1000 * library.find(f => f.id === 'elec_ember_gabon')!.factorTotal
+    const previous = { year: YEAR - 1, kgByFactor: { elec_ember_gabon: kgLastYear * 12 }, kgByMonth: { elec_ember_gabon: monthly(kgLastYear) } }
+    const midOctober = new Date(YEAR, 9, 15)
+    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, previous, today: midOctober })
+    expect(ids(hints)).not.toContain('gap:elec_ember_gabon')
+    expect(ids(hints)).not.toContain('yoy:electricity')
+    // September left empty: now it is missing
+    const late = buildHints({ plan, factors: library, qty: { elec_ember_gabon: monthly(1000, nineMonths.slice(0, 8)) }, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, today: midOctober })
+    expect(late.find(x => x.id === 'gap:elec_ember_gabon')?.title).toContain('1 mois')
+    // A drop on the same months is still caught, with the period named
+    const half = buildHints({ plan, factors: library, qty: { elec_ember_gabon: monthly(400, nineMonths) }, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, previous, today: midOctober })
+    expect(half.find(x => x.id === 'yoy:electricity')?.title).toContain('(janvier à septembre)')
   })
 
   test('analyse : incertitude GIEC approche 1 et postes significatifs', () => {
@@ -130,6 +154,102 @@ test.describe('Copilote carbone — règles métier', () => {
     expect(searchFactors('bouteille gaz', active).some(f => f.id === 'defra24_butane_kg')).toBe(true)
     expect(searchFactors('torchere', active).some(f => f.subcategory === 'flaring_venting')).toBe(true)
     expect(searchFactors('electricite gabon', active).map(f => f.id)).toContain('elec_ember_gabon')
+  })
+})
+
+test.describe('Copilote carbone — scope 3, secteurs, rappels', () => {
+  let library: LibraryFactor[]
+  test.beforeAll(async ({ baseURL }) => {
+    const c = await registerCompany(baseURL!)
+    library = (await (await c.api.get('/api/emission-factors')).json()).factors
+    await c.api.dispose()
+    await deleteCompanies([c.companyId])
+  })
+  const BANK: Context = { sector: 'banque', siteType: 'bureau', country: 'Gabon', surface: 800 }
+  const FARM: Context = { sector: 'agriculture', siteType: 'exploitation_agricole', country: 'Gabon', surface: null }
+
+  test('scope 3 : 15 catégories, pertinence par secteur, quantification automatique, exclusions justifiées', () => {
+    const qty: Quantities = { defra24_diesel_station_l: monthly(100), defra24_flight_economy_pkm: { 3: 5000 } }
+    const rows = screenScope3(BANK, library, qty, defaultScreening(BANK))
+    expect(rows).toHaveLength(15)
+    const row = (n: number) => rows.find(r => r.cat.n === n)!
+    // Banks: financed emissions are relevant, processing of sold products is not
+    expect(row(15).relevant).toBe(true)
+    expect(row(10)).toMatchObject({ relevant: false, status: 'excluded' })
+    // Category 3 comes from the upstream of the diesel, category 6 from the flights
+    expect(row(3).status).toBe('quantified')
+    expect(row(3).kg).toBeCloseTo(1200 * library.find(f => f.id === 'defra24_diesel_station_l')!.factorUpstream, 0)
+    expect(row(6).status).toBe('quantified')
+    expect(row(15).status).toBe('undecided')
+    expect(scope3Hints(rows).map(h => h.id)).toContain('scope3:15')
+
+    const answers = resolveAnswers({}, BANK)
+    const plan = buildPlan(answers, BANK, library, qty)
+    const scope3Item = () => checklist({ profileConfirmed: true, plan, hints: [], saved: true, hasData: true, hasPrevious: false, scope3: screened }).find(i => i.id === 'scope3')!
+    let screened = rows
+    expect(scope3Item().ok).toBe(false)
+    // A relevant category excluded without justification stays open
+    const all = Object.fromEntries(rows.filter(r => r.status === 'undecided').map(r => [r.cat.n, { status: 'excluded' as const, reason: 'no_data' as const }]))
+    screened = screenScope3(BANK, library, qty, { ...defaultScreening(BANK), ...all })
+    expect(screened.find(r => r.cat.n === 15)!.needsNote).toBe(true)
+    expect(scope3Item().ok).toBe(false)
+    const justified = Object.fromEntries(Object.entries(all).map(([n, d]) => [n, { ...d, note: 'Estimation en cours avec la méthode PCAF.' }]))
+    screened = screenScope3(BANK, library, qty, { ...defaultScreening(BANK), ...justified })
+    expect(scope3Item().ok).toBe(true)
+  })
+
+  test('justifications : une alerte expliquée à l’expert est levée, un justificatif manquant non', () => {
+    const answers = resolveAnswers({}, BANK)
+    const qty: Quantities = { elec_ember_gabon: monthly(4000, [1, 2, 3, 4, 5, 6, 7, 8, 9]) }
+    const plan = buildPlan(answers, BANK, library, qty)
+    const hints = buildHints({ plan, factors: library, qty, docs: [], year: YEAR, months: ALL_MONTHS, ctx: BANK, today: YEAR_OVER })
+    expect(ids(hints)).toEqual(expect.arrayContaining(['gap:elec_ember_gabon', 'proof:elec_ember_gabon']))
+    const notes = {
+      'gap:elec_ember_gabon': { text: 'Agence fermée d’octobre à décembre (travaux).', at: '2026-01-10' },
+      'proof:elec_ember_gabon': { text: 'Factures perdues', at: '2026-01-10' },
+    }
+    expect(isJustified('gap:elec_ember_gabon', notes)).toBe(true)
+    expect(isJustified('proof:elec_ember_gabon', notes)).toBe(false)
+    const items = checklist({ profileConfirmed: true, plan, hints, saved: true, hasData: true, hasPrevious: false, notes })
+    expect(items.find(i => i.id === 'months')!.ok).toBe(true)
+    expect(items.find(i => i.id === 'proofs')!.ok).toBe(false)
+  })
+
+  test('secteurs : questions, aide et facteurs adaptés (agriculture, SF₆, aviation)', () => {
+    const farm = resolveAnswers({}, FARM)
+    expect(farm).toMatchObject({ farming: true, livestock: true, flaring: false, sf6: false })
+    const plan = buildPlan(farm, FARM, library, { ipcc_fert_n_kg: { 1: 2000 } })
+    const fert = plan.find(p => p.id === 'fertilisers')!
+    expect(fert.covered).toBe(true)
+    expect(fert.factors.map(f => f.id)).toEqual(expect.arrayContaining(['ipcc_fert_n_kg', 'ipcc_urea_t', 'ipcc_ag_lime_t']))
+    expect(plan.find(p => p.id === 'livestock')!.factors.map(f => f.id)).toContain('ipcc_cattle_af_head')
+    // Factors the library tags for the sector are offered and marked
+    expect(plan.find(p => p.id === 'effluents')!.forSector).toContain('pome_open_lagoon_ffb')
+    expect(helpFor(QUESTIONS.find(q => q.id === 'generator')!, { ...BANK, sector: 'telecom' })).toMatch(/sites radio/)
+
+    // Jet fuel is aviation, not road vehicles; SF₆ is not an air-conditioning refrigerant
+    const OIL: Context = { sector: 'petrole_gaz', siteType: 'chantier', country: 'Gabon', surface: null }
+    const oil = buildPlan(resolveAnswers({}, OIL), OIL, library, { defra24_jet_fuel_l: monthly(800), defra24_sf6: { 4: 2 } })
+    expect(oil.find(p => p.id === 'aviation')!.covered).toBe(true)
+    expect(oil.find(p => p.id === 'vehicles')!.covered).toBe(false)
+    expect(oil.find(p => p.id === 'sf6')!.covered).toBe(true)
+    expect(oil.find(p => p.id === 'refrigerants')?.covered ?? false).toBe(false)
+  })
+
+  test('à faire : mois écoulé à saisir, profil à confirmer, site sans bilan, approches différentes', () => {
+    const base = { name: 'Exercice', year: YEAR, months: ALL_MONTHS, approach: 'operational_control', locked: false, profiled: true }
+    const bilans: TodoBilan[] = [
+      { ...base, id: 1, siteId: 10, siteName: 'Siège', filled: { elec_ember_gabon: [1, 2, 3, 4, 5, 6, 7, 8], defra24_flight_economy_pkm: [2] } },
+      { ...base, id: 2, siteId: 11, siteName: 'Agence Port-Gentil', profiled: false, approach: 'financial_control', filled: {} },
+      { ...base, id: 3, siteId: 12, siteName: 'Dépôt', locked: true, filled: { elec_ember_gabon: [1] } },
+    ]
+    const sites = [{ id: 10, name: 'Siège' }, { id: 11, name: 'Agence Port-Gentil' }, { id: 12, name: 'Dépôt' }, { id: 13, name: 'Base Gamba' }]
+    const items = companyTodo({ bilans, sites, factors: library, today: new Date(YEAR, 9, 15) }) // 15 octobre : septembre est dû
+    expect(ids(items).sort()).toEqual([`approach:${YEAR}`, 'month:1', 'profile:2', `site:13:${YEAR}`].sort())
+    expect(items.find(i => i.id === 'month:1')!.title).toMatch(/septembre/)
+    // Flights are not a monthly consumption; a locked bilan asks for nothing
+    expect(items.find(i => i.id === 'month:1')!.detail).not.toMatch(/vol|avion/i)
+    expect(items.find(i => i.id === `site:13:${YEAR}`)!.href).toBe('/dashboard/assessments?new=1&site=13')
   })
 })
 
@@ -200,5 +320,50 @@ test.describe('Copilote carbone — API', () => {
 
     // Nothing left to move
     expect((await company.api.post('/api/emissions/replace', { data: body })).status()).toBe(404)
+  })
+
+  test('scope 3 et justifications : enregistrement validé, isolement, vus par l’expert', async ({ company, otherCompany, admin, expert }) => {
+    const site = await createSite(company.api)
+    const asmt = await createAssessment(company.api, site.id)
+    const url = `/api/assessments/${asmt.id}/profile`
+    await company.api.put(url, { data: { answers: { grid: true } } })
+
+    expect((await company.api.put(url, { data: { scope3: { 15: { status: 'excluded' } } } })).status()).toBe(400) // motif requis
+    const put = await company.api.put(url, { data: {
+      scope3: { 15: { status: 'excluded', reason: 'not_applicable', note: 'Aucun investissement' }, 8: { status: 'to_quantify' }, 99: { status: 'excluded', reason: 'no_data' } },
+      notes: { 'gap:elec_ember_gabon': { text: 'Site fermé en décembre', title: 'Électricité : 1 mois sans donnée' }, 'proof:x': 'non', 'gap:y': '  ' },
+    } })
+    expect(put.status(), await put.text()).toBe(200)
+    const p = await (await company.api.get(url)).json()
+    // Answers kept, unknown categories and non-justifiable alerts dropped
+    expect(p).toMatchObject({ confirmed: true, scope3Saved: true, answers: { grid: true } })
+    expect(Object.keys(p.scope3).sort()).toEqual(['15', '8'])
+    expect(Object.keys(p.notes)).toEqual(['gap:elec_ember_gabon'])
+    expect(p.notes['gap:elec_ember_gabon']).toMatchObject({ text: 'Site fermé en décembre', title: 'Électricité : 1 mois sans donnée' })
+    expect((await otherCompany.api.put(url, { data: { notes: {} } })).status()).toBe(404)
+
+    // The expert reads the screening and the justifications
+    await saveEntries(company.api, asmt.id, [{ emissionFactorId: 'elec_ember_gabon', quantity: 100, month: 1, year: YEAR }])
+    const cert = await requestCertification(company.api, asmt.id)
+    const expertId = (await db.query('SELECT id FROM users WHERE email = $1', [EXPERT.email])).rows[0].id
+    expect((await admin.patch(`/api/admin/certifications/${cert.id}`, { data: { action: 'assign', expertUserId: expertId } })).status()).toBe(200)
+    const dossier = await expert.get(`/api/expert/certifications/${cert.id}`)
+    expect(dossier.status(), await dossier.text()).toBe(200)
+    const review = (await dossier.json()).copilot
+    expect(review.scope3Validated).toBe(true)
+    expect(review.scope3.find((r: { n: number }) => r.n === 15)).toMatchObject({ status: 'excluded', reason: 'Sans objet pour notre activité', note: 'Aucun investissement' })
+    expect(review.notes).toEqual([expect.objectContaining({ title: 'Électricité : 1 mois sans donnée', text: 'Site fermé en décembre' })])
+  })
+
+  test('tableau de bord : rappels du Copilote sur tous les sites', async ({ company, otherCompany }) => {
+    const site = await createSite(company.api)
+    const other = await createSite(company.api)
+    await createAssessment(company.api, site.id)
+    const res = await company.api.get('/api/dashboard/copilot')
+    expect(res.status()).toBe(200)
+    const items: { id: string }[] = (await res.json()).items
+    expect(ids(items)).toEqual(expect.arrayContaining([`site:${other.id}:${YEAR}`]))
+    const theirs: { id: string }[] = (await (await otherCompany.api.get('/api/dashboard/copilot')).json()).items
+    expect(theirs.some(i => i.id.includes(`:${other.id}:`))).toBe(false)
   })
 })

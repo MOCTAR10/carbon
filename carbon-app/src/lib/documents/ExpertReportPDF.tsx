@@ -545,7 +545,7 @@ function SecondaryHeader({ data }: { data: ExpertReportData }) {
         <CompanyLogoSmall dataUrl={data.companyLogoDataUrl} name={data.companyName} />
         <View>
           <Text style={styles.brandName}>{sanitize(data.companyName)}</Text>
-          <Text style={styles.brandSub}>Rapport d'Audit Expert GreenLeaves — {data.missionNumber}</Text>
+          <Text style={styles.brandSub}>Rapport d'audit terrain Hyra Carbone — {data.missionNumber}</Text>
         </View>
       </View>
       <View style={styles.headerSimpleRight}>
@@ -559,7 +559,7 @@ function SecondaryHeader({ data }: { data: ExpertReportData }) {
 function CertifiedWatermark() {
   return (
     <View style={styles.watermark} fixed>
-      <Text style={styles.watermarkText}>CERTIFIE</Text>
+      <Text style={styles.watermarkText}>VALIDE</Text>
     </View>
   )
 }
@@ -569,18 +569,18 @@ function CertifiedRibbon({ data }: { data: ExpertReportData }) {
     <View style={styles.certifiedRibbon} fixed>
       <View style={styles.certifiedRibbonLeft}>
         <View style={styles.certifiedBadge}>
-          <Text style={styles.certifiedBadgeText}>CERTIFIE</Text>
+          <Text style={styles.certifiedBadgeText}>VALIDE</Text>
         </View>
         <View>
-          <Text style={styles.certifiedRibbonTitle}>RAPPORT CERTIFIE GREENLEAVES</Text>
+          <Text style={styles.certifiedRibbonTitle}>RAPPORT D'AUDIT VALIDE - HYRA CARBONE</Text>
           <Text style={styles.certifiedRibbonSub}>
-            Document officiel validé par l'autorité de certification
+            Audit terrain réalisé par un agent Hyra Carbone
           </Text>
         </View>
       </View>
       <View style={styles.certifiedRibbonRight}>
-        <Text style={styles.certifiedRibbonNumber}>N° {sanitize(data.certificateNumber)}</Text>
-        <Text style={styles.certifiedRibbonDate}>Délivré le {fmtDate(data.certifiedAt)}</Text>
+        <Text style={styles.certifiedRibbonNumber}>Dossier N° {sanitize(data.certificateNumber)}</Text>
+        <Text style={styles.certifiedRibbonDate}>Attestation délivrée le {fmtDate(data.certifiedAt)}</Text>
       </View>
     </View>
   )
@@ -603,17 +603,17 @@ function CertifiedStamp({ data }: { data: ExpertReportData }) {
         <Text style={styles.certifiedStampSealLabel}>OFFICIEL</Text>
       </View>
       <View style={styles.certifiedStampBody}>
-        <Text style={styles.certifiedStampTitle}>BILAN CARBONE CERTIFIE</Text>
+        <Text style={styles.certifiedStampTitle}>BILAN CARBONE VALIDE</Text>
         <Text style={styles.certifiedStampSubtitle}>
           {sanitize(data.companyName)} — Exercice {data.assessmentYear}
         </Text>
         <View style={styles.certifiedStampMeta}>
           <View>
-            <Text style={styles.certifiedStampMetaLabel}>N° DE CERTIFICAT</Text>
+            <Text style={styles.certifiedStampMetaLabel}>N° DE DOSSIER</Text>
             <Text style={styles.certifiedStampMetaValue}>{sanitize(data.certificateNumber)}</Text>
           </View>
           <View>
-            <Text style={styles.certifiedStampMetaLabel}>DATE DE CERTIFICATION</Text>
+            <Text style={styles.certifiedStampMetaLabel}>DATE DE L'ATTESTATION</Text>
             <Text style={styles.certifiedStampMetaValue}>{fmtDate(data.certifiedAt)}</Text>
           </View>
           <View>
@@ -849,7 +849,7 @@ export function ExpertReportDocument({ data }: { data: ExpertReportData }) {
   const op  = cl.opinion
 
   const glLogo = data.greenLeavesLogoDataUrl
-  const isCertified = data.status === 'certified'
+  const isCertified = ['attestation_issued', 'certified'].includes(data.status ?? '')
 
   // Derived: top emitters + by-category (computed from entries when present)
   const allEntries = data.entries ?? []
@@ -894,14 +894,14 @@ export function ExpertReportDocument({ data }: { data: ExpertReportData }) {
             <GlLogo dataUrl={glLogo} size="large" />
             <View style={styles.brandBlock}>
               <Text style={styles.brandName}>GreenLeaves</Text>
-              <Text style={styles.brandSub}>Certification GES officielle — Republique Gabonaise</Text>
+              <Text style={styles.brandSub}>Bilan GES &amp; Attestation de Validation — République Gabonaise</Text>
             </View>
           </View>
 
           {/* Center: document info */}
           <View style={styles.headerCenter}>
             <Text style={styles.docTitle}>
-              {isCertified ? "CERTIFIE" : "RAPPORT D'AUDIT EXPERT"}
+              {isCertified ? "RAPPORT VALIDE" : "RAPPORT D'AUDIT TERRAIN"}
             </Text>
             <Text style={styles.docSub}>Mission N° {data.missionNumber}</Text>
             <Text style={styles.docSub}>Date : {fmtDate(data.reportDate)}</Text>
@@ -1401,14 +1401,14 @@ export function ExpertReportDocument({ data }: { data: ExpertReportData }) {
               <Text style={styles.signatureLabel}>Fait a Libreville, le {fmtDate(op.expert_signature_date || data.reportDate)}</Text>
               <Text style={{ height: 28 }} />
               <Text style={styles.signatureName}>{sanitize(data.expertName)}</Text>
-              <Text style={styles.signatureLabel}>Expert GreenLeaves — Auditeur certifie</Text>
+              <Text style={styles.signatureLabel}>Agent Hyra Carbone — Auditeur terrain</Text>
             </View>
 
             <View style={styles.signatureBox}>
-              <Text style={styles.signatureLabel}>Pour GreenLeaves</Text>
+              <Text style={styles.signatureLabel}>Pour Hyra Carbone</Text>
               <Text style={{ height: 28 }} />
-              <Text style={styles.signatureName}>Direction de la Certification</Text>
-              <Text style={styles.signatureLabel}>Autorite de certification agreee</Text>
+              <Text style={styles.signatureName}>Direction Technique</Text>
+              <Text style={styles.signatureLabel}>Attestation de Validation</Text>
             </View>
           </View>
 

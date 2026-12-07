@@ -8,7 +8,7 @@ interface Props {
   label?: string
   /** Override the default Leaf icon with a custom image (e.g. a partner logo) */
   logoUrl?: string
-  /** Override the default "CarbonTrack" brand text */
+  /** Override the default "Hyra Carbone" brand text */
   brand?: string
 }
 
@@ -25,7 +25,7 @@ export default function LoadingScreen({ theme = 'dark', label = 'Chargement...',
               : <Leaf className="size-6 text-gold-300" strokeWidth={1.8} />}
           </div>
           <div className="text-center">
-            <p className="font-display text-xl text-forest-900">{brand || 'CarbonTrack'}</p>
+            <p className="font-display text-xl text-forest-900">{brand || 'Hyra Carbone'}</p>
             <p className="mt-1 text-xs text-ink-400">{label}</p>
           </div>
           <div className="h-0.5 w-32 overflow-hidden rounded-full bg-ivory-300">
@@ -63,7 +63,7 @@ export default function LoadingScreen({ theme = 'dark', label = 'Chargement...',
 
         {/* Brand */}
         <div className="text-center">
-          <p className={`text-base font-bold text-white`}>{brand || 'CarbonTrack'}</p>
+          <p className={`text-base font-bold text-white`}>{brand || 'Hyra Carbone'}</p>
           <p className={`text-xs mt-0.5 ${text}`}>{label}</p>
         </div>
 

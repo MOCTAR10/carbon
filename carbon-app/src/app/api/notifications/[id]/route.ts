@@ -4,7 +4,7 @@ import { query } from '@/lib/db'
 
 function portalFrom(req: NextRequest) {
   const p = req.nextUrl.searchParams.get('portal')
-  if (p === 'admin' || p === 'expert') return p
+  if (p === 'admin' || p === 'expert' || p === 'ministry') return p
   return 'user' as const
 }
 

@@ -55,7 +55,7 @@ export default function AdminLoginPage() {
             <Leaf className="w-9 h-9 text-white" />
           </div>
           <h1 className="text-xl font-bold text-white">Portail Administrateur</h1>
-          <p className="text-gray-500 text-sm mt-1">CarbonTrack · Accès restreint</p>
+          <p className="text-gray-500 text-sm mt-1">Hyra Carbone · Accès restreint</p>
         </div>
 
         {error && (
@@ -125,7 +125,7 @@ export default function AdminLoginPage() {
 
         <div className="text-center mt-6 space-y-2">
           <p className="text-xs text-gray-600">
-            Accès réservé aux administrateurs CarbonTrack
+            Accès réservé aux administrateurs Hyra Carbone
           </p>
           <div className="inline-flex items-center gap-1.5 text-[10px] text-gray-600">
             <svg className="w-3 h-3 rounded-sm" viewBox="0 0 3 2">

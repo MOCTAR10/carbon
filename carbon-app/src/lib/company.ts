@@ -2,19 +2,35 @@
 import { NextResponse } from 'next/server'
 import { query } from '@/lib/db'
 import { getSession } from '@/lib/auth'
+import { normalizeSubscriptionStatus, type SubscriptionStatus } from '@/lib/subscription-status'
 
-export type CompanySession = { userId: number; email: string; companyId: number; role: 'user' }
+export type CompanySession = {
+  userId: number
+  email: string
+  companyId: number
+  role: 'user'
+  subscriptionStatus: SubscriptionStatus
+}
 
 /** Company session or null: the `token` cookie must belong to a company user with a company. */
 export async function getCompanySession(): Promise<CompanySession | null> {
   const s = await getSession()
   if (!s || s.role !== 'user' || !s.companyId) return null
-  return s as CompanySession
+  const c = await query('SELECT subscription_status FROM companies WHERE id = $1', [s.companyId]).catch(() => ({ rows: [] as any[] }))
+  const subscriptionStatus = normalizeSubscriptionStatus(c.rows[0]?.subscription_status)
+  return { ...(s as any), subscriptionStatus }
 }
 
-export const unauthorized = () => NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+export const unauthorized = () => NextResponse.json({ error: 'Non authentifi?' }, { status: 401 })
+export const suspendedResponse = () =>
+  NextResponse.json({ error: 'Acc?s temporairement suspendu. Contactez l?administration.', code: 'subscription_suspended' }, { status: 403 })
 
-/** Strict positive integer id ("12" → 12; "12abc", " 12", "-1" → null). */
+export function ensureNotSuspended(session: CompanySession) {
+  if (session.subscriptionStatus === 'suspended') return suspendedResponse()
+  return null
+}
+
+/** Strict positive integer id ("12" ? 12; "12abc", " 12", "-1" ? null). */
 export function parseId(v: unknown): number | null {
   if (typeof v === 'number') return Number.isInteger(v) && v > 0 ? v : null
   if (typeof v !== 'string' || !/^\d{1,10}$/.test(v)) return null
@@ -47,6 +63,6 @@ export async function certificationLock(assessmentId: number): Promise<string | 
 
 export const lockedResponse = () =>
   NextResponse.json(
-    { error: 'Ce bilan est en cours de certification : ses données sont verrouillées.' },
+    { error: 'Ce bilan fait l’objet d’une demande d’attestation : ses données sont verrouillées.' },
     { status: 409 }
   )

@@ -45,7 +45,7 @@ function buildHtml(p: VVBEmailPayload): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Demande de vérification — CarbonTrack</title>
+  <title>Demande de vérification — Hyra Carbone</title>
 </head>
 <body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;">
 
@@ -80,7 +80,7 @@ function buildHtml(p: VVBEmailPayload): string {
               </p>
 
               <p style="color:#374151;font-size:14px;line-height:1.6;margin:0 0 20px;">
-                La plateforme <strong>CarbonTrack</strong> vous contacte au nom du partenaire
+                La plateforme <strong>Hyra Carbone</strong> vous contacte au nom du partenaire
                 <strong>${p.partnerName}</strong> pour vous soumettre une demande de vérification / validation
                 d'un projet carbone dans le cadre du standard <strong>${standardLabel[p.standard] ?? p.standard}</strong>.
               </p>
@@ -143,7 +143,7 @@ function buildHtml(p: VVBEmailPayload): string {
                 <tr>
                   <td style="background:#15803d;border-radius:6px;padding:12px 24px;">
                     <a href="${appUrl}" style="color:#fff;font-size:14px;font-weight:bold;text-decoration:none;">
-                      Accéder à la plateforme CarbonTrack →
+                      Accéder à la plateforme Hyra Carbone →
                     </a>
                   </td>
                 </tr>
@@ -151,13 +151,13 @@ function buildHtml(p: VVBEmailPayload): string {
 
               <p style="color:#374151;font-size:14px;margin:0 0 4px;">Cordialement,</p>
               <p style="color:#111827;font-size:14px;font-weight:bold;margin:0 0 4px;">
-                ${p.adminName ?? 'L\'équipe CarbonTrack'}
+                ${p.adminName ?? 'L\'équipe Hyra Carbone'}
               </p>
-              <p style="color:#6b7280;font-size:12px;margin:0;">CarbonTrack — Plateforme MRV Carbone · Gabon</p>
+              <p style="color:#6b7280;font-size:12px;margin:0;">Hyra Carbone — Plateforme MRV Carbone · Gabon</p>
 
               <hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0;" />
               <p style="color:#9ca3af;font-size:11px;margin:0;line-height:1.5;">
-                Cet email a été envoyé automatiquement par la plateforme CarbonTrack.
+                Cet email a été envoyé automatiquement par la plateforme Hyra Carbone.
                 Les documents joints sont générés à partir des données saisies par le partenaire.
                 Référence interne : projet #${p.projectId}
               </p>
@@ -176,12 +176,12 @@ function buildHtml(p: VVBEmailPayload): string {
 // ─── Plain text fallback ──────────────────────────────────────────────────────
 
 function buildText(p: VVBEmailPayload): string {
-  return `Demande de vérification — CarbonTrack
+  return `Demande de vérification — Hyra Carbone
 ======================================
 
 ${p.vvbContact ? `Cher/Chère ${p.vvbContact},` : 'Madame, Monsieur,'}
 
-La plateforme CarbonTrack vous contacte au nom de ${p.partnerName} pour une demande de vérification du projet suivant :
+La plateforme Hyra Carbone vous contacte au nom de ${p.partnerName} pour une demande de vérification du projet suivant :
 
 Projet   : ${p.projectTitle}
 Méthode  : ${p.methodologyCode}
@@ -193,8 +193,8 @@ Documents joints : PDD${p.monitoringData ? ', Rapport de Surveillance MRV' : ''}
 Pourriez-vous nous confirmer votre disponibilité et vos conditions ?
 
 Cordialement,
-${p.adminName ?? "L'équipe CarbonTrack"}
-CarbonTrack — Plateforme MRV Carbone · Gabon`
+${p.adminName ?? "L'équipe Hyra Carbone"}
+Hyra Carbone — Plateforme MRV Carbone · Gabon`
 }
 
 // ─── Main send function ───────────────────────────────────────────────────────
@@ -233,7 +233,7 @@ export async function sendVVBDocumentEmail(payload: VVBEmailPayload): Promise<VV
 
   const sent = await sendMail({
     to:          `${payload.vvbContact ? payload.vvbContact + ' <' + payload.vvbEmail + '>' : payload.vvbEmail}`,
-    subject:     `[CarbonTrack] Demande de vérification — ${payload.projectTitle} (${payload.methodologyCode})`,
+    subject:     `[Hyra Carbone] Demande de vérification — ${payload.projectTitle} (${payload.methodologyCode})`,
     html:        buildHtml(payload),
     text:        buildText(payload),
     attachments: attachments.map(a => ({

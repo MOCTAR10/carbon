@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { Leaf, ArrowLeft, FileText } from 'lucide-react'
 
 export const metadata = {
-  title: 'Conditions Générales d\'Utilisation — CarbonTrack',
-  description: 'CGU complètes de CarbonTrack, conformes à la loi n°025/2023 du Gabon relative à la protection des données à caractère personnel.',
+  title: 'Conditions Générales d\'Utilisation — Hyra Carbone',
+  description: 'CGU complètes de Hyra Carbone, conformes à la loi n°025/2023 du Gabon relative à la protection des données à caractère personnel.',
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -45,7 +45,7 @@ export default function ConditionsPage() {
             <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center">
               <Leaf className="w-4 h-4 text-white" />
             </div>
-            <span className="font-bold text-gray-900">CarbonTrack</span>
+            <span className="font-bold text-gray-900">Hyra Carbone</span>
           </Link>
         </div>
       </header>
@@ -66,7 +66,7 @@ export default function ConditionsPage() {
         <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
           <Section title="Article 1 — Définitions">
             <UL>
-              <li><strong>Plateforme</strong> : l&apos;application web CarbonTrack accessible à l&apos;adresse définie par GreenLeaves SARL.</li>
+              <li><strong>Plateforme</strong> : l&apos;application web Hyra Carbone accessible à l&apos;adresse définie par GreenLeaves SARL.</li>
               <li><strong>Éditeur</strong> : GreenLeaves SARL, société responsable de l&apos;édition et de l&apos;exploitation de la Plateforme.</li>
               <li><strong>Utilisateur</strong> : toute personne morale, représentée par une personne physique dûment habilitée, qui crée un compte et utilise la Plateforme.</li>
               <li><strong>Services</strong> : ensemble des fonctionnalités proposées (gestion de bilans carbone, suivi de dossiers, interface Expert/VVB, etc.).</li>
@@ -78,7 +78,7 @@ export default function ConditionsPage() {
 
           <Section title="Article 2 — Objet">
             <p>
-              Les présentes CGU ont pour objet de définir les conditions d&apos;accès, d&apos;inscription, d&apos;utilisation et de résiliation des Services proposés par CarbonTrack. Elles régissent les relations contractuelles entre l&apos;Éditeur et l&apos;Utilisateur.
+              Les présentes CGU ont pour objet de définir les conditions d&apos;accès, d&apos;inscription, d&apos;utilisation et de résiliation des Services proposés par Hyra Carbone. Elles régissent les relations contractuelles entre l&apos;Éditeur et l&apos;Utilisateur.
             </p>
             <p>
               Les Services visent à faciliter la mesure, la déclaration, le suivi, la validation et la vérification des bilans carbone, conformément aux référentiels GHG Protocol, ISO 14064-1 et ISO 14069.
@@ -247,7 +247,7 @@ export default function ConditionsPage() {
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-8">
-          CarbonTrack © GreenLeaves SARL — CGU conformes à la loi n°025/2023 (Gabon)
+          Hyra Carbone © GreenLeaves SARL — CGU conformes à la loi n°025/2023 (Gabon)
         </p>
       </article>
     </div>

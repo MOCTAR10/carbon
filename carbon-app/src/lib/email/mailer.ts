@@ -31,7 +31,7 @@ export function getTransporter(): nodemailer.Transporter {
   return _transporter
 }
 
-export const FROM = process.env.SMTP_FROM ?? 'CarbonTrack <noreply@carbontrack.ga>'
+export const FROM = process.env.SMTP_FROM ?? 'Hyra Carbone <noreply@carbontrack.ga>'
 
 /**
  * Send an email. Returns true on success, false on failure.

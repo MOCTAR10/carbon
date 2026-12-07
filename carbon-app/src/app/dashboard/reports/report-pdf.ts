@@ -5,6 +5,7 @@ import {
   aggregateSources, categoryLabel, isoLabel, monthShort, monthsText, num, periodMonths, scopeOfGhg,
   siteTypeLabel, SERIES, UNIT_DIV, type MonthData, type ReportData,
 } from './report-utils'
+import { DOMAIN_BY_KEY, GWP_META, PROFILES, SOURCES, type DomainKey, type FactorSourceKey } from '@/lib/factor-reference'
 
 type RGB = [number, number, number]
 
@@ -230,7 +231,7 @@ async function loadLogo(url?: string | null) {
 
 export async function generateReportPdf(
   report: ReportData,
-  { mode, certificateNumber }: { mode: 'yearly' | 'monthly'; certificateNumber?: string | null },
+  { mode, trackingReference }: { mode: 'yearly' | 'monthly'; trackingReference?: string | null },
 ) {
   const { default: jsPDF } = await import('jspdf')
   const { default: autoTable } = await import('jspdf-autotable')
@@ -320,6 +321,11 @@ export async function generateReportPdf(
   }
   doc.setFillColor(...GOLD); doc.rect(0, 0, pw, 2, 'F')
 
+  // Clean cover: gradient only, no frame or diagonal grain
+  doc.setDrawColor(211, 178, 124)
+  doc.setLineWidth(0.25)
+  doc.line(pw * 0.35, 144, pw * 0.65, 144)
+
   try {
     if (logo) {
       const ratio = logo.w / logo.h
@@ -329,7 +335,7 @@ export async function generateReportPdf(
       doc.setFillColor(...WHITE); doc.roundedRect((pw - lw) / 2 - 4, ly - 4, lw + 8, lh + 8, 3, 3, 'F')
       doc.addImage(logo.data, (pw - lw) / 2, ly, lw, lh, undefined, 'FAST')
     } else {
-      doc.addImage(drawLeafLogo(), 'PNG', (pw - 28) / 2, 58, 28, 28)
+      doc.addImage(drawLeafLogo(), 'PNG', (pw - 28) / 2, 58, 28, 28, undefined, 'FAST')
     }
   } catch { /* logo skipped */ }
 
@@ -353,19 +359,32 @@ export async function generateReportPdf(
     T(b, bx + bW / 2, 156, { align: 'center' })
   })
 
-  // Verification QR only when the bilan holds a DGEPN certificate (the public /verify page)
-  if (certificateNumber) {
+  // Verification QR only when the bilan holds a delivered Attestation de Validation (the public /verify page).
+  // Generated reports display the dossier reference.
+  const followUpNumber = report.trackingReference ?? trackingReference ?? null
+  if (followUpNumber) {
     try {
       const { default: QRCode } = await import('qrcode')
-      const url = `${window.location.origin}/verify/${encodeURIComponent(certificateNumber)}`
+      const url = `${window.location.origin}/verify/${encodeURIComponent(followUpNumber)}`
       const qr = await QRCode.toDataURL(url, { width: 300, margin: 1, color: { dark: '#0F2A1D', light: '#FFFFFF' } })
       doc.setFillColor(...WHITE); doc.roundedRect((pw - 44) / 2, 172, 44, 44, 3, 3, 'F')
-      doc.addImage(qr, 'PNG', (pw - 38) / 2, 175, 38, 38)
+      doc.addImage(qr, 'PNG', (pw - 38) / 2, 175, 38, 38, undefined, 'FAST')
       doc.setFontSize(8); doc.setTextColor(...GOLD_LIGHT)
-      T(`Certificat DGEPN n° ${certificateNumber}`, pw / 2, 224, { align: 'center' })
+      T(`N° de dossier ${followUpNumber}`, pw / 2, 224, { align: 'center' })
       doc.setFontSize(7); doc.setTextColor(200, 214, 204)
-      T('Scannez pour vérifier l’authenticité du certificat', pw / 2, 229, { align: 'center' })
+      T('Scannez pour vérifier l’authenticité de l’attestation', pw / 2, 229, { align: 'center' })
     } catch { /* QR skipped */ }
+  } else {
+    // Placeholder keeps the cover balanced and explains why QR is absent
+    doc.setDrawColor(211, 178, 124)
+    doc.setLineWidth(0.3)
+    doc.roundedRect((pw - 44) / 2, 172, 44, 44, 3, 3, 'S')
+    doc.setFontSize(7); doc.setTextColor(200, 214, 204)
+    T('QR de vérification', pw / 2, 192, { align: 'center' })
+    T('disponible après', pw / 2, 197, { align: 'center' })
+    T('délivrance de l’attestation', pw / 2, 202, { align: 'center' })
+    doc.setFontSize(7); doc.setTextColor(200, 214, 204)
+    T('Attestation non délivrée — vérification inactive', pw / 2, 226, { align: 'center' })
   }
 
   doc.setFontSize(7); doc.setTextColor(200, 214, 204)
@@ -423,7 +442,7 @@ export async function generateReportPdf(
   if (donutItems.length > 0) {
     doc.setFillColor(...IVORY_SOFT); doc.roundedRect(margin, y, halfW, chartH, 2, 2, 'F')
     doc.setFontSize(8); doc.setTextColor(...FOREST_DARK); T('Répartition par scope', margin + 4, y + 8)
-    doc.addImage(drawDonut(donutItems, 400, 200, U), 'PNG', margin + 2, y + 11, halfW - 4, (halfW - 4) / 2)
+    doc.addImage(drawDonut(donutItems, 400, 200, U), 'PNG', margin + 2, y + 11, halfW - 4, (halfW - 4) / 2, undefined, 'FAST')
   }
   const cats = Object.entries(report.byCategory).filter(([, v]) => v > 0).sort(([, x], [, z]) => z - x)
   if (cats.length > 0) {
@@ -432,7 +451,7 @@ export async function generateReportPdf(
     doc.setFontSize(8); doc.setTextColor(...FOREST_DARK); T('Émissions par catégorie', rx + 4, y + 8)
     const items = cats.slice(0, 8).map(([k, v], i) => ({ label: categoryLabel(k), value: v, color: SERIES[i % SERIES.length] }))
     const ch = chartH - 15
-    doc.addImage(drawHBars(items, 400, Math.round(400 * (ch / (halfW - 4))), U, 16), 'PNG', rx + 2, y + 11, halfW - 4, ch)
+    doc.addImage(drawHBars(items, 400, Math.round(400 * (ch / (halfW - 4))), U, 16), 'PNG', rx + 2, y + 11, halfW - 4, ch, undefined, 'FAST')
   }
   y += chartH + 6
 
@@ -443,11 +462,11 @@ export async function generateReportPdf(
     const img = (draw: typeof drawMonthly) => draw(months, 400, Math.round(400 * (ch / (halfW - 4))), U)
     doc.setFillColor(...IVORY_SOFT); doc.roundedRect(margin, y, halfW, ch + 14, 2, 2, 'F')
     doc.setFontSize(8); doc.setTextColor(...FOREST_DARK); T('Suivi mensuel par scope', margin + 4, y + 8)
-    doc.addImage(img(drawMonthly), 'PNG', margin + 2, y + 11, halfW - 4, ch)
+    doc.addImage(img(drawMonthly), 'PNG', margin + 2, y + 11, halfW - 4, ch, undefined, 'FAST')
     const rx = margin + halfW + 4
     doc.setFillColor(...IVORY_SOFT); doc.roundedRect(rx, y, halfW, ch + 14, 2, 2, 'F')
     doc.setFontSize(8); doc.setTextColor(...FOREST_DARK); T('Cumul sur la période', rx + 4, y + 8)
-    doc.addImage(img(drawCumulative), 'PNG', rx + 2, y + 11, halfW - 4, ch)
+    doc.addImage(img(drawCumulative), 'PNG', rx + 2, y + 11, halfW - 4, ch, undefined, 'FAST')
     y += ch + 20
   }
 
@@ -472,7 +491,7 @@ export async function generateReportPdf(
     const items = ghg.map(([k, v]) => ({ label: k, value: v.total, color: SCOPES[scopeOfGhg(k) - 1].hex }))
     const h = Math.max(45, Math.min(90, items.length * 7 + 8))
     check(h + 10)
-    doc.addImage(drawHBars(items, 800, Math.round(800 * (h / cw)), U, 44), 'PNG', margin, y, cw, h)
+    doc.addImage(drawHBars(items, 800, Math.round(800 * (h / cw)), U, 44), 'PNG', margin, y, cw, h, undefined, 'FAST')
     y += h + 4
     table({
       ...tbl, startY: y,
@@ -497,7 +516,7 @@ export async function generateReportPdf(
     const items = iso.map(([k, v]) => ({ label: isoLabel(k), value: v.total, color: SCOPES[Math.min(Math.max(v.scope, 1), 3) - 1].hex }))
     const h = Math.max(45, Math.min(90, items.length * 7 + 8))
     check(h + 10)
-    doc.addImage(drawHBars(items, 800, Math.round(800 * (h / cw)), U, 42), 'PNG', margin, y, cw, h)
+    doc.addImage(drawHBars(items, 800, Math.round(800 * (h / cw)), U, 42), 'PNG', margin, y, cw, h, undefined, 'FAST')
     y += h + 4
     table({
       ...tbl, startY: y,
@@ -531,7 +550,7 @@ export async function generateReportPdf(
     const items = sources.map(s => ({ label: s.name, value: s.total, color: SCOPES[Math.min(Math.max(s.scope, 1), 3) - 1].hex }))
     const h = Math.max(55, Math.min(100, items.length * 7 + 10))
     check(h + 10)
-    doc.addImage(drawHBars(items, 800, Math.round(800 * (h / cw)), U, 44), 'PNG', margin, y, cw, h)
+    doc.addImage(drawHBars(items, 800, Math.round(800 * (h / cw)), U, 44), 'PNG', margin, y, cw, h, undefined, 'FAST')
     y += h + 4
     table({
       ...tbl, startY: y,
@@ -572,25 +591,46 @@ export async function generateReportPdf(
     y = tblY() + 10
   }
 
-  check(65)
-  section('Méthodologie et références')
-  doc.setFillColor(...IVORY_SOFT); doc.roundedRect(margin, y, cw, 50, 2, 2, 'F')
-  doc.setFontSize(7.5); doc.setTextColor(...INK)
-  const lines = [
+  // Dynamic methodology based on the bilan's factor reference configuration
+  const ref = report.factorReference?.settings
+  const refLines: string[] = [
     'Ce bilan carbone a été réalisé conformément aux référentiels suivants :',
     '  - GHG Protocol Corporate Standard (WRI/WBCSD)',
     '  - ISO 14064-1:2018 - Quantification et déclaration des émissions de GES',
     '  - ISO 14069:2013 - Guide d’application de l’ISO 14064-1',
     '',
-    `Facteurs d’émission : Base Carbone ADEME et sources reconnues. Résultats exprimés en ${UL}.`,
-    '',
-    'Scope 1 : émissions directes (combustion, procédés, fuites).',
-    'Scope 2 : émissions indirectes liées à l’achat d’énergie.',
-    'Scope 3 : autres émissions indirectes (achats, fret, déchets, déplacements).',
   ]
+  if (ref) {
+    const profile = PROFILES[ref.profile]?.label ?? ref.profile
+    const principal = SOURCES[ref.principal as FactorSourceKey]?.label ?? ref.principal
+    refLines.push(`Référentiel de facteurs : ${profile} (source principale : ${principal}).`)
+    const overrides = Object.entries(ref.overrides || {}).filter(([, v]) => v && v !== ref.principal) as [DomainKey, FactorSourceKey][]
+    if (overrides.length > 0) {
+      const list = overrides.map(([d, s]) => `${DOMAIN_BY_KEY[d]?.label ?? d} : ${SOURCES[s]?.short ?? s}`).join(' · ')
+      refLines.push(`Sources spécifiques par domaine : ${list}.`)
+    } else {
+      refLines.push('Sources spécifiques par domaine : aucune (source principale appliquée à tous les domaines).')
+    }
+    const gwp = GWP_META[ref.gwp]?.label ?? ref.gwp
+    refLines.push(`Table de PRG (conversion en CO2e) : ${gwp}. Résultats exprimés en ${UL}.`)
+  } else {
+    refLines.push(`Facteurs d’émission : Base Carbone ADEME et sources reconnues. Résultats exprimés en ${UL}.`)
+  }
+  refLines.push('', 'Scope 1 : émissions directes (combustion, procédés, fuites).')
+  refLines.push('Scope 2 : émissions indirectes liées à l’achat d’énergie.')
+  refLines.push('Scope 3 : autres émissions indirectes (achats, fret, déchets, déplacements).')
+
+  const methH = 18 + refLines.reduce((n, l) => n + Math.max(1, doc.splitTextToSize(pdfSafe(l), cw - 10).length), 0) * 4.5
+  check(methH + 16)
+  section('Méthodologie et références')
+  doc.setFillColor(...IVORY_SOFT); doc.roundedRect(margin, y, cw, methH, 2, 2, 'F')
+  doc.setFontSize(7.5); doc.setTextColor(...INK)
   let ly = y + 7
-  for (const l of lines) { T(l, margin + 5, ly); ly += 4.5 }
-  y += 56
+  for (const l of refLines) {
+    const wrapped = doc.splitTextToSize(pdfSafe(l), cw - 10) as string[]
+    for (const wl of wrapped) { T(wl, margin + 5, ly); ly += 4.5 }
+  }
+  y += methH + 6
   doc.setFontSize(6); doc.setTextColor(...INK_LIGHT)
   T('Rapport généré par GreenLeaves à partir des données saisies par l’entreprise. Document à titre informatif.', margin, y + 3)
   addFooter(pageNo)

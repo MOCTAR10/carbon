@@ -37,6 +37,7 @@ export const SECTION_DEFS: Record<string, SectionDef[]> = {
     { id: 'process', label: 'Émissions de procédés', scope: 1, subcategories: ['process'], description: 'CO₂, N₂O, CH₄ hors combustion — calcination de calcaire, clinker, chaux' },
     { id: 'flaring_venting', label: 'Torchage et ventage', scope: 1, subcategories: ['flaring_venting'], description: 'Gaz brûlé en torchère ou rejeté à l’évent — champs pétroliers et gaziers' },
     { id: 'effluents_biogas', label: 'Effluents et biogaz', scope: 1, subcategories: ['effluents_biogas'], description: 'Lagunes d’effluents (POME, agro-industrie), fosses septiques, biogaz rejeté ou torché' },
+    { id: 'agriculture', label: 'Agriculture et élevage', scope: 1, subcategories: ['agriculture'], description: 'Engrais azotés, urée et chaulage des sols, bétail (fermentation entérique et déjections)' },
   ],
   inputs: [
     { id: 'metals', label: 'Métaux', scope: 3, subcategories: ['metals'], description: 'Acier, aluminium, cuivre, nickel — neufs et recyclés' },

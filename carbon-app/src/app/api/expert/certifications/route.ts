@@ -14,7 +14,7 @@ export async function GET() {
     const result = await query(
       `SELECT
          cr.id, cr.status, cr.requested_at, cr.updated_at,
-         cr.inspection_notes, cr.certified_at, cr.certificate_number,
+         cr.inspection_notes, cr.attestation_at, cr.reference,
          cr.rejection_reason, cr.admin_notes, cr.inspection_date,
          a.id as assessment_id, a.name as assessment_name, a.year as assessment_year,
          a.total_co2eq, a.scope1_co2eq, a.scope2_co2eq, a.scope3_co2eq,
@@ -36,8 +36,8 @@ export async function GET() {
       updatedAt: r.updated_at,
       inspectionDate: r.inspection_date,
       inspectionNotes: r.inspection_notes,
-      certifiedAt: r.certified_at,
-      certificateNumber: r.certificate_number,
+      attestationAt: r.attestation_at,
+      reference: r.reference,
       rejectionReason: r.rejection_reason,
       adminNotes: r.admin_notes,
       assessmentId: r.assessment_id,

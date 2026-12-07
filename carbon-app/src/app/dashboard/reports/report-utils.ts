@@ -31,6 +31,15 @@ export interface ReportData {
   bySubcategory?: Record<string, { total: number; scope: number; category: string; count: number }>
   byMonth?: MonthData[]
   byYear?: YearData[]
+  /** Public dossier reference for a delivered Attestation de Validation (used for QR). */
+  trackingReference?: string | null
+  /** Factor reference settings for the assessment (methodology). */
+  factorReference?: {
+    settings: { profile: 'ademe' | 'gabon' | 'custom'; principal: string; overrides: Record<string, string>; gwp: 'AR5' | 'AR6' }
+    saved: boolean
+    frozenAt: string | null
+    updatedAt: string | null
+  } | null
 }
 
 // ── Labels ─────────────────────────────────────────────────────────────────────

@@ -9,8 +9,9 @@ import {
   Info, FileCheck, Download
 } from 'lucide-react'
 import InspectionCard from '@/components/InspectionCard'
-import CncDepositCard, { CertDocument } from '@/components/CncDepositCard'
+import AttestationCard, { type AttestationDocument } from '@/components/AttestationCard'
 import CertEmissionCharts from '@/components/CertEmissionCharts'
+import type { CopilotReview } from '@/lib/copilot-review'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -82,7 +83,7 @@ interface CertDetail {
   auditChecklist: AuditChecklistData | null
   auditScheduledDate: string | null; auditLocation: string | null
   inspectionConfirmed: boolean; inspectionProposedDate: string | null; inspectionProposedBy: string | null
-  certifiedAt: string | null; certificateNumber: string | null
+  attestationAt: string | null
   rejectionReason: string | null; adminNotes: string | null; companyMessage: string | null
   assessmentId: number; assessmentName: string; assessmentYear: number; approach: string | null
   totalCo2eq: number; scope1: number; scope2: number; scope3: number
@@ -91,8 +92,11 @@ interface CertDetail {
   entries: Entry[]; byMonth: MonthRow[]; byCategory: CatRow[]; topEmitters: TopRow[]
   auditDocuments: AuditDocRow[]
   expertReportPdfUrl: string | null
-  submittedToCncAt: string | null; cncDepositReference: string | null
-  documents: CertDocument[]
+  reference: string | null
+  ministryAvisNumber?: string | null
+  ministryAvisDate?: string | null
+  documents: AttestationDocument[]
+  copilot?: CopilotReview
 }
 
 // ─── Default checklist ────────────────────────────────────────────────────────
@@ -172,13 +176,12 @@ const CAT_LABELS: Record<string, string> = {
 }
 
 const STATUS_LABELS: Record<string, { label: string; cls: string }> = {
-  pending:     { label: 'En attente',           cls: 'bg-gray-700 text-gray-400' },
-  assigned:    { label: 'Assigné',              cls: 'bg-blue-500/20 text-blue-400' },
-  in_progress: { label: "En cours d'inspection", cls: 'bg-violet-500/20 text-violet-400' },
-  audit_done:  { label: 'Audit finalisé',        cls: 'bg-teal-500/20 text-teal-400' },
-  submitted_to_cnc: { label: 'Déposé à la DGEPN', cls: 'bg-amber-500/20 text-amber-400' },
-  certified:   { label: 'Certifié',              cls: 'bg-green-500/20 text-green-400' },
-  rejected:    { label: 'Rejeté',                cls: 'bg-red-500/20 text-red-400' },
+  pending:            { label: 'Demande reçue',        cls: 'bg-gray-700 text-gray-400' },
+  assigned:           { label: 'Audit planifié',       cls: 'bg-blue-500/20 text-blue-400' },
+  in_progress:        { label: 'Audit en cours',       cls: 'bg-violet-500/20 text-violet-400' },
+  audit_done:         { label: 'Audit réalisé',        cls: 'bg-teal-500/20 text-teal-400' },
+  attestation_issued: { label: 'Attestation délivrée', cls: 'bg-green-500/20 text-green-400' },
+  rejected:           { label: 'Refusé',               cls: 'bg-red-500/20 text-red-400' },
 }
 
 // ─── Pre-validation checks ────────────────────────────────────────────────────
@@ -279,6 +282,59 @@ function ScopeBar({ label, value, total, color }: { label: string; value: number
         <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: color }} />
       </div>
     </div>
+  )
+}
+
+// Company's Scope 3 screening and its explanations of the Copilote alerts
+const S3_STATUS: Record<string, { label: string; cls: string }> = {
+  quantified: { label: 'Quantifiée', cls: 'text-emerald-400' },
+  excluded: { label: 'Exclue', cls: 'text-gray-400' },
+  to_quantify: { label: 'À quantifier', cls: 'text-amber-400' },
+  undecided: { label: 'Non examinée', cls: 'text-red-400' },
+}
+
+function CopilotReviewCard({ review }: { review: CopilotReview }) {
+  const quantified = review.scope3.filter(r => r.status === 'quantified').length
+  return (
+    <Card title="Périmètre scope 3 et justifications de l’entreprise" icon={Layers}>
+      <p className="text-xs text-gray-400 mb-3">
+        {review.scope3Validated
+          ? `Analyse des 15 catégories validée par l’entreprise : ${quantified} quantifiée${quantified > 1 ? 's' : ''}. Vérifiez les motifs d’exclusion des catégories pertinentes.`
+          : 'L’entreprise n’a pas validé son analyse du scope 3 : exclusions par défaut selon son secteur.'}
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead><tr className="text-left text-gray-500 border-b border-gray-700">
+            <th className="py-1.5 pr-2">Cat.</th><th className="py-1.5 pr-2">Catégorie</th><th className="py-1.5 pr-2">Statut</th><th className="py-1.5">Motif / justification</th>
+          </tr></thead>
+          <tbody>
+            {review.scope3.map(r => (
+              <tr key={r.n} className="border-b border-gray-700/50 align-top">
+                <td className="py-1.5 pr-2 text-gray-400 tabular-nums">{r.n}</td>
+                <td className="py-1.5 pr-2 text-gray-200">{r.label}{r.relevant && <span className="ml-1.5 text-[10px] text-amber-300">pertinente</span>}</td>
+                <td className={`py-1.5 pr-2 whitespace-nowrap ${S3_STATUS[r.status]?.cls ?? ''}`}>
+                  {S3_STATUS[r.status]?.label ?? r.status}{r.status === 'quantified' && <span className="text-gray-500"> · {(r.kg / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} t</span>}
+                </td>
+                <td className="py-1.5 text-gray-300">{[r.reason, r.note].filter(Boolean).join(' — ') || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {review.notes.length > 0 && (
+        <div className="mt-4 pt-3 border-t border-gray-700">
+          <p className="text-xs text-gray-500 mb-2">Alertes du Copilote expliquées par l’entreprise ({review.notes.length})</p>
+          <ul className="space-y-2">
+            {review.notes.map(n => (
+              <li key={n.id} className="text-sm">
+                <p className="text-gray-200">{n.title}</p>
+                <p className="text-gray-400 italic">{n.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Card>
   )
 }
 
@@ -415,10 +471,10 @@ export default function ExpertCertDetailPage() {
   }
 
   if (loading) return <div className="text-center py-20 text-gray-500">Chargement...</div>
-  if (!cert)   return <div className="text-center py-20 text-gray-500">Certification introuvable.</div>
+  if (!cert)   return <div className="text-center py-20 text-gray-500">Dossier introuvable.</div>
 
   const s        = STATUS_LABELS[cert.status] || { label: cert.status, cls: 'bg-gray-700 text-gray-400' }
-  const isReadOnly = ['certified', 'rejected', 'audit_done', 'submitted_to_cnc'].includes(cert.status)
+  const isReadOnly = ['attestation_issued', 'rejected', 'audit_done'].includes(cert.status)
   const canFinalizeAudit = ['assigned', 'in_progress'].includes(cert.status)
   const total    = Number(cert.totalCo2eq) || 0
   const cl       = checklist ?? defaultChecklist(cert)
@@ -470,18 +526,18 @@ export default function ExpertCertDetailPage() {
     <div className="space-y-5 max-w-4xl">
 
       {/* ── Header ── */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+        <div className="min-w-0">
           <button onClick={() => router.back()} className="text-xs text-gray-500 hover:text-gray-300 mb-2 flex items-center gap-1">← Retour</button>
-          <h1 className="text-2xl font-bold text-white">{cert.assessmentName}</h1>
+          <h1 className="break-words text-xl font-bold text-white sm:text-2xl">{cert.assessmentName}</h1>
           <p className="text-gray-400 text-sm mt-0.5">{cert.companyName} · {cert.assessmentYear}</p>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-shrink-0">
           <span className={`text-xs px-3 py-1.5 rounded-full ${s.cls}`}>{s.label}</span>
           <button
             onClick={handleDownloadPdf}
             disabled={generatingPdf}
-            className="flex items-center gap-1.5 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50"
+            className="flex min-h-9 items-center gap-1.5 text-xs bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-white px-3 py-2 rounded-lg transition-colors disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             {generatingPdf ? 'Génération…' : 'Rapport PDF'}
@@ -490,12 +546,12 @@ export default function ExpertCertDetailPage() {
       </div>
 
       {/* ── Result banners ── */}
-      {cert.status === 'certified' && (
+      {cert.status === 'attestation_issued' && (
         <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4 flex items-center gap-3">
           <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
           <div>
-            <p className="text-sm font-bold text-green-400">Bilan certifié par la DGEPN</p>
-            <p className="text-xs text-green-500 mt-0.5">{fmtDate(cert.certifiedAt)}{cert.certificateNumber && ` · Certificat n° ${cert.certificateNumber}`}</p>
+            <p className="text-sm font-bold text-green-400">Attestation de Validation délivrée</p>
+            <p className="text-xs text-green-500 mt-0.5">{fmtDate(cert.attestationAt)}{cert.reference && ` · N° de dossier ${cert.reference}`}</p>
           </div>
         </div>
       )}
@@ -503,17 +559,8 @@ export default function ExpertCertDetailPage() {
         <div className="bg-teal-500/10 border border-teal-500/30 rounded-xl p-4 flex items-center gap-3">
           <FileCheck className="w-5 h-5 text-teal-400 flex-shrink-0" />
           <div>
-            <p className="text-sm font-bold text-teal-400">Audit finalisé — dossier prêt pour la DGEPN</p>
-            <p className="text-xs text-teal-500 mt-0.5">Téléchargez le dossier complet, déposez-le à la DGEPN, puis enregistrez le dépôt ci-dessous.</p>
-          </div>
-        </div>
-      )}
-      {cert.status === 'submitted_to_cnc' && (
-        <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-center gap-3">
-          <Award className="w-5 h-5 text-amber-400 flex-shrink-0" />
-          <div>
-            <p className="text-sm font-bold text-amber-400">Dossier déposé à la DGEPN — en attente de l’avis du CNC et du certificat</p>
-            <p className="text-xs text-amber-500 mt-0.5">Dès réception, téléversez la copie numérique du certificat DGEPN ci-dessous.</p>
+            <p className="text-sm font-bold text-teal-400">Audit réalisé — attestation à délivrer par Hyra Carbone</p>
+            <p className="text-xs text-teal-500 mt-0.5">Le dossier est complet dès que l’Attestation de Validation signée est téléversée.</p>
           </div>
         </div>
       )}
@@ -535,11 +582,11 @@ export default function ExpertCertDetailPage() {
 
       {/* ── CO₂ Summary ── */}
       <Card title="Bilan carbone — Synthèse" icon={FileText}>
-        <div className="grid grid-cols-3 gap-3 mb-5">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-5">
           {([1, 2, 3] as const).map(sc => (
             <div key={sc} className={`rounded-xl p-3 ${SCOPE_BG[sc]}`}>
               <p className="text-xs text-gray-400">Scope {sc}</p>
-              <p className={`text-sm font-bold mt-0.5 ${SCOPE_TEXT[sc]}`}>
+              <p className={`break-words text-xs sm:text-sm font-bold mt-0.5 ${SCOPE_TEXT[sc]}`}>
                 {fmt(sc === 1 ? Number(cert.scope1) : sc === 2 ? Number(cert.scope2) : Number(cert.scope3))}
               </p>
             </div>
@@ -564,7 +611,7 @@ export default function ExpertCertDetailPage() {
         const failCount = checks.filter(c => c.status === 'fail').length
         return (
           <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-gray-700 flex items-center justify-between">
+            <div className="px-4 sm:px-5 py-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h2 className="text-sm font-semibold text-gray-300 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4" />Pré-validation automatique
               </h2>
@@ -854,9 +901,11 @@ export default function ExpertCertDetailPage() {
         )}
       </Card>
 
-      {/* ── DGEPN deposit & certificate (after the field audit) ── */}
-      {['audit_done', 'submitted_to_cnc', 'certified'].includes(cert.status) && (
-        <CncDepositCard cert={cert} role="expert" onRefresh={loadCert} />
+      {cert.copilot && <CopilotReviewCard review={cert.copilot} />}
+
+      {/* ── Attestation de Validation (delivered by Hyra Carbone) ── */}
+      {['audit_done', 'attestation_issued'].includes(cert.status) && (
+        <AttestationCard cert={cert} role="expert" onRefresh={loadCert} />
       )}
 
       {/* ── Inspection planning ── */}
@@ -880,7 +929,7 @@ export default function ExpertCertDetailPage() {
           ─── GRILLE D'AUDIT — 6 sections ─────────────────────────────────────
           ══════════════════════════════════════════════════════════════════════ */}
       <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-700 flex items-center justify-between">
+        <div className="px-4 sm:px-5 py-4 border-b border-gray-700 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h2 className="text-sm font-semibold text-gray-300 flex items-center gap-2">
             <ListChecks className="w-4 h-4" />Grille d&apos;audit GreenLeaves — Méthodologie nationale GHG-001
           </h2>
@@ -1014,7 +1063,7 @@ export default function ExpertCertDetailPage() {
                         <CheckRow label="La visite de site a été effectuée" checked={cl.site_visit.visit_conducted} disabled={isReadOnly}
                           onChange={() => patchSection('site_visit', 'visit_conducted', !cl.site_visit.visit_conducted)} />
                         {cl.site_visit.visit_conducted && (
-                          <div className="grid grid-cols-2 gap-3">
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <div>
                               <label className="block text-xs text-gray-500 mb-1">Date de la visite</label>
                               <input type="date" disabled={isReadOnly} value={cl.site_visit.visit_date}

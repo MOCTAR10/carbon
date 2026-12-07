@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Leaf, ArrowLeft, Shield } from 'lucide-react'
 
 export const metadata = {
-  title: 'Politique de confidentialité — CarbonTrack',
+  title: 'Politique de confidentialité — Hyra Carbone',
   description: 'Politique de confidentialité complète conforme à la loi n°025/2023 du Gabon relative à la protection des données à caractère personnel et de la vie privée.',
 }
 
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
             <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center">
               <Leaf className="w-4 h-4 text-white" />
             </div>
-            <span className="font-bold text-gray-900">CarbonTrack</span>
+            <span className="font-bold text-gray-900">Hyra Carbone</span>
           </Link>
         </div>
       </header>
@@ -66,13 +66,13 @@ export default function PrivacyPage() {
         <div className="bg-white border border-gray-200 rounded-2xl p-8 shadow-sm">
           <Section title="1. Préambule et objet">
             <p>
-              La présente Politique de confidentialité (ci-après « Politique ») définit les règles applicables à la collecte, au traitement, à la transmission, au stockage, à l&apos;utilisation et à la protection des données à caractère personnel (ci-après « DCP ») mises en œuvre par la plateforme CarbonTrack, éditée par GreenLeaves SARL.
+              La présente Politique de confidentialité (ci-après « Politique ») définit les règles applicables à la collecte, au traitement, à la transmission, au stockage, à l&apos;utilisation et à la protection des données à caractère personnel (ci-après « DCP ») mises en œuvre par la plateforme Hyra Carbone, éditée par GreenLeaves SARL.
             </p>
             <p>
               Elle vise à garantir le respect des droits des personnes concernées et à assurer la conformité des traitements aux dispositions de la loi n°025/2023 du 12 juillet 2023, portant modification de la loi n°001/2011 du 25 septembre 2011, relative à la protection des données à caractère personnel et de la vie privée en République Gabonaise (ci-après « Loi APDPVP »).
             </p>
             <p>
-              CarbonTrack applique les principes fondamentaux énoncés à l&apos;article 70 de la Loi APDPVP : licéité, loyauté, transparence, finalité déterminée, explicite et légitime, adéquation, pertinence et non-excès (minimisation), exactitude et mise à jour, limitation de la conservation, intégrité et confidentialité, ainsi que la responsabilisation (Accountability).
+              Hyra Carbone applique les principes fondamentaux énoncés à l&apos;article 70 de la Loi APDPVP : licéité, loyauté, transparence, finalité déterminée, explicite et légitime, adéquation, pertinence et non-excès (minimisation), exactitude et mise à jour, limitation de la conservation, intégrité et confidentialité, ainsi que la responsabilisation (Accountability).
             </p>
           </Section>
 
@@ -103,7 +103,7 @@ export default function PrivacyPage() {
 
           <Section title="4. Champ d'application et exclusions">
             <p>
-              La présente Politique couvre l&apos;ensemble des traitements de DCP mis en œuvre via CarbonTrack, qu&apos;ils soient automatisés ou non, au sein de fichiers structurés, dans les cas prévus à l&apos;article 4 de la Loi APDPVP.
+              La présente Politique couvre l&apos;ensemble des traitements de DCP mis en œuvre via Hyra Carbone, qu&apos;ils soient automatisés ou non, au sein de fichiers structurés, dans les cas prévus à l&apos;article 4 de la Loi APDPVP.
             </p>
             <p>
               Sont exclus les traitements visés à l&apos;article 5 de la Loi APDPVP (traitements exclusivement personnels ou domestiques, sous réserve de non-communication systématique à des tiers ou de diffusion, ainsi que les copies temporaires techniques strictement nécessaires à la transmission ou à l&apos;accès à un réseau).
@@ -156,7 +156,7 @@ export default function PrivacyPage() {
             <OL>
               <li><strong>Gestion des comptes et des accès</strong> : authentification, autorisation, gestion des rôles, sécurisation des accès.</li>
               <li><strong>Élaboration et suivi des bilans carbone</strong> : saisie, calcul, consolidation, traçabilité, conformément aux référentiels applicables (GHG Protocol, ISO 14064-1, ISO 14069).</li>
-              <li><strong>Validation, vérification et expertise (VVB)</strong> : affectation, instruction, validation technique, traçabilité des avis et décisions.</li>
+              <li><strong>Validation, vérification et expertise (VVB)</strong> : affectation, instruction, validation technique, traçabilité des attestations et décisions.</li>
               <li><strong>Gestion documentaire</strong> : conservation à valeur probatoire des pièces justificatives et rapports.</li>
               <li><strong>Gestion administrative, comptable et fiscale</strong> : respect des obligations légales en vigueur.</li>
               <li><strong>Sécurisation et traçabilité</strong> : détection d&apos;intrusions, prévention des fraudes, investigation en cas d&apos;incident.</li>
@@ -168,7 +168,7 @@ export default function PrivacyPage() {
             <p>Chaque traitement repose sur l&apos;une des bases légales prévues aux articles 71 à 73 de la Loi APDPVP :</p>
             <UL>
               <li><strong>Exécution d&apos;un contrat</strong> : pour les traitements nécessaires à l&apos;exécution des CGU et à la fourniture des services.</li>
-              <li><strong>Consentement</strong> : lorsque requis, libre, spécifique, éclairé, explicite, univoque et révocable à tout moment. La preuve du consentement est conservée par CarbonTrack.</li>
+              <li><strong>Consentement</strong> : lorsque requis, libre, spécifique, éclairé, explicite, univoque et révocable à tout moment. La preuve du consentement est conservée par Hyra Carbone.</li>
               <li><strong>Obligation légale</strong> : pour satisfaire à des obligations comptables, fiscales ou réglementaires.</li>
               <li><strong>Intérêt légitime</strong> : pour assurer la sécurité, la traçabilité et le bon fonctionnement de la Plateforme, sous réserve qu&apos;il ne prévale pas sur les droits et libertés fondamentaux de la personne concernée.</li>
             </UL>
@@ -187,7 +187,7 @@ export default function PrivacyPage() {
 
           <Section title="9. Transferts de données hors du Gabon">
             <p>
-              À ce jour, aucun transfert systématique de DCP vers un pays tiers n&apos;est opéré. Si un tel transfert devait intervenir à l&apos;avenir, CarbonTrack s&apos;engagerait à n&apos;y procéder qu&apos;après avoir vérifié le niveau de protection adéquat du pays destinataire et mis en place les garanties appropriées prévues par le Chapitre V de la Loi APDPVP (notamment clauses contractuelles appropriées), et à en informer le DPO et, le cas échéant, l&apos;Autorité compétente.
+              À ce jour, aucun transfert systématique de DCP vers un pays tiers n&apos;est opéré. Si un tel transfert devait intervenir à l&apos;avenir, Hyra Carbone s&apos;engagerait à n&apos;y procéder qu&apos;après avoir vérifié le niveau de protection adéquat du pays destinataire et mis en place les garanties appropriées prévues par le Chapitre V de la Loi APDPVP (notamment clauses contractuelles appropriées), et à en informer le DPO et, le cas échéant, l&apos;Autorité compétente.
             </p>
           </Section>
 
@@ -195,7 +195,7 @@ export default function PrivacyPage() {
             <p>Les DCP sont conservées pendant une durée n&apos;excédant pas celle nécessaire aux finalités pour lesquelles elles sont traitées (article 70 de la Loi APDPVP). Les durées ci-après sont appliquées :</p>
             <UL>
               <li><strong>Données de compte</strong> : durée de vie du compte + 3 ans après la dernière activité ou après désactivation.</li>
-              <li><strong>Bilans carbone, certificats et rapports</strong> : 5 à 10 ans, selon les exigences contractuelles, comptables ou de traçabilité applicables.</li>
+              <li><strong>Bilans carbone, attestations et rapports</strong> : 5 à 10 ans, selon les exigences contractuelles, comptables ou de traçabilité applicables.</li>
               <li><strong>Pièces justificatives d&apos;audit</strong> : durée liée au dossier + 5 ans minimum, sous réserve d&apos;obligations plus longues.</li>
               <li><strong>Données de facturation</strong> : 10 ans, conformément aux obligations comptables.</li>
               <li><strong>Logs techniques à des fins de sécurité</strong> : 12 à 24 mois maximum, puis anonymisés ou supprimés de manière sécurisée.</li>
@@ -208,7 +208,7 @@ export default function PrivacyPage() {
 
           <Section title="11. Sécurité des données">
             <p>
-              CarbonTrack met en œuvre des mesures techniques et organisationnelles appropriées au risque, proportionnées à la nature des DCP traitées, afin d&apos;assurer leur confidentialité, leur intégrité, leur disponibilité et leur résilience, conformément aux articles 70, 91, 142-147, 195-199 de la Loi APDPVP.
+              Hyra Carbone met en œuvre des mesures techniques et organisationnelles appropriées au risque, proportionnées à la nature des DCP traitées, afin d&apos;assurer leur confidentialité, leur intégrité, leur disponibilité et leur résilience, conformément aux articles 70, 91, 142-147, 195-199 de la Loi APDPVP.
             </p>
             <SubSection title="11.1. Mesures techniques">
               <UL>
@@ -249,7 +249,7 @@ export default function PrivacyPage() {
                 <li><strong>Droit d&apos;opposition (articles 60-65)</strong> : s&apos;opposer, pour des motifs légitimes, à un traitement fondé sur l&apos;intérêt légitime ou l&apos;intérêt public. Pour les traitements à des fins de prospection, l&apos;opposition peut s&apos;exercer sans motif.</li>
                 <li><strong>Droit à la portabilité des données</strong> : recevoir ses DCP dans un format structuré, couramment utilisé et lisible par machine, et les transmettre à un autre responsable lorsque techniquement possible.</li>
                 <li><strong>Droit de retirer son consentement (article 73)</strong> : à tout moment, sans affecter la licéité des traitements antérieurs.</li>
-                <li><strong>Droit de ne pas faire l&apos;objet d&apos;une décision automatisée (articles 66-69)</strong> : ne pas faire l&apos;objet d&apos;une décision prise exclusivement sur un traitement automatisé produisant des effets juridiques significatifs. CarbonTrack n&apos;opère pas de telles décisions à ce jour.</li>
+                <li><strong>Droit de ne pas faire l&apos;objet d&apos;une décision automatisée (articles 66-69)</strong> : ne pas faire l&apos;objet d&apos;une décision prise exclusivement sur un traitement automatisé produisant des effets juridiques significatifs. Hyra Carbone n&apos;opère pas de telles décisions à ce jour.</li>
                 <li><strong>Droit d&apos;introduire une réclamation auprès de l&apos;APDPVP</strong> : en cas de violation présumée de ses droits.</li>
               </UL>
             </SubSection>
@@ -262,7 +262,7 @@ export default function PrivacyPage() {
               </p>
               <UL>
                 <li><strong>Vérification d&apos;identité</strong> : afin de prévenir toute divulgation non autorisée, des éléments justificatifs pourront être demandés.</li>
-                <li><strong>Délai de réponse</strong> : dans un délai raisonnable et, au plus tard, dans les délais prévus par la Loi APDPVP. CarbonTrack s&apos;efforce de répondre dans les meilleurs délais, généralement sous 30 jours.</li>
+                <li><strong>Délai de réponse</strong> : dans un délai raisonnable et, au plus tard, dans les délais prévus par la Loi APDPVP. Hyra Carbone s&apos;efforce de répondre dans les meilleurs délais, généralement sous 30 jours.</li>
                 <li><strong>Gratuité</strong> : l&apos;exercice des droits est gratuit. Des frais raisonnables et proportionnés pourront toutefois être demandés en cas de demandes manifestement infondées, excessives ou répétitives (article 95 de la Loi APDPVP).</li>
                 <li><strong>Réponse motivée</strong> : en cas de refus total ou partiel, la réponse indiquera les motifs et les voies de recours possibles.</li>
                 <li><strong>Format</strong> : la réponse est adressée par voie électronique, sauf demande contraire justifiée.</li>
@@ -272,7 +272,7 @@ export default function PrivacyPage() {
 
           <Section title="13. Cookies et technologies de suivi">
             <p>
-              Conformément à l&apos;article 183 de la Loi APDPVP, CarbonTrack limite strictement l&apos;usage des traceurs. Seuls les <strong>cookies strictement nécessaires</strong> au fonctionnement de la Plateforme sont utilisés (authentification, maintien de session, sécurité).
+              Conformément à l&apos;article 183 de la Loi APDPVP, Hyra Carbone limite strictement l&apos;usage des traceurs. Seuls les <strong>cookies strictement nécessaires</strong> au fonctionnement de la Plateforme sont utilisés (authentification, maintien de session, sécurité).
             </p>
             <UL>
               <li><strong>Cookies nécessaires</strong> : indispensables au fonctionnement. Leur désactivation empêcherait l&apos;accès aux fonctionnalités essentielles.</li>
@@ -284,11 +284,11 @@ export default function PrivacyPage() {
 
           <Section title="14. Violations de données à caractère personnel">
             <p>
-              Conformément aux articles 142 à 147 de la Loi APDPVP, CarbonTrack met en œuvre une procédure formelle de gestion des violations de DCP.
+              Conformément aux articles 142 à 147 de la Loi APDPVP, Hyra Carbone met en œuvre une procédure formelle de gestion des violations de DCP.
             </p>
             <SubSection title="14.1. Notification à l'Autorité">
               <p>
-                Dès que CarbonTrack prend connaissance d&apos;une violation de DCP susceptible d&apos;engendrer un risque pour les droits et libertés des personnes concernées, elle notifie cette violation à l&apos;Autorité compétente <strong>sans délai excessif et, dans tous les cas, dans un délai maximum de 72 heures</strong> après en avoir pris connaissance, sauf si la violation ne présente pas un tel risque.
+                Dès que Hyra Carbone prend connaissance d&apos;une violation de DCP susceptible d&apos;engendrer un risque pour les droits et libertés des personnes concernées, elle notifie cette violation à l&apos;Autorité compétente <strong>sans délai excessif et, dans tous les cas, dans un délai maximum de 72 heures</strong> après en avoir pris connaissance, sauf si la violation ne présente pas un tel risque.
               </p>
               <p>
                 La notification contient au minimum les éléments requis par l&apos;article 143 de la Loi APDPVP : nature de la violation, catégories de DCP concernées, nombre approximatif de personnes concernées et d&apos;enregistrements, conséquences probables, mesures prises ou proposées pour remédier à la violation et en atténuer les effets.
@@ -296,7 +296,7 @@ export default function PrivacyPage() {
             </SubSection>
             <SubSection title="14.2. Notification aux personnes concernées">
               <p>
-                Lorsque la violation est susceptible d&apos;engendrer un <strong>risque élevé</strong> pour les droits et libertés, CarbonTrack informe les personnes concernées <strong>sans délai inutile</strong>, de manière claire, précise et compréhensible.
+                Lorsque la violation est susceptible d&apos;engendrer un <strong>risque élevé</strong> pour les droits et libertés, Hyra Carbone informe les personnes concernées <strong>sans délai inutile</strong>, de manière claire, précise et compréhensible.
               </p>
               <p>
                 Cette information précise la nature de la violation, les catégories de données concernées, les conséquences probables, les mesures prises et les recommandations pratiques pour atténuer les effets négatifs.
@@ -310,7 +310,7 @@ export default function PrivacyPage() {
           <Section title="15. Analyse d'Impact (AIPD/DPIA), Registre des traitements et Privacy by Design">
             <SubSection title="15.1. Registre des Activités de Traitement (RAT)">
               <p>
-                Conformément au principe d&apos;Accountability (article 6 de la Loi APDPVP), CarbonTrack tient à jour un Registre des Activités de Traitement décrivant, pour chaque traitement : finalités, catégories de personnes concernées et de DCP, destinataires, durées de conservation, mesures de sécurité, transferts éventuels, base légale et, le cas échéant, liens vers les AIPD réalisées. Ce registre est mis à disposition de l&apos;Autorité sur demande.
+                Conformément au principe d&apos;Accountability (article 6 de la Loi APDPVP), Hyra Carbone tient à jour un Registre des Activités de Traitement décrivant, pour chaque traitement : finalités, catégories de personnes concernées et de DCP, destinataires, durées de conservation, mesures de sécurité, transferts éventuels, base légale et, le cas échéant, liens vers les AIPD réalisées. Ce registre est mis à disposition de l&apos;Autorité sur demande.
               </p>
             </SubSection>
             <SubSection title="15.2. Analyse d'Impact">
@@ -320,14 +320,14 @@ export default function PrivacyPage() {
             </SubSection>
             <SubSection title="15.3. Privacy by Design et Privacy by Default">
               <p>
-                Conformément à l&apos;article 198 de la Loi APDPVP, CarbonTrack intègre la protection des DCP dès la conception (« Privacy by Design ») et par défaut (« Privacy by Default »). Cela se traduit notamment par : la minimisation des données, le principe du moindre privilège, l&apos;anonymisation ou la pseudonymisation lorsque pertinent, l&apos;accès restreint par défaut, et l&apos;adoption de mesures de sécurité dès les premières phases de développement.
+                Conformément à l&apos;article 198 de la Loi APDPVP, Hyra Carbone intègre la protection des DCP dès la conception (« Privacy by Design ») et par défaut (« Privacy by Default »). Cela se traduit notamment par : la minimisation des données, le principe du moindre privilège, l&apos;anonymisation ou la pseudonymisation lorsque pertinent, l&apos;accès restreint par défaut, et l&apos;adoption de mesures de sécurité dès les premières phases de développement.
               </p>
             </SubSection>
           </Section>
 
           <Section title="16. Protection des mineurs">
             <p>
-              Conformément aux articles 189 à 194 de la Loi APDPVP, CarbonTrack est destinée à un usage professionnel (entreprises, experts, organismes). Aucune collecte intentionnelle de DCP relatives à des mineurs n&apos;est effectuée.
+              Conformément aux articles 189 à 194 de la Loi APDPVP, Hyra Carbone est destinée à un usage professionnel (entreprises, experts, organismes). Aucune collecte intentionnelle de DCP relatives à des mineurs n&apos;est effectuée.
             </p>
             <p>
               Le profilage des enfants est strictement interdit. Si, malgré les précautions prises, des DCP d&apos;un mineur étaient collectées de manière fortuite, elles seront supprimées sans délai, en privilégiant systématiquement l&apos;intérêt supérieur de l&apos;enfant.
@@ -336,7 +336,7 @@ export default function PrivacyPage() {
 
           <Section title="17. Modification de la présente Politique de confidentialité">
             <p>
-              CarbonTrack se réserve le droit de modifier la présente Politique de confidentialité à tout moment pour tenir compte des évolutions légales, réglementaires, techniques ou organisationnelles.
+              Hyra Carbone se réserve le droit de modifier la présente Politique de confidentialité à tout moment pour tenir compte des évolutions légales, réglementaires, techniques ou organisationnelles.
             </p>
             <UL>
               <li><strong>Notification</strong> : toute modification substantielle à la présente Politique de confidentialité sera notifiée à l'Utilisateur par courrier électronique et/ou par un avis visible sur la Plateforme, au moins trente (30) jours avant son entrée en vigueur.</li>
@@ -360,7 +360,7 @@ export default function PrivacyPage() {
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-8">
-          CarbonTrack © GreenLeaves SARL — Politique de confidentialité conforme à la loi n°025/2023 (Gabon)
+          Hyra Carbone © GreenLeaves SARL — Politique de confidentialité conforme à la loi n°025/2023 (Gabon)
         </p>
       </article>
     </div>

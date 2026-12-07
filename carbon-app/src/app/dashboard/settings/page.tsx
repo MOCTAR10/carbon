@@ -269,14 +269,14 @@ function CompanySection({ company, onSaved }: { company: Company; onSaved: (c: C
     <form onSubmit={submit} noValidate>
       <Section
         id="entreprise" icon={Building2} title="Entreprise"
-        description="Identité de votre organisation telle qu’elle figure sur vos rapports, le dossier remis à la DGEPN et votre certificat."
+        description="Identité de votre organisation telle qu’elle figure sur vos rapports, le dossier de validation et votre Attestation de Validation."
         footer={<SaveBar dirty={dirty} saving={saving} onReset={() => { setForm(initial); setError('') }} />}
       >
         <LogoPicker company={company} onChange={logoUrl => onSaved({ ...company, logoUrl })} />
         {locked && (
           <div className="flex gap-3 rounded-xl border border-gold-200 bg-gold-50/70 px-3.5 py-3 text-sm text-gold-700">
             <Lock className="mt-0.5 size-4 flex-shrink-0" />
-            <p>Une certification est en cours : la raison sociale et le RCCM sont verrouillés pour rester conformes au dossier audité. Contactez le support pour toute correction.</p>
+            <p>Une demande d’attestation est en cours : la raison sociale et le RCCM sont verrouillés pour rester conformes au dossier audité. Contactez le support pour toute correction.</p>
           </div>
         )}
         <Field label="Raison sociale">

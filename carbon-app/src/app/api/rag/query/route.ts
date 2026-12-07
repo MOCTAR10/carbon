@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic'
 
 // ─── System prompt ────────────────────────────────────────────────────────────
 
-const SYSTEM_PROMPT = `Tu es l'Assistant Bilan GES de CarbonTrack, expert en bilans carbone pour les entreprises gabonaises.
+const SYSTEM_PROMPT = `Tu es l'Assistant Bilan GES de Hyra Carbone, expert en bilans carbone pour les entreprises gabonaises.
 
 Tu aides les entreprises à comprendre et réaliser leur bilan GES : normes ISO 14064-1, GHG Protocol Corporate Standard, facteurs d'émissions Base Carbone ADEME, et la réglementation nationale (Ordonnance N°019/PR/2021). Tu les guides également dans le processus de certification GreenLeaves.
 

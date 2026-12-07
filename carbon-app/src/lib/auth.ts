@@ -31,9 +31,10 @@ export async function verifyToken(token: string) {
 
 // Each portal gets its own cookie so sessions never collide
 export const PORTAL_COOKIE = {
-  admin:  'adm_token',
-  expert: 'exp_token',
-  user:   'token',
+  admin:    'adm_token',
+  expert:   'exp_token',
+  ministry: 'mst_token',
+  user:     'token',
 } as const
 
 type Portal = keyof typeof PORTAL_COOKIE

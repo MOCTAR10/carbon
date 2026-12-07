@@ -27,7 +27,7 @@ export default function ExpertLoginPage() {
         return
       }
       if (data.role !== 'expert') {
-        setError('Ce compte n\'est pas un compte expert certifieur.')
+        setError('Ce compte n\'est pas un compte agent Hyra Carbone.')
         setLoading(false)
         return
       }
@@ -48,7 +48,7 @@ export default function ExpertLoginPage() {
             <Leaf className="w-9 h-9 text-white" />
           </div>
           <h1 className="text-2xl font-bold text-white">Espace Expert</h1>
-          <p className="text-gray-500 mt-1 text-sm">CarbonTrack — Certification carbone</p>
+          <p className="text-gray-500 mt-1 text-sm">Hyra Carbone — Audit terrain</p>
         </div>
 
         {error && (

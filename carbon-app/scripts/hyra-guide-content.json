@@ -1,0 +1,245 @@
+{
+  "Connexion entreprise": {
+    "intro": "La porte d’entrée de l’espace entreprise sépare l’accès sécurisé du registre public. Le visiteur saisit d’abord son e-mail professionnel, puis son mot de passe à l’étape suivante.",
+    "demo": "Compte démo : demo10@carbontrack.test / Demo@2026! — ouvre l’espace de Blue Mangrove Conservatoire.",
+    "points": [
+      { "label": "Identité Hyra Carbone", "text": "Le bandeau rappelle le parcours : mesurer, auditer, puis recevoir l’avis de conformité." },
+      { "label": "Espace sécurisé", "text": "La connexion est réservée aux comptes d’entreprise vérifiés et actifs." },
+      { "label": "Adresse email", "text": "Saisissez l’adresse professionnelle, puis cliquez sur Continuer." },
+      { "label": "Registre public", "text": "Sans compte, le bouton recherche une entreprise par nom, NIF ou RCCM." },
+      { "label": "Demande d’ajout", "text": "Si la fiche n’existe pas, l’entreprise peut demander son ajout au registre." }
+    ]
+  },
+  "Registre public": {
+    "intro": "Le registre public s’ouvre dans une fenêtre unique : une barre de recherche fixe, une seule zone de résultats et la fiche de l’entreprise avec son logo. Aucun compte n’est nécessaire pour consulter.",
+    "demo": "La recherche « Blue » renvoie Blue Mangrove Conservatoire, catégorie Micro / non assujetti, inscrite au registre.",
+    "points": [
+      { "label": "Recherche fixe", "text": "La barre reste visible pendant le défilement des résultats." },
+      { "label": "Critères simples", "text": "Recherche par nom, NIF ou RCCM ; pas de filtre alphabétique redondant." },
+      { "label": "Fiche entreprise", "text": "Le logo, la raison sociale et la catégorie identifient immédiatement le dossier." },
+      { "label": "Données publiques", "text": "E-mail, téléphone et paiements ne sont jamais affichés au public." },
+      { "label": "Revendication", "text": "« C’est mon entreprise » permet de joindre pièce d’identité et RCCM pour vérification." }
+    ]
+  },
+  "Tableau de bord": {
+    "intro": "Le tableau de bord est la vue de pilotage : empreinte de l’exercice, accès à la plateforme, sanction ouverte et prochaine étape concrète. Les raccourcis séparent clairement conformité et paiements.",
+    "demo": "Blue Mangrove Conservatoire : 17,84 tCO₂e en 2026, 5 bilans, abonnement annuel actif jusqu’au 28 nov. 2030 et 1 sanction ouverte.",
+    "points": [
+      { "label": "Identité active", "text": "Environnement & conservation · 1 site · 5 bilans carbone." },
+      { "label": "Deux raccourcis distincts", "text": "« Gérer l’abonnement » mène aux paiements ; « Voir ma conformité » mène au journal des sanctions." },
+      { "label": "Empreinte 2026", "text": "17,84 tCO₂e, répartis en scopes 1, 2 et 3 avec l’évolution 2022 → 2026." },
+      { "label": "Prochaine étape", "text": "Demander un avis sur le Bilan GES 2022 après validation des données." },
+      { "label": "Copilote", "text": "Deux profils d’activité restent à confirmer pour les bilans 2025 et 2026." }
+    ]
+  },
+  "Avis délivrés": {
+    "intro": "Cet écran suit le cycle de l’avis : audit terrain par un expert accrédité, transmission au Ministère, puis délivrance de l’attestation. Les bilans servent de point de départ.",
+    "demo": "Pour la société démo, aucune demande d’avis n’est encore enregistrée ; le bouton « Voir mes bilans » ouvre les 5 bilans finalisés.",
+    "points": [
+      { "label": "Avis délivrés", "text": "Les avis finalisés et leurs références de suivi apparaissent ici." },
+      { "label": "Audit terrain", "text": "Un expert accrédité GreenLeaves vérifie les données sur site." },
+      { "label": "Transmission", "text": "Le dossier est envoyé au Ministère pour instruction." },
+      { "label": "Aucune demande", "text": "Un bilan complété peut être soumis via « Demander un avis »." },
+      { "label": "Voir mes bilans", "text": "Raccourci direct vers l’inventaire GES de l’entreprise." }
+    ]
+  },
+  "Conformité & accès": {
+    "intro": "La page de conformité regroupe l’état de l’accès, les signalements et le journal des sanctions. Elle renvoie vers les paiements sans jamais mélanger les deux sujets.",
+    "demo": "Accès actif · abonnement annuel · 2 400 002 FCFA réglés en 4 opérations · 1 dossier ouvert : retard de bilan carbone, 250 000 FCFA.",
+    "points": [
+      { "label": "Accès", "text": "L’abonnement annuel est à jour et l’accès à la plateforme est actif." },
+      { "label": "Signalements", "text": "Un signalement ouvert est comptabilisé séparément des sanctions." },
+      { "label": "Sanctions", "text": "Le dossier est en attente de régularisation, avec sa référence juridique." },
+      { "label": "Journal horodaté", "text": "Chaque événement porte sa date d’enregistrement et sa référence." },
+      { "label": "Handoff paiements", "text": "Le lien « Gérer mes paiements » ouvre l’espace Finances dédié." }
+    ]
+  },
+  "Paiements": {
+    "intro": "L’espace Finances est entièrement dédié à l’abonnement : cycle, montant, échéance, référence et historique. Le montant et la durée sont lus côté serveur selon la catégorie de l’entreprise.",
+    "demo": "Abonnement annuel 600 000 FCFA / an, échéance 28 nov. 2030, référence PAY-2026-83919229 ; total réglé 2 400 002 FCFA en 4 opérations.",
+    "points": [
+      { "label": "Accès actif", "text": "Le statut « À jour » est dérivé de l’abonnement en cours." },
+      { "label": "Abonnement", "text": "Cycle annuel, 600 000 FCFA par an et 365 jours d’accès." },
+      { "label": "Renouveler", "text": "Le bouton prépare un nouveau paiement avec un montant unique." },
+      { "label": "Historique", "text": "Quatre écritures de virement sont datées et référencées." },
+      { "label": "Tarifs lisibles", "text": "Annuel 600 000 FCFA ou mensuel 60 000 FCFA, sans simulation." }
+    ]
+  },
+  "Sites": {
+    "intro": "Les sites définissent le périmètre organisationnel du bilan GES : siège, agence, usine ou entrepôt. Chaque bilan est rattaché à l’un d’eux.",
+    "demo": "1 site enregistré : « Siège — Blue » à Libreville, au Gabon, avec 5 bilans rattachés.",
+    "points": [
+      { "label": "Sites & entités", "text": "Vue synthétique du périmètre : 1 site, 1 pays couvert, 5 bilans." },
+      { "label": "Ajouter un site", "text": "Crée une nouvelle entité avant de lui associer un exercice." },
+      { "label": "Siège — Blue", "text": "Site principal, classé Bureau / Siège social." },
+      { "label": "Localisation", "text": "Libreville, Gabon — information reprise dans les rapports." },
+      { "label": "Créer un bilan", "text": "Raccourci pour ouvrir un nouvel inventaire sur ce site." }
+    ]
+  },
+  "Bilans carbone": {
+    "intro": "L’inventaire GES présente un bilan par site et par exercice, avec ses totaux et la répartition par scopes. Les filtres permettent de cibler un site ou une année.",
+    "demo": "5 bilans finalisés de 2022 à 2026 pour « Siège — Blue » : 111,63 tCO₂e cumulées, de 25,68 à 17,84 tCO₂e.",
+    "points": [
+      { "label": "Bilans carbone", "text": "Chaque exercice affiche son statut et son total en tCO₂e." },
+      { "label": "Nouveau bilan", "text": "Ouvre l’assistant de création pour un site et une année." },
+      { "label": "Filtres", "text": "« Tous les sites » et « Toutes les années » évitent les listes redondantes." },
+      { "label": "Scopes", "text": "S1, S2 et S3 sont toujours visibles avec leur contribution." },
+      { "label": "Bilan GES 2022", "text": "Premier exercice finalisé : 25,68 tCO₂e." }
+    ]
+  },
+  "Détail d’un bilan": {
+    "intro": "Le détail d’un bilan est l’espace de saisie mensuelle et de contrôle. Les sources sont classées par scope, les justificatifs sont rattachés aux lignes et le Copilote guide le périmètre.",
+    "demo": "Sur le Bilan GES 2022, 18 saisies anciennes hors période sont signalées ; le total affiché est 0 kgCO₂e avant renseignement.",
+    "points": [
+      { "label": "Bilan GES 2022", "text": "Intitulé, site « Siège — Blue » et année 2022 clairement affichés." },
+      { "label": "Synthèse", "text": "Récapitulatif du total et des trois scopes avant enregistrement." },
+      { "label": "Demander un avis", "text": "Action disponible seulement après une donnée d’activité enregistrée." },
+      { "label": "Copilote", "text": "« Démarrer (2 min) » déduit les postes et justificatifs à réunir." },
+      { "label": "Sources", "text": "Énergie, fret, transport, déchets et immobilisations sont listés par scope." }
+    ]
+  },
+  "Rapports": {
+    "intro": "Les rapports transforment le bilan analysé en synthèse lisible et en document PDF. Le référentiel affiché est le GHG Protocol, complété par ISO 14064-1 et ISO 14069.",
+    "demo": "Le bilan analysé est le Bilan GES 2022 de Blue Mangrove Conservatoire, exercice 2022.",
+    "points": [
+      { "label": "Rapports & synthèse", "text": "Une seule entrée pour l’analyse et l’export." },
+      { "label": "Bilan analysé", "text": "Le sélecteur choisit l’exercice à présenter." },
+      { "label": "Référentiels", "text": "GHG Protocol, ISO 14064-1 et ISO 14069 sont rappelés." },
+      { "label": "Export PDF", "text": "Le document reprend les données validées du bilan." },
+      { "label": "Cohérence", "text": "Les chiffres du rapport proviennent du même bilan que la synthèse." }
+    ]
+  },
+  "Copilote carbone": {
+    "intro": "Le Copilote est le guide intégré du bilan : il accompagne l’entreprise du profil d’activité jusqu’aux contrôles avant demande d’avis. Il reste accessible depuis le bilan, sans écran séparé.",
+    "demo": "Sur le Bilan GES 2022 de « Siège — Blue », le parcours propose Profil, Collecte, Scope 3, Contrôles et Analyse.",
+    "points": [
+      { "label": "Profil", "text": "Deux minutes de questions déduisent les postes à renseigner et les justificatifs attendus." },
+      { "label": "Collecte", "text": "La liste des sources à ajouter est générée à partir du profil confirmé." },
+      { "label": "Scope 3", "text": "Les catégories indirectes sont passées en revue une par une." },
+      { "label": "Contrôles", "text": "Les incohérences et les données manquantes sont signalées avant l’audit." },
+      { "label": "Analyse", "text": "Une lecture consolidée prépare la synthèse et le rapport PDF." },
+      { "label": "Enregistrer", "text": "Les réponses sont sauvegardées dans le bilan, pas dans un module détaché." }
+    ]
+  },
+  "Paramètres": {
+    "intro": "Les paramètres regroupent le profil, l’identité de l’entreprise, la sécurité et les conditions acceptées. Le logo et la raison sociale alimentent les rapports et le dossier transmis au Ministère.",
+    "demo": "Compte « Admin Blue Mangrove Conservatoire », logo BM, coordonnées professionnelles et abonnement annuel actif.",
+    "points": [
+      { "label": "Profil", "text": "Prénom, nom, téléphone facultatif et adresse e-mail de connexion." },
+      { "label": " Entreprise", "text": "Raison sociale, RCCM, secteur d’activité et logo PNG/JPG/WebP." },
+      { "label": "Sécurité", "text": "Mot de passe actuel, nouveau mot de passe et confirmation." },
+      { "label": "Conformité", "text": "Conditions générales acceptées lors de la création du compte." },
+      { "label": "Enregistrer", "text": "Chaque bloc possède sa propre validation, sans rechargement global." }
+    ]
+  },
+  "Connexion ministère": {
+    "intro": "L’espace de validation est réservé aux agents habilités du Ministère. L’accès institutionnel sépare clairement l’autorité du registre public et de l’espace entreprise.",
+    "demo": "Compte local : ministre@environnement.ga / Ministere@2026! — ouvre la vue 360° du dispositif.",
+    "points": [
+      { "label": "Connexion Ministère", "text": "Titre explicite et mention « accès institutionnel »." },
+      { "label": "Adresse institutionnelle", "text": "Identifiant attendu : agent@environnement.ga dans l’exemple visuel." },
+      { "label": "Mot de passe", "text": "Champ masqué, validations horodatées après connexion." },
+      { "label": "Accéder à l’espace", "text": "Ouvre le tableau de bord d’instruction." },
+      { "label": "Lien entreprises", "text": "Renvoie vers l’espace entreprise sans identifier l’agent." }
+    ]
+  },
+  "Vue d’ensemble": {
+    "intro": "La vue 360° consolide registre, demandes, avis, règles, sanctions et recettes. Chaque indicateur renvoie vers son écran de détail sous autorité du Ministère.",
+    "demo": "10 entreprises · 9 accès actifs · 3 demandes à traiter · 6 avis délivrés · 5 sanctions · 19,6 M FCFA de recettes.",
+    "points": [
+      { "label": "Vue 360°", "text": "Lecture consolidée, traçable et actualisable." },
+      { "label": "Instruire les demandes", "text": "Raccourci vers les 3 revendications et ajouts en attente." },
+      { "label": "Registre national", "text": "10 entreprises inscrites, toutes catégorisées." },
+      { "label": "Actions prioritaires", "text": "Avis délivrés, sanctions, règles et catégories sont accessible en un clic." },
+      { "label": "Dossiers ouverts", "text": "6 dossiers suivis, dont 2 critiques." }
+    ]
+  },
+  "Avis — ministère": {
+    "intro": "L’écran des avis conserve les modèles finalisés, les pièces archivées et les dossiers en instance. Chaque avis est rattaché à un numéro de suivi système et à un PDF horodaté.",
+    "demo": "La vue démo affiche 0 avis finalisé et 0 dossier en instance ; la vue consolidée comptabilise 6 avis délivrés en 2026.",
+    "points": [
+      { "label": "Avis délivrés", "text": "Modèles finalisés et pièces archivées dans un seul écran." },
+      { "label": "Actualiser", "text": "Recharge l’état du registre après une délivrance." },
+      { "label": "Recherche", "text": "Filtre par entreprise ou numéro de suivi." },
+      { "label": "Dossiers en instance", "text": "Dossiers transmis avant délivrance, en attente d’instruction." },
+      { "label": "Numéro de suivi", "text": "Référence système stable, distincte du numéro public de l’attestation." }
+    ]
+  },
+  "Demandes": {
+    "intro": "Les demandes d’accès au registre reprennent les revendications « C’est mon entreprise » et les nouvelles immatriculations. Le dossier est examiné pièce par pièce, puis validé ou rejeté manuellement.",
+    "demo": "4 demandes au total : 3 à traiter, 1 approuvée — dont Blue Mangrove Conservatoire, demandée le 29 nov. 2026.",
+    "points": [
+      { "label": "Demandes d’accès", "text": "Revendications et ajouts sont listés ensemble." },
+      { "label": "À traiter", "text": "3 décisions attendent encore l’agent habilité." },
+      { "label": "Voir le dossier", "text": "Ouvre pièce d’identité, RCCM et coordonnées du demandeur." },
+      { "label": "Valider l’accès", "text": "Active l’accès après contrôle humain." },
+      { "label": "Rejeter", "text": "Clôt une demande non retenue, avec traçabilité." }
+    ]
+  },
+  "Règles": {
+    "intro": "Une règle active par catégorie définit le calendrier, le montant de sanction, les tarifs d’accès et la base légale. C’est la source unique utilisée ensuite par les sanctions et les paiements.",
+    "demo": "5 catégories, 5 règles actives et 5 bases légales renseignées ; Micro / non assujetti : 250 000 F de sanction, 600 000 F / an et 60 000 F / mois.",
+    "points": [
+      { "label": "Règles de conformité", "text": "Un seul paramétrage par catégorie, modifiable depuis cet écran." },
+      { "label": "Filtres", "text": "Toutes, Actives, À activer — sans doublon de statut." },
+      { "label": "Sanction", "text": "Montant, fréquence et échéances proposés pour la catégorie." },
+      { "label": "Tarif dédié", "text": "Montants annuel et mensuel lus par l’espace Paiements." },
+      { "label": "Base légale", "text": "Référence d’ordonnance associée à chaque règle." }
+    ]
+  },
+  "Sanctions": {
+    "intro": "Les sanctions restent des actes humains : la règle active propose le montant, la fréquence et le fondement, puis l’agent enregistre l’acte après ajustement. Chaque acte est horodaté.",
+    "demo": "5 actes enregistrés pour 7 000 000 F, dont 3 dossiers ouverts ; Blue Mangrove Conservatoire : avertissement de 250 000 F le 29/11/2026.",
+    "points": [
+      { "label": "Sanctions", "text": "Actes délivrés, statuts et montants dans un tableau unique." },
+      { "label": "Appliquer une sanction", "text": "Ouvre le formulaire avec les valeurs proposées par la règle." },
+      { "label": "Validation humaine", "text": "Les propositions restent modifiables avant enregistrement." },
+      { "label": "Traçabilité", "text": "Entreprise, catégorie, référence juridique, gravité et date sont conservés." },
+      { "label": "Paiement distinct", "text": "Le suivi financier se fait dans l’écran Paiements, pas ici." }
+    ]
+  },
+  "Paiements — ministère": {
+    "intro": "Le journal des paiements recense les recettes du registre : abonnements, sanctions et écritures exceptionnelles. Il ne duplicate pas le journal des sanctions.",
+    "demo": "19 550 002 FCFA enregistrés sur 12 écritures, dont 4 abonnements de Blue Mangrove Conservatoire et une sanction de 2 500 000 F.",
+    "points": [
+      { "label": "Paiements", "text": "Total, nombre d’écritures, abonnements et montant moyen." },
+      { "label": "Enregistrer un paiement", "text": "Ajoute une recette avec motif, période et référence." },
+      { "label": "Motifs canoniques", "text": "Abonnement plateforme, sanction réglementaire ou autre recette." },
+      { "label": "Période", "text": "Dérivée de la date de paiement, en lecture seule." },
+      { "label": "Justificatif", "text": "Le dossier reste accessible aux seuls agents habilités." }
+    ]
+  },
+  "Registre — ministère": {
+    "intro": "Le registre national est la source des entreprises : nom, NIF, RCCM, catégorie, accès et paiement. La vue d’ensemble mesure la couverture du référentiel.",
+    "demo": "10 entreprises inscrites · 9 accès actifs · 0 suspendu · 10 catégorisées ; Blue Mangrove Conservatoire est Actif / Payé.",
+    "points": [
+      { "label": "Entreprises", "text": "Liste unique avec recherche par nom, NIF ou RCCM." },
+      { "label": "Ajouter", "text": "Crée une fiche directement dans le registre." },
+      { "label": "Import en lot", "text": "Charge plusieurs entreprises à la fois." },
+      { "label": "Couverture", "text": "90 % d’accès actifs et 100 % d’entreprises catégorisées." },
+      { "label": "Statuts", "text": "Accès et paiement restent deux colonnes distinctes." }
+    ]
+  },
+  "Catégories": {
+    "intro": "Le référentiel des catégories alimente le registre, les règles de conformité et les seuils de déclaration. Le code d’une catégorie est définitif.",
+    "demo": "5 catégories actives et 10 entreprises classées : Grande, Moyenne, Micro, PME et PME étendue.",
+    "points": [
+      { "label": "Catégories d’entreprises", "text": "Référentiel dynamique visible par l’administration." },
+      { "label": "Nouvelle catégorie", "text": "Ajoute un code, un libellé et des seuils." },
+      { "label": "Seuils", "text": "Sites, salariés et émissions servent au classement." },
+      { "label": "Entreprises", "text": "Nombre d’entreprises rattachées à chaque catégorie." },
+      { "label": "Code définitif", "text": "Une catégorie référencée ne peut pas être supprimée." }
+    ]
+  },
+  "Événements": {
+    "intro": "Le journal des événements suit les avertissements et anomalies du dispositif. Les sanctions appliquées relèvent de leur propre écran, sans confusion entre suivi et décision.",
+    "demo": "4 événements enregistrés le 29/11/2026 : 2 avertissements ouverts, 1 gravité critique et 1 dossier clôturé.",
+    "points": [
+      { "label": "Avertissements", "text": "Journal de conformité distinct du journal des sanctions." },
+      { "label": "Nouvel événement", "text": "Enregistre une anomalie ou un avertissement." },
+      { "label": "Gravité", "text": "Avertissement ou alerte, avec priorité de traitement." },
+      { "label": "Statut", "text": "En cours ou clôturé, sans montant de sanction associé." },
+      { "label": "Horodatage", "text": "Chaque ligne porte sa date d’enregistrement." }
+    ]
+  }
+}

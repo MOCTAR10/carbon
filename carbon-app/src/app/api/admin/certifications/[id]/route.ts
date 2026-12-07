@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { createNotification, notifyCompanyUsers } from '@/lib/notifications'
+import { splitUpstream } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,16 +21,15 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     const result = await query(
       `SELECT
          cr.id, cr.status, cr.requested_at, cr.updated_at,
-         cr.inspection_notes, cr.inspection_checklist, cr.certified_at, cr.certificate_number,
+         cr.inspection_notes, cr.inspection_checklist, cr.attestation_at,
          cr.rejection_reason, cr.admin_notes, cr.inspection_date,
          cr.company_message, cr.expert_name, cr.expert_email, cr.expert_user_id,
          cr.audit_checklist, cr.audit_scheduled_date, cr.audit_location,
          cr.inspection_confirmed, cr.inspection_proposed_date, cr.inspection_proposed_by,
-         cr.submitted_to_ogec_at, cr.ogec_reference,
-          cr.avis_number, cr.avis_date, cr.avis_pdf_url,
-          cr.avis_period_start, cr.avis_period_end, cr.avis_total_co2eq,
-          cr.expert_report_pdf_url, cr.dossier_compiled_at,
-          cr.submitted_to_cnc_at, cr.cnc_deposit_reference,
+         cr.expert_report_pdf_url,
+         cr.reference,
+         cr.ministry_avis_number, cr.ministry_avis_date, cr.ministry_avis_at,
+         cr.ministry_avis_notes,
          a.id as assessment_id, a.name as assessment_name, a.year as assessment_year,
          a.total_co2eq, a.scope1_co2eq, a.scope2_co2eq, a.scope3_co2eq,
          a.approach,
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     )
 
     if (result.rows.length === 0) {
-      return NextResponse.json({ error: 'Certification introuvable' }, { status: 404 })
+      return NextResponse.json({ error: 'Dossier introuvable' }, { status: 404 })
     }
 
     const r = result.rows[0]
@@ -52,14 +52,15 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     const entriesResult = await query(
       `SELECT id, scope, category, subcategory, factor_name,
               quantity, unit, factor_value, total_co2eq, month, year,
-              ghg_category, description, source_characterization
+              ghg_category, description, source_characterization, emission_factor_id, upstream_value, upstream_co2eq
        FROM emission_entries
        WHERE assessment_id = $1
        ORDER BY scope, category, factor_name`,
       [r.assessment_id]
     )
 
-    const entries = entriesResult.rows.map(e => ({
+    // GHG Protocol: the upstream part of scope 1/2 sources is scope 3 category 3
+    const entries = splitUpstream(entriesResult.rows).map(e => ({
       id: e.id,
       scope: parseInt(e.scope),
       category: e.category,
@@ -134,19 +135,13 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       inspectionConfirmed: r.inspection_confirmed ?? false,
       inspectionProposedDate: r.inspection_proposed_date,
       inspectionProposedBy: r.inspection_proposed_by,
-      submittedToOgecAt: r.submitted_to_ogec_at,
-      ogecReference: r.ogec_reference,
-      avisNumber: r.avis_number,
-      avisDate: r.avis_date,
-      avisPdfUrl: r.avis_pdf_url,
-      avisPeriodStart: r.avis_period_start,
-      avisPeriodEnd: r.avis_period_end,
-      avisTotalCo2eq: r.avis_total_co2eq ? parseFloat(r.avis_total_co2eq) : null,
+      attestationAt: r.attestation_at,
       expertReportPdfUrl: r.expert_report_pdf_url,
-      dossierCompiledAt: r.dossier_compiled_at,
-      submittedToCncAt: r.submitted_to_cnc_at,
-      cncDepositReference: r.cnc_deposit_reference,
-      certifiedAt: r.certified_at, certificateNumber: r.certificate_number,
+      ministryAvisNumber: r.ministry_avis_number,
+      ministryAvisDate: r.ministry_avis_date,
+      ministryAvisAt: r.ministry_avis_at,
+      ministryAvisNotes: r.ministry_avis_notes,
+      reference: r.reference,
       rejectionReason: r.rejection_reason, adminNotes: r.admin_notes,
       companyMessage: r.company_message,
       expertName: r.expert_name, expertEmail: r.expert_email, expertUserId: r.expert_user_id,
@@ -188,23 +183,23 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     const { action } = body
 
     if (action === 'assign') {
-      const { expertUserId, inspectionDate, adminNotes } = body
+      const { expertUserId, inspectionDate, auditLocation, adminNotes } = body
 
       if (!expertUserId) {
-        return NextResponse.json({ error: 'Sélectionnez un expert' }, { status: 400 })
+        return NextResponse.json({ error: 'Sélectionnez un agent auditeur' }, { status: 400 })
       }
       const current = await query(`SELECT status FROM certification_requests WHERE id = $1`, [certId])
       if (!['pending', 'assigned', 'in_progress'].includes(current.rows[0]?.status)) {
-        return NextResponse.json({ error: "L'expert ne peut plus être changé à ce stade" }, { status: 400 })
+        return NextResponse.json({ error: "L'agent ne peut plus être changé à ce stade" }, { status: 400 })
       }
 
-      // Look up expert name/email from users table
+      // Look up the agent (expert role) from users
       const expertResult = await query(
         `SELECT first_name, last_name, email FROM users WHERE id = $1 AND role = 'expert'`,
         [expertUserId]
       )
       if (expertResult.rows.length === 0) {
-        return NextResponse.json({ error: 'Expert introuvable' }, { status: 404 })
+        return NextResponse.json({ error: 'Agent introuvable' }, { status: 404 })
       }
       const expert = expertResult.rows[0]
 
@@ -215,21 +210,23 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
              expert_name = $2,
              expert_email = $3,
              audit_scheduled_date = $4,
-             inspection_date = $4,
-             admin_notes = $5,
+             audit_location = COALESCE($5, audit_location),
+             inspection_confirmed = TRUE,
+             admin_notes = $6,
              updated_at = NOW()
-         WHERE id = $6`,
+         WHERE id = $7`,
         [
           expertUserId,
           `${expert.first_name} ${expert.last_name}`,
           expert.email,
           inspectionDate || null,
+          auditLocation || null,
           adminNotes || null,
           certId,
         ]
       )
 
-      // Notify the expert and the company
+      // Notify the agent and the company
       const certInfo = await query(
         `SELECT cr.company_id, a.name as assessment_name
          FROM certification_requests cr JOIN assessments a ON a.id = cr.assessment_id
@@ -240,28 +237,59 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         await createNotification(
           expertUserId,
           'cert_assigned',
-          'Nouvelle certification à auditer',
-          `Vous avez été assigné pour auditer : ${assessment_name}`,
+          'Nouvel audit terrain à réaliser',
+          `Vous êtes désigné pour l’audit terrain : ${assessment_name}`,
           `/expert/certifications/${certId}`
         )
         await notifyCompanyUsers(
           company_id,
           'cert_assigned',
-          'Expert assigné à votre certification',
-          `${expert.first_name} ${expert.last_name} va auditer votre bilan "${assessment_name}"`,
-          `/dashboard/certifications`
+          'Audit terrain planifié',
+          `Hyra Carbone a planifié l’audit terrain de votre bilan "${assessment_name}"${inspectionDate ? ` le ${new Date(inspectionDate).toLocaleDateString('fr-FR')}` : ''}.`,
+          `/dashboard/attestations`
         )
       }
     } else if (action === 'in_progress') {
       await query(
-        `UPDATE certification_requests SET status = 'in_progress', updated_at = NOW() WHERE id = $1`,
+        `UPDATE certification_requests SET status = 'in_progress', updated_at = NOW()
+         WHERE id = $1 AND status IN ('assigned', 'pending')`,
         [certId]
       )
+    } else if (action === 'audit_done') {
+      // The field audit is finished: Hyra Carbone can now issue the attestation
+      const { auditDate, inspectionNotes } = body
+      const current = await query(`SELECT status FROM certification_requests WHERE id = $1`, [certId])
+      if (!['assigned', 'in_progress'].includes(current.rows[0]?.status)) {
+        return NextResponse.json({ error: 'L’audit ne peut pas être clôturé à ce stade' }, { status: 400 })
+      }
+      await query(
+        `UPDATE certification_requests
+         SET status = 'audit_done',
+             inspection_date = COALESCE($1, inspection_date, NOW()::DATE),
+             inspection_notes = COALESCE($2, inspection_notes),
+             updated_at = NOW()
+         WHERE id = $3`,
+        [auditDate || null, inspectionNotes || null, certId]
+      )
+      const info = await query(
+        `SELECT cr.company_id, a.name as assessment_name
+         FROM certification_requests cr JOIN assessments a ON a.id = cr.assessment_id
+         WHERE cr.id = $1`, [certId]
+      )
+      if (info.rows.length > 0) {
+        await notifyCompanyUsers(
+          info.rows[0].company_id,
+          'cert_comment',
+          'Audit terrain réalisé',
+          `L’audit terrain de "${info.rows[0].assessment_name}" est terminé. Votre Attestation de Validation est en préparation.`,
+          `/dashboard/attestations`
+        )
+      }
     } else if (action === 'reject') {
       const { rejectionReason, adminNotes } = body
       const current = await query(`SELECT status FROM certification_requests WHERE id = $1`, [certId])
-      if (['certified', 'rejected'].includes(current.rows[0]?.status)) {
-        return NextResponse.json({ error: 'Cette demande est déjà clôturée' }, { status: 400 })
+      if (['attestation_issued', 'rejected'].includes(current.rows[0]?.status)) {
+        return NextResponse.json({ error: 'Ce dossier est déjà clôturé' }, { status: 400 })
       }
       await query(
         `UPDATE certification_requests
@@ -278,13 +306,13 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         await notifyCompanyUsers(
           rInfo.rows[0].company_id,
           'cert_rejected',
-          'Demande de certification refusée',
+          'Demande d’attestation refusée',
           `Votre demande pour "${rInfo.rows[0].assessment_name}" a été refusée.`,
-          `/dashboard/certifications`
+          `/dashboard/attestations`
         )
       }
     } else if (action === 'reschedule') {
-      // Admin proposes a new inspection date (or confirms expert's proposal)
+      // Admin plans or moves the field audit day
       const { scheduledDate, location, adminNotes } = body
       if (!scheduledDate) return NextResponse.json({ error: 'Date requise' }, { status: 400 })
       await query(
@@ -292,7 +320,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
          SET audit_scheduled_date = $1,
              audit_location = COALESCE($2, audit_location),
              admin_notes = COALESCE($3, admin_notes),
-             inspection_confirmed = FALSE,
+             inspection_confirmed = TRUE,
              inspection_proposed_date = NULL,
              inspection_proposed_by = NULL,
              updated_at = NOW()
@@ -311,23 +339,22 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
           await createNotification(
             expert_user_id,
             'cert_comment',
-            'Nouvelle date d\'inspection planifiée',
-            `L'admin a planifié votre inspection le ${dateStr} pour "${assessment_name}".`,
+            'Date d’audit terrain planifiée',
+            `Hyra Carbone a planifié l’audit terrain le ${dateStr} pour "${assessment_name}".`,
             `/expert/certifications/${certId}`
           )
         }
         await notifyCompanyUsers(
           company_id,
           'cert_comment',
-          'Inspection planifiée',
-          `Une visite d'inspection a été planifiée le ${dateStr} pour "${assessment_name}".`,
-          `/dashboard/certifications`
+          'Audit terrain planifié',
+          `L’audit terrain a été planifié le ${dateStr} pour "${assessment_name}".`,
+          `/dashboard/attestations`
         )
       }
 
     } else if (action === 'accept_proposal') {
-      // Admin accepts expert's proposed date
-      const { certId: _ } = body
+      // Admin accepts the agent's proposed date
       const propInfo = await query(
         `SELECT cr.inspection_proposed_date, cr.expert_user_id, cr.company_id, a.name as assessment_name
          FROM certification_requests cr JOIN assessments a ON a.id = cr.assessment_id
@@ -349,14 +376,14 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         if (expert_user_id) {
           await createNotification(expert_user_id, 'cert_comment',
             'Votre proposition de date a été acceptée',
-            `L'admin a accepté le ${dateStr} pour l'inspection de "${assessment_name}".`,
+            `Hyra Carbone a accepté le ${dateStr} pour l’audit de "${assessment_name}".`,
             `/expert/certifications/${certId}`
           )
         }
         await notifyCompanyUsers(company_id, 'cert_comment',
-          'Inspection confirmée',
-          `La date d'inspection du ${dateStr} a été confirmée pour "${assessment_name}".`,
-          `/dashboard/certifications`
+          'Audit terrain confirmé',
+          `La date d’audit du ${dateStr} a été confirmée pour "${assessment_name}".`,
+          `/dashboard/attestations`
         )
       }
 

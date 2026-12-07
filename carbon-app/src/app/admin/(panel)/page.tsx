@@ -24,12 +24,12 @@ interface Stats {
   }[]
   recentCerts: {
     id: number; status: string; requestedAt: string; updatedAt: string
-    certificateNumber: string | null; expertName: string | null
+    attestationAt: string | null; reference: string | null; expertName: string | null
     assessmentName: string; assessmentYear: number
     companyName: string; companySector: string
   }[]
   expertWorkload: { expert_name: string; total: number; active: number }[]
-  cncStats: { pending: number; completed: number; total: number }
+  ministryStats: { pending: number; completed: number; total: number }
 }
 
 const SECTORS: Record<string, string> = {
@@ -45,13 +45,12 @@ const SECTORS: Record<string, string> = {
 }
 
 const CERT_STATUS: Record<string, { label: string; dot: string; badge: string }> = {
-  pending:    { label: 'En attente',       dot: 'bg-yellow-400', badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30' },
-  assigned:   { label: 'Assigné',          dot: 'bg-blue-400',   badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
-  in_progress:{ label: 'En cours',         dot: 'bg-violet-400', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
-  audit_done: { label: 'Audit terminé',    dot: 'bg-purple-400', badge: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
-  submitted_to_cnc: { label: 'Déposé à la DGEPN', dot: 'bg-amber-400', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
-  certified:  { label: 'Certifié ✓',      dot: 'bg-green-400',  badge: 'bg-green-500/15 text-green-300 border-green-500/30' },
-  rejected:   { label: 'Rejeté',          dot: 'bg-red-400',    badge: 'bg-red-500/15 text-red-300 border-red-500/30' },
+  pending:            { label: 'Demande reçue',        dot: 'bg-yellow-400', badge: 'bg-yellow-500/15 text-yellow-300 border-yellow-500/30' },
+  assigned:           { label: 'Audit planifié',       dot: 'bg-blue-400',   badge: 'bg-blue-500/15 text-blue-300 border-blue-500/30' },
+  in_progress:        { label: 'Audit en cours',       dot: 'bg-violet-400', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
+  audit_done:         { label: 'Audit réalisé',        dot: 'bg-teal-400',   badge: 'bg-teal-500/15 text-teal-300 border-teal-500/30' },
+  attestation_issued: { label: 'Attestation délivrée', dot: 'bg-green-400',  badge: 'bg-green-500/15 text-green-300 border-green-500/30' },
+  rejected:           { label: 'Refusée',              dot: 'bg-red-400',    badge: 'bg-red-500/15 text-red-300 border-red-500/30' },
 }
 
 function fmtDate(d: string) {
@@ -130,22 +129,22 @@ export default function AdminDashboard() {
 
   const pendingCerts   = stats.certByStatus['pending']     || 0
   const assignedCerts  = (stats.certByStatus['assigned']   || 0) + (stats.certByStatus['in_progress'] || 0) + (stats.certByStatus['audit_done'] || 0)
-  const certifiedCount = stats.certByStatus['certified']   || 0
+  const certifiedCount = stats.certByStatus['attestation_issued'] || 0
   const rejectedCount  = stats.certByStatus['rejected']    || 0
 
   const pipelineSteps = [
-    { label: 'En attente',  value: pendingCerts,   color: '#eab308' },
+    { label: 'Demandes',    value: pendingCerts,   color: '#eab308' },
     { label: 'En cours',    value: assignedCerts,  color: '#8b5cf6' },
-    { label: 'Certifiés',   value: certifiedCount, color: '#22c55e' },
-    { label: 'Rejetés',     value: rejectedCount,  color: '#ef4444' },
+    { label: 'Attestations', value: certifiedCount, color: '#22c55e' },
+    { label: 'Refusées',    value: rejectedCount,  color: '#ef4444' },
   ]
 
   const certRate = stats.certifications > 0
     ? Math.round((certifiedCount / stats.certifications) * 100)
     : 0
 
-  const cncPending  = stats.cncStats?.pending ?? 0
-  const cncComplete = stats.cncStats?.completed ?? 0
+  const ministryPending  = stats.ministryStats?.pending ?? 0
+  const ministryComplete = stats.ministryStats?.completed ?? 0
 
   return (
     <div className="space-y-6">
@@ -155,7 +154,7 @@ export default function AdminDashboard() {
         <div>
           <h1 className="text-2xl font-bold text-white">Tableau de bord</h1>
           <p className="text-gray-400 text-sm mt-0.5">
-            Vue d&apos;ensemble de la plateforme CarbonTrack
+            Vue d&apos;ensemble de la plateforme Hyra Carbone
             {lastRefresh && (
               <span className="ml-2 text-gray-600">· {lastRefresh.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>
             )}
@@ -179,13 +178,13 @@ export default function AdminDashboard() {
              sub={`${stats.experts} experts`} />
         <KPI label="Bilans carbone"     value={stats.assessments}         icon={BarChart3}  color="bg-orange-600"
              sub={`${fmtTons(stats.totalEmissions)}`} />
-        <KPI label="Certifications"     value={stats.certifications}      icon={Award}      color="bg-yellow-600"
-             sub={`${certRate}% succès · ${rejectedCount} rejeté${rejectedCount > 1 ? 's' : ''}`} />
-        <KPI label="Certifications GreenLeaves" value={stats.glCertifications} icon={CheckCircle2} color="bg-emerald-600"
-             sub={`${stats.certifications > 0 ? Math.round((stats.glCertifications / stats.certifications) * 100) : 0}% des demandes`} />
+        <KPI label="Dossiers d’attestation" value={stats.certifications}      icon={Award}      color="bg-yellow-600"
+             sub={`${certRate}% délivrés · ${rejectedCount} refusé${rejectedCount > 1 ? 's' : ''}`} />
+        <KPI label="Attestations délivrées" value={stats.glCertifications} icon={CheckCircle2} color="bg-emerald-600"
+             sub={`${stats.certifications > 0 ? Math.round((stats.glCertifications / stats.certifications) * 100) : 0}% des dossiers`} />
       </div>
 
-      {/* ── Row 2: Key status indicators + DGEPN pipeline ── */}
+      {/* ── Row 2: Key status indicators + attestation pipeline ── */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 flex items-center gap-3">
           <div className="w-10 h-10 bg-brand-600/20 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -201,9 +200,9 @@ export default function AdminDashboard() {
             <CheckCircle2 className="w-5 h-5 text-green-400" />
           </div>
           <div>
-            <p className="text-xs text-gray-400">Taux de certification</p>
+            <p className="text-xs text-gray-400">Taux d’attestation</p>
             <p className="text-lg font-bold text-white">{certRate}%</p>
-            <p className="text-xs text-gray-500">{certifiedCount} certifiés / {stats.certifications} total</p>
+            <p className="text-xs text-gray-500">{certifiedCount} délivrées / {stats.certifications} dossiers</p>
           </div>
         </div>
         <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 flex items-center gap-3">
@@ -221,9 +220,9 @@ export default function AdminDashboard() {
             <Send className="w-5 h-5 text-amber-400" />
           </div>
           <div>
-            <p className="text-xs text-gray-400">Déposés à la DGEPN</p>
-            <p className="text-lg font-bold text-white">{cncPending}</p>
-            <span className="text-xs text-gray-500">{cncComplete} certificat{cncComplete > 1 ? 's' : ''} reçu{cncComplete > 1 ? 's' : ''}</span>
+            <p className="text-xs text-gray-400">Attestations délivrées</p>
+            <p className="text-lg font-bold text-white">{certifiedCount}</p>
+            <span className="text-xs text-gray-500">{ministryComplete} sceau{ministryComplete > 1 ? 'x' : ''} Ministère</span>
           </div>
         </div>
       </div>
@@ -234,13 +233,13 @@ export default function AdminDashboard() {
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
               <Activity className="w-4 h-4 text-brand-400" />
-              <h2 className="text-sm font-semibold text-white">Pipeline des certifications</h2>
+              <h2 className="text-sm font-semibold text-white">Pipeline des attestations</h2>
             </div>
             <Link href="/admin/certifications" className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1">
               Gérer <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {pipelineSteps.map(s => (
               <div key={s.label} className="text-center">
                 <div className="text-3xl font-bold text-white mb-1">{s.value}</div>
@@ -259,9 +258,9 @@ export default function AdminDashboard() {
             <div className="mt-4 flex items-center gap-2 bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-3 py-2">
               <AlertCircle className="w-4 h-4 text-yellow-400 flex-shrink-0" />
               <span className="text-xs text-yellow-300">
-                <strong>{pendingCerts}</strong> certification{pendingCerts > 1 ? 's' : ''} en attente d&apos;assignation expert
+                <strong>{pendingCerts}</strong> demande{pendingCerts > 1 ? 's' : ''} en attente de planification d’audit
               </span>
-              <Link href="/admin/certifications" className="ml-auto text-xs text-yellow-400 underline">Assigner →</Link>
+              <Link href="/admin/certifications" className="ml-auto text-xs text-yellow-400 underline">Planifier →</Link>
             </div>
           )}
         </div>
@@ -294,48 +293,48 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* ── Row 4: DGEPN deposit stats ── */}
+      {/* ── Row 4: Ministry national seal ── */}
       <div className="grid lg:grid-cols-1 gap-4">
         <div className="bg-gray-800 border border-gray-700 rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Send className="w-4 h-4 text-emerald-400" />
-              <h2 className="text-sm font-semibold text-white">Dépôts à la DGEPN (par les experts)</h2>
+              <h2 className="text-sm font-semibold text-white">Sceau national — Avis de Conformité du Ministère</h2>
             </div>
-            <Link href="/admin/certifications?status=submitted_to_cnc" className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1">
+            <Link href="/admin/certifications?status=attestation_issued" className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1">
               Voir <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
           <div className="flex items-center gap-6 py-6">
             <div className="text-center flex-1">
-              <div className="text-3xl font-bold text-white">{cncPending}</div>
+              <div className="text-3xl font-bold text-white">{ministryPending}</div>
               <div className="flex items-center justify-center gap-1.5 mt-2">
                 <span className="w-2 h-2 rounded-full bg-amber-400" />
-                <span className="text-xs text-gray-400">En attente du certificat</span>
+                <span className="text-xs text-gray-400">Sans sceau national</span>
               </div>
               <div className="mt-2 h-1.5 rounded-full bg-gray-700 overflow-hidden">
                 <div className={`h-full rounded-full bg-amber-500 transition-all`}
-                  style={{ width: stats.cncStats && stats.cncStats.total > 0 ? `${(cncPending / stats.cncStats.total) * 100}%` : '0%' }} />
+                  style={{ width: stats.ministryStats && stats.ministryStats.total > 0 ? `${(ministryPending / stats.ministryStats.total) * 100}%` : '0%' }} />
               </div>
             </div>
             <div className="text-gray-600 text-2xl font-light">→</div>
             <div className="text-center flex-1">
-              <div className="text-3xl font-bold text-white">{cncComplete}</div>
+              <div className="text-3xl font-bold text-white">{ministryComplete}</div>
               <div className="flex items-center justify-center gap-1.5 mt-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span className="text-xs text-gray-400">Certificats reçus</span>
+                <span className="text-xs text-gray-400">Avis de Conformité émis</span>
               </div>
               <div className="mt-2 h-1.5 rounded-full bg-gray-700 overflow-hidden">
                 <div className={`h-full rounded-full bg-emerald-500 transition-all`}
-                  style={{ width: stats.cncStats && stats.cncStats.total > 0 ? `${(cncComplete / stats.cncStats.total) * 100}%` : '0%' }} />
+                  style={{ width: stats.ministryStats && stats.ministryStats.total > 0 ? `${(ministryComplete / stats.ministryStats.total) * 100}%` : '0%' }} />
               </div>
             </div>
           </div>
-          {stats.cncStats && stats.cncStats.total > 0 && (
-            <p className="text-center text-xs text-gray-500">{stats.cncStats.total} dossier{stats.cncStats.total > 1 ? 's' : ''} déposé{stats.cncStats.total > 1 ? 's' : ''} à la DGEPN</p>
+          {stats.ministryStats && stats.ministryStats.total > 0 && (
+            <p className="text-center text-xs text-gray-500">{stats.ministryStats.total} dossier{stats.ministryStats.total > 1 ? 's' : ''} complet{stats.ministryStats.total > 1 ? 's' : ''} transmis{stats.ministryStats.total > 1 ? 's' : ''} au Ministère</p>
           )}
-          {(!stats.cncStats || stats.cncStats.total === 0) && (
-            <p className="text-center text-xs text-gray-500 py-4">Aucun dossier déposé à la DGEPN pour le moment</p>
+          {(!stats.ministryStats || stats.ministryStats.total === 0) && (
+            <p className="text-center text-xs text-gray-500 py-4">Aucun dossier complet pour le moment</p>
           )}
         </div>
       </div>
@@ -345,7 +344,7 @@ export default function AdminDashboard() {
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-yellow-400" />
-            <h2 className="text-sm font-semibold text-white">Activité récente — Certifications</h2>
+            <h2 className="text-sm font-semibold text-white">Activité récente — Dossiers d’attestation</h2>
           </div>
           <Link href="/admin/certifications" className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1">
             Voir tout <ArrowRight className="w-3 h-3" />

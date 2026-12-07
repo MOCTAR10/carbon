@@ -4,6 +4,7 @@ export const PASSWORD = 'Qa-Regression-2026!'
 
 export const ADMIN = { email: `admin@${QA_DOMAIN}`, password: PASSWORD, firstName: 'Awa', lastName: 'Admin' }
 export const EXPERT = { email: `expert@${QA_DOMAIN}`, password: PASSWORD, firstName: 'Eli', lastName: 'Expert' }
+export const MINISTRY = { email: `ministere@${QA_DOMAIN}`, password: PASSWORD, firstName: 'Ministère', lastName: 'Environnement' }
 
 export const YEAR = new Date().getFullYear()
 

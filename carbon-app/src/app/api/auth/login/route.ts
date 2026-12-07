@@ -47,6 +47,10 @@ export async function POST(request: NextRequest) {
     if (user.role === 'cnc') {
       return NextResponse.json({ error: "Ce compte n'est plus actif" }, { status: 403 })
     }
+    // Sovereign accounts have their own portal and cookie — one door only.
+    if (user.role === 'ministry' || user.role === 'ministry_admin') {
+      return NextResponse.json({ error: 'Utilisez l’espace Ministère : /ministry/login' }, { status: 403 })
+    }
     if (user.role === 'partner' && !FEATURES.carbonMarket) {
       return NextResponse.json({ error: "L'espace partenaire est temporairement indisponible" }, { status: 403 })
     }

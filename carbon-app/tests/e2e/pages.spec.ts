@@ -22,7 +22,7 @@ test.describe('Pages de l’espace entreprise', () => {
       ['/dashboard/assessments', 'Bilans carbone'],
       [`/dashboard/assessments/${asmt.id}`, asmt.name],
       [`/dashboard/reports?id=${asmt.id}`, 'Rapports & synthèse'],
-      ['/dashboard/certifications', 'Certifications'],
+      ['/dashboard/avis', 'Attestations de Validation'],
       ['/dashboard/settings', 'Paramètres'],
     ]
     const errors = watchErrors(page)

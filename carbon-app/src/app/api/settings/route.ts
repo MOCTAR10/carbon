@@ -4,8 +4,8 @@ import { query } from '@/lib/db'
 export const dynamic = 'force-dynamic'
 
 // Public settings endpoint — no auth required
-// Only exposes price/currency (not admin-only config)
-const PUBLIC_KEYS = ['monthly_price', 'currency', 'subscription_duration_days']
+// Only exposes annual access pricing/currency (not admin-only config)
+const PUBLIC_KEYS = ['annual_price', 'annual_duration_days', 'currency', 'activation_window_days', 'renewal_grace_days']
 
 export async function GET() {
   try {
@@ -14,20 +14,23 @@ export async function GET() {
       [PUBLIC_KEYS]
     )
     const settings: Record<string, string> = {
-      monthly_price: '250000',
+      annual_price: '3000000',
+      annual_duration_days: '365',
       currency: 'FCFA',
-      subscription_duration_days: '30',
+      activation_window_days: '30',
+      renewal_grace_days: '7',
     }
     for (const r of result.rows) {
       settings[r.key] = r.value
     }
     return NextResponse.json(settings)
   } catch {
-    // If table doesn't exist yet, return defaults
     return NextResponse.json({
-      monthly_price: '250000',
+      annual_price: '3000000',
+      annual_duration_days: '365',
       currency: 'FCFA',
-      subscription_duration_days: '30',
+      activation_window_days: '30',
+      renewal_grace_days: '7',
     })
   }
 }
