@@ -19,6 +19,8 @@ require_cmd tar
 load_db_env "$ENV_FILE"
 
 mkdir -p "$BACKUP_DIR"
+umask 077
+chmod 700 "$BACKUP_DIR"
 STAMP=$(date -u '+%Y%m%dT%H%M%SZ')
 SAFE_LABEL=$(printf '%s' "$LABEL" | tr -c 'A-Za-z0-9._-' '-')
 DB_DUMP="$BACKUP_DIR/db-${STAMP}-${SAFE_LABEL}.dump"

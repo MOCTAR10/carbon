@@ -14,6 +14,7 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 APP_ROOT=${APP_ROOT:-/var/www/carbontrack}
 APP_NAME=${APP_NAME:-carbontrack}
 PORT=${PORT:-3000}
+export APP_ROOT
 RELEASES_DIR=${RELEASES_DIR:-$APP_ROOT/releases}
 CURRENT_LINK=${CURRENT_LINK:-$APP_ROOT/current}
 SHARED_DIR=${SHARED_DIR:-$APP_ROOT/shared}
