@@ -65,6 +65,9 @@ fi
 mkdir -p "$APP_ROOT"/{releases,shared/{uploads,logos,private-uploads,backups,logs},incoming}
 chown -R "$APP_USER:$APP_USER" "$APP_ROOT"
 chmod -R 2775 "$APP_ROOT"
+# Sensitive data stays private to the deploy user.
+chmod 700 "$APP_ROOT/shared/private-uploads" "$APP_ROOT/shared/backups"
+chmod 750 "$APP_ROOT/shared" "$APP_ROOT/shared/uploads" "$APP_ROOT/shared/logos" "$APP_ROOT/shared/logs"
 
 # ── Swap (Next.js builds are memory-hungry) ────────────────────────────────────
 MEM_MB=$(free -m | awk '/^Mem:/{print $2}')

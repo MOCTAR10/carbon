@@ -19,6 +19,7 @@ SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 APP_ROOT=${APP_ROOT:-/var/www/carbontrack}
 APP_NAME=${APP_NAME:-carbontrack}
 PORT=${PORT:-3000}
+export APP_ROOT
 SHARED_DIR=${SHARED_DIR:-$APP_ROOT/shared}
 ENV_FILE=${ENV_FILE:-$SHARED_DIR/.env.local}
 RELEASES_DIR=${RELEASES_DIR:-$APP_ROOT/releases}
@@ -49,7 +50,9 @@ RELEASE_DIR="$RELEASES_DIR/$RELEASE_ID"
 LOG_DIR="$SHARED_DIR/logs"
 LOG_FILE="$LOG_DIR/deploy-$RELEASE_ID.log"
 
-mkdir -p "$RELEASES_DIR" "$LOG_DIR" "$SHARED_DIR/uploads" "$SHARED_DIR/logos" "$SHARED_DIR/private-uploads" "$INCOMING_DIR"
+mkdir -p "$RELEASES_DIR" "$LOG_DIR" "$SHARED_DIR/uploads" "$SHARED_DIR/logos" "$SHARED_DIR/private-uploads" "$SHARED_DIR/backups" "$INCOMING_DIR"
+chmod 700 "$SHARED_DIR/private-uploads" "$SHARED_DIR/backups" 2>/dev/null || true
+chmod 750 "$SHARED_DIR" "$SHARED_DIR/uploads" "$SHARED_DIR/logos" "$SHARED_DIR/logs" 2>/dev/null || true
 exec > >(tee -a "$LOG_FILE") 2>&1
 
 acquire_lock "$APP_ROOT"
