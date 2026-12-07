@@ -230,7 +230,7 @@ function SectionHeader({ num, title }: { num: string; title: string }) {
 function Footer({ date, version }: { date: string; version: string }) {
   return (
     <View style={s.footer} fixed>
-      <Text style={s.footerText}>CarbonTrack — Rapport de Surveillance MRV — Confidentiel</Text>
+      <Text style={s.footerText}>Hyra Carbone — Rapport de Surveillance MRV — Confidentiel</Text>
       <Text style={s.footerText}>{date} · v{version}</Text>
       <Text style={s.footerText} render={({ pageNumber, totalPages }) => `Page ${pageNumber}/${totalPages}`} />
     </View>
@@ -364,7 +364,7 @@ function MonitoringReportDocument({ d }: { d: MonitoringReportData }) {
           {!hasResults ? (
             <View style={s.noteBox}>
               <Text style={s.noteText}>
-                Le calcul MRV n{'\u2019'}a pas encore été effectué pour cette période. Veuillez saisir les données d{'\u2019'}activité et lancer le calcul depuis la plateforme CarbonTrack.
+                Le calcul MRV n{'\u2019'}a pas encore été effectué pour cette période. Veuillez saisir les données d{'\u2019'}activité et lancer le calcul depuis la plateforme Hyra Carbone.
               </Text>
             </View>
           ) : (
@@ -426,7 +426,7 @@ function MonitoringReportDocument({ d }: { d: MonitoringReportData }) {
 
               {d.calculatedAt && (
                 <Text style={[s.noteText, { marginBottom: 8 }]}>
-                  Calcul effectué le {new Date(d.calculatedAt).toLocaleDateString('fr-FR')} via le moteur MRV CarbonTrack.
+                  Calcul effectué le {new Date(d.calculatedAt).toLocaleDateString('fr-FR')} via le moteur MRV Hyra Carbone.
                 </Text>
               )}
             </>
@@ -461,7 +461,7 @@ function MonitoringReportDocument({ d }: { d: MonitoringReportData }) {
 
           <View style={[s.noteBox, { marginTop: 14, borderLeftColor: '#1d4ed8', backgroundColor: '#dbeafe' }]}>
             <Text style={[s.noteText, { color: '#1e40af' }]}>
-              Ce rapport de surveillance est généré automatiquement par la plateforme CarbonTrack. Il doit être soumis à un VVB accrédité pour vérification avant émission officielle des crédits carbone.
+              Ce rapport de surveillance est généré automatiquement par la plateforme Hyra Carbone. Il doit être soumis à un VVB accrédité pour vérification avant émission officielle des crédits carbone.
             </Text>
           </View>
         </View>

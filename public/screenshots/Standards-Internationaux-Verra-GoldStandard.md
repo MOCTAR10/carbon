@@ -1,7 +1,7 @@
 # Standards de Certification Carbone Internationaux
 ## Verra (VCS) · Gold Standard (GS4GG) · Comparaison & Recommandations
 
-> Document de référence pour l'implémentation progressive de CarbonTrack Gabon.
+> Document de référence pour l'implémentation progressive de Hyra Carbone Gabon.
 > Compilé à partir des sources officielles Verra et Gold Standard (2024–2025).
 
 ---
@@ -350,7 +350,7 @@ Le projet doit prouver qu'**il n'aurait pas eu lieu sans le financement carbone*
 
 ---
 
-## 7. Recommandation Stratégique pour CarbonTrack
+## 7. Recommandation Stratégique pour Hyra Carbone
 
 ### Roadmap d'implémentation
 
@@ -359,20 +359,20 @@ PHASE 1 — MAINTENANT
   Certification Nationale OGEC/CNC (Gabon)
   → Toutes les entreprises gabonaises
   → Conformité légale obligatoire
-  → CarbonTrack = plateforme agréée de soumission
+  → Hyra Carbone = plateforme agréée de soumission
 
 PHASE 2 — 6 à 12 mois
   Gold Standard pour les entreprises souhaitant
   une reconnaissance internationale
   → Avantage : prime de prix ($8–$40/t vs $3–$15/t)
   → Avantage : storytelling SDGs fort pour reporting RSE
-  → CarbonTrack = assistant de préparation des dossiers GS
+  → Hyra Carbone = assistant de préparation des dossiers GS
 
 PHASE 3 — 12 à 24 mois
   Verra VCS pour les projets REDD+ et forêts
   → Notamment pour les ONG partenaires (quand réactivé)
   → VM0048 pour les projets REDD+ au Gabon
-  → CarbonTrack = plateforme de génération de PDD
+  → Hyra Carbone = plateforme de génération de PDD
 
 PHASE 4 — Long terme
   Plan Vivo pour les projets communautaires

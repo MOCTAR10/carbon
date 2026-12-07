@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
-import { ORIGINAL_DELIVERY_SQL, originalDelivery } from '@/lib/dgepn'
 import { getCompanySession as getSession, parseId } from '@/lib/company'
 import { notifyAllAdmins } from '@/lib/notifications'
 import { OPEN_CERT_STATUSES } from '@/lib/certification'
+import { freezeReference } from '@/lib/factor-reference-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +14,7 @@ export async function GET() {
     if (!session) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
 
     const result = await query(
-      `SELECT cr.*, ${ORIGINAL_DELIVERY_SQL},
+      `SELECT cr.*,
               a.name as assessment_name, a.year as assessment_year, 
               a.total_co2eq, a.scope1_co2eq, a.scope2_co2eq, a.scope3_co2eq,
               s.name as site_name
@@ -63,30 +63,19 @@ export async function GET() {
           companyMessage: cert.company_message,
           adminNotes: null, // internal admin notes are never sent to the company
           rejectionReason: cert.rejection_reason,
-          certifiedAt: cert.status === 'certified' ? cert.certified_at : null,
-          certificateNumber: cert.status === 'certified' ? cert.certificate_number : null,
+          attestationAt: cert.attestation_at,
           reference: cert.reference,
-          dgepnDetails: cert.status === 'certified' ? (cert.dgepn_details ?? {}) : null,
-          original: cert.status === 'certified' ? originalDelivery(cert) : null,
+          ministryAvisNumber: cert.ministry_avis_number,
+          ministryAvisDate: cert.ministry_avis_date,
+          ministryAvisAt: cert.ministry_avis_at,
           requestedAt: cert.requested_at,
           auditScheduledDate: cert.audit_scheduled_date,
           auditLocation: cert.audit_location,
           inspectionConfirmed: cert.inspection_confirmed ?? false,
           inspectionProposedDate: cert.inspection_proposed_date,
           inspectionProposedBy: cert.inspection_proposed_by,
-          submittedToOgecAt: cert.submitted_to_ogec_at,
-          ogecReference: cert.ogec_reference,
-          avisNumber: cert.avis_number,
-          avisDate: cert.avis_date,
-          avisPdfUrl: cert.avis_pdf_url,
-          avisPeriodStart: cert.avis_period_start,
-          avisPeriodEnd: cert.avis_period_end,
-          avisTotalCo2eq: cert.avis_total_co2eq ? parseFloat(cert.avis_total_co2eq) : null,
-          // The company sees the expert report only once the field audit is finished
-          expertReportPdfUrl: ['audit_done', 'submitted_to_cnc', 'certified'].includes(cert.status) ? (cert.expert_report_pdf_url ?? 'available') : null,
-          dossierCompiledAt: cert.dossier_compiled_at,
-          submittedToCncAt: cert.submitted_to_cnc_at,
-          cncDepositReference: cert.cnc_deposit_reference,
+          // The company sees the audit report once the field audit is finished
+          expertReportPdfUrl: ['audit_done', 'attestation_issued'].includes(cert.status) ? (cert.expert_report_pdf_url ?? 'available') : null,
           documents: certDocs.map(d => ({
             id: d.id,
             docType: d.doc_type,
@@ -133,7 +122,7 @@ export async function POST(request: NextRequest) {
 
     // An empty bilan cannot be audited
     if (!(parseFloat(assessment.rows[0].total_co2eq) > 0)) {
-      return NextResponse.json({ error: 'Saisissez et enregistrez vos données d’émissions avant de demander la certification' }, { status: 400 })
+      return NextResponse.json({ error: 'Saisissez et enregistrez vos données d’émissions avant de demander l’attestation' }, { status: 400 })
     }
 
     // Check if there's already a pending/in_progress/certified request
@@ -146,10 +135,10 @@ export async function POST(request: NextRequest) {
 
     if (existing.rows.length > 0) {
       const s = existing.rows[0].status
-      if (s === 'certified') {
-        return NextResponse.json({ error: 'Ce bilan est déjà certifié' }, { status: 409 })
+      if (s === 'attestation_issued') {
+        return NextResponse.json({ error: 'Ce bilan dispose déjà d’une Attestation de Validation' }, { status: 409 })
       }
-      return NextResponse.json({ error: 'Une demande de certification est déjà en cours pour ce bilan' }, { status: 409 })
+      return NextResponse.json({ error: 'Une demande d’attestation est déjà en cours pour ce bilan' }, { status: 409 })
     }
 
     // Create the certification request
@@ -163,16 +152,21 @@ export async function POST(request: NextRequest) {
     const newCertId = result.rows[0].id
     const assessmentName = assessment.rows[0].name
 
+    // Fige le référentiel et les facteurs utilisés : le dossier audité ne bougera plus.
+    await freezeReference(assessmentId, session.userId).catch(err => {
+      console.error('Factor reference freeze error:', err)
+    })
+
     await notifyAllAdmins(
       'cert_request',
-      'Nouvelle demande de certification',
+      'Nouvelle demande d’Attestation de Validation',
       `${assessmentName} — demande soumise par l'entreprise`,
       `/admin/certifications/${newCertId}`
     )
 
     return NextResponse.json({
       success: true,
-      message: 'Demande de certification envoyée avec succès',
+      message: 'Demande d’Attestation de Validation envoyée avec succès',
       certification: {
         id: result.rows[0].id,
         status: result.rows[0].status,
@@ -182,7 +176,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     // Unique index uniq_cert_request_live_assessment: a concurrent request won the race
     if ((error as { code?: string })?.code === '23505') {
-      return NextResponse.json({ error: 'Une demande de certification est déjà en cours pour ce bilan' }, { status: 409 })
+      return NextResponse.json({ error: 'Une demande d’attestation est déjà en cours pour ce bilan' }, { status: 409 })
     }
     console.error('Certification request error:', error)
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 })

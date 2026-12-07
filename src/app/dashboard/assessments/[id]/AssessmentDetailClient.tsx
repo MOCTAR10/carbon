@@ -5,14 +5,15 @@ import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, Award, BarChart3, Calendar, Check, FileSearch, Info, Loader2,
-  Lock, Paperclip, Plus, RotateCcw, Save, Search, Shield, Sparkles, Upload, X,
+  AlertTriangle, ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Award, BarChart3, Calendar, CalendarRange, Check,
+  ChevronDown, CircleDot, FileCheck2, FileSearch, Info, Loader2, Lock, Paperclip, Plus, RotateCcw, Save, Search, Shield, Sparkles,
+  Upload, X,
 } from 'lucide-react'
 import {
   cn, co2UnitFor, fmtCO2, fmtNum, fmtPct, plural, scopeStyle, SCOPES, MONTHS_FR, MONTHS_SHORT_FR, type CO2Unit,
 } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { Card, CardHeader, CardContent } from '@/components/ui/card'
+import { Card } from '@/components/ui/card'
 import { Badge, CertStatusBadge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/ui/page-header'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -23,12 +24,18 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { EmissionFactor } from '@/lib/emission-factors'
 import type { LibraryFactor } from '@/lib/factor-library'
+import { factorFromStoredEntry } from '@/lib/legacy-factor'
 import { TABS, buildSections, unitLabel, type SubSection } from './sections'
 import { DocumentsSheet, type AuditDoc } from './DocumentsSheet'
 import { FactorPicker } from './FactorPicker'
 import { DetailSkeleton } from './DetailSkeleton'
 import { CopilotCard, CopilotSheet, type CopilotView } from './Copilot'
 import { scopesOf, upstreamPerUnit, UPSTREAM_GHG_CATEGORY, UPSTREAM_ISO_CATEGORY } from '@/lib/scope-split'
+import {
+  DEFAULT_SETTINGS, coverageOf, domainOfSubcategory, expectedSource, geographyMismatch, preferredSource, proposeSwap, sourceOf, sourceCoverage,
+  type FactorReferenceSettings, type ProposedSwap, type DomainKey,
+} from '@/lib/factor-reference'
+import { FactorAlignDialog, FactorReferenceCard, FactorReferenceDialog, referenceBadge, type RefTab } from './FactorReference'
 import {
   analyse, buildHints, buildPlan, checklist, defaultScreening, resolveAnswers, scope3Hints, screenScope3,
   type Answers, type Context, type Hint, type Notes, type Previous, type Scope3Screening,
@@ -65,6 +72,15 @@ interface Profile {
 
 /** factorId → month (1-12) → quantity, for the bilan's single year */
 type Quantities = Record<string, Record<number, number>>
+
+/** Référentiel de facteurs enregistré (GET /api/assessments/[id]/factor-reference) */
+interface ReferenceState {
+  settings: FactorReferenceSettings
+  saved: boolean
+  frozenAt: string | null
+  updatedAt: string | null
+}
+const EMPTY_REFERENCE: ReferenceState = { settings: DEFAULT_SETTINGS, saved: false, frozenAt: null, updatedAt: null }
 
 /* Factor library (from /api/emission-factors), set by load() before any bilan data is read */
 let FACTORS = new Map<string, LibraryFactor>()
@@ -117,7 +133,7 @@ function co2(kg: number, unit: CO2Unit) {
 
 const toInput = (v: number) => (v > 0 ? String(v).replace('.', ',') : '')
 
-const OPEN_STATUSES = ['pending', 'assigned', 'in_progress', 'audit_done', 'submitted_to_cnc']
+const OPEN_STATUSES = ['pending', 'assigned', 'in_progress', 'audit_done', 'attestation_issued']
 
 /* ============================================================
    MAIN COMPONENT
@@ -133,6 +149,7 @@ export default function AssessmentDetailClient() {
   const [saved, setSaved] = useState<Quantities>({})
   /** Legacy rows outside the bilan's year/period: not editable, dropped by the next save */
   const [outOfPeriod, setOutOfPeriod] = useState(0)
+  const [archived, setArchived] = useState(0)
   const [raw, setRaw] = useState<Record<string, string>>({})
   const [docs, setDocs] = useState<AuditDoc[]>([])
 
@@ -140,6 +157,7 @@ export default function AssessmentDetailClient() {
   const [activeMonth, setActiveMonth] = useState(1) // 0 = cumul annuel (lecture seule)
   const [pinned, setPinned] = useState<Set<string>>(new Set())
   const [showAll, setShowAll] = useState(false)
+  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(new Set())
   const [showSummary, setShowSummary] = useState(false)
   const [focusId, setFocusId] = useState<string | null>(null)
 
@@ -161,6 +179,11 @@ export default function AssessmentDetailClient() {
   const [copilotOpen, setCopilotOpen] = useState(false)
   const [copilotView, setCopilotView] = useState<CopilotView>('profile')
   const [searchOpen, setSearchOpen] = useState(false)
+  const [reference, setReference] = useState<ReferenceState>(EMPTY_REFERENCE)
+  const [refOpen, setRefOpen] = useState(false)
+  const [refTab, setRefTab] = useState<RefTab>('model')
+  const [refHighlight, setRefHighlight] = useState<DomainKey[]>([])
+  const [alignOpen, setAlignOpen] = useState(false)
 
   /* ---- Load ---- */
   const loadDocuments = useCallback(async () => {
@@ -180,29 +203,49 @@ export default function AssessmentDetailClient() {
       if (!aRes.ok) throw new Error('assessment')
       const a: Assessment = await aRes.json()
 
-      const [eRes, cRes, fRes] = await Promise.all([
+      const [eRes, cRes, fRes, rRes] = await Promise.all([
         fetch(`/api/emissions?assessmentId=${assessmentId}`),
         fetch(`/api/certifications/${assessmentId}`).catch(() => null),
         fetch('/api/emission-factors'),
+        fetch(`/api/assessments/${assessmentId}/factor-reference`).catch(() => null),
       ])
       // Never open the editor on partial data: saving would replace the stored entries
       if (!eRes.ok || !fRes.ok) throw new Error('emissions')
       const rows = await eRes.json()
       const lib: LibraryFactor[] = (await fRes.json()).factors ?? []
       if (!lib.length) throw new Error('factors')
+      const factorById = new Map(lib.map(f => [f.id, f]))
+      // A factor can leave the library (old id scheme, retired then purged). Rebuild it from the
+      // stored row: the bilan keeps the emissions it was saved with instead of displaying 0.
+      let archivedCount = 0
+      for (const e of Array.isArray(rows) ? rows : []) {
+        const fid = String(e.emission_factor_id ?? '')
+        if (!fid || factorById.has(fid)) continue
+        const stored = factorFromStoredEntry(e)
+        if (!stored) continue
+        factorById.set(stored.id, stored)
+        lib.push(stored)
+        archivedCount++
+      }
       setLibrary(lib)
       const cert = cRes?.ok ? await cRes.json().catch(() => null) : null
+      if (rRes?.ok) {
+        const r = await rRes.json().catch(() => null)
+        if (r?.settings) setReference(r)
+      } else {
+        setReference(EMPTY_REFERENCE)
+      }
 
       const start = a.start_month || 1
       const end = a.end_month || 12
       const map: Quantities = {}
       let ignored = 0
       for (const e of Array.isArray(rows) ? rows : []) {
-        const fid = String(e.emission_factor_id)
+        const fid = String(e.emission_factor_id ?? '')
         const m = Number(e.month) || start // legacy rows stored month 0
         const y = Number(e.year) || a.year
         const q = Number(e.quantity) || 0
-        if (!FACTORS.has(fid) || y !== a.year || m < start || m > end) { ignored++; continue }
+        if (!fid || !factorById.has(fid) || y !== a.year || m < start || m > end) { ignored++; continue }
         ;(map[fid] ??= {})[m] = (map[fid][m] || 0) + q
       }
 
@@ -213,6 +256,7 @@ export default function AssessmentDetailClient() {
       setQty(map)
       setSaved(clean(map))
       setOutOfPeriod(ignored)
+      setArchived(archivedCount)
       setRaw({})
       setActiveMonth(prev => (prev >= start && prev <= end) || prev === 0 ? prev : start)
       setStatus('ready')
@@ -287,6 +331,30 @@ export default function AssessmentDetailClient() {
     return stats
   }, [qty, hasData])
   const filledSources = Object.values(tabStats).reduce((s, n) => s + n, 0)
+  const yearDocs = useMemo(() => docs.filter(d => d.year === year).length, [docs, year])
+  const monthsCovered = monthsWithData.size
+  const activeScopes = totals.scopes.filter(v => v > 0).length
+
+  // Complétude = moyenne des trois critères de qualité d'un bilan : périmètre couvert,
+  // périodicité renseignée et preuves téléversées (une source est prouvée dès qu'elle a
+  // au moins un justificatif sur l'exercice). Chaque critère pèse un tiers.
+  const scopesPct = Math.round((activeScopes / 3) * 100)
+  const monthsPct = months.length ? Math.round((monthsCovered / months.length) * 100) : 0
+  const sourcesWithDocs = useMemo(
+    () => Object.keys(qty).filter(fid => hasData(fid) && docs.some(d => d.emission_factor_id === fid && d.year === year)).length,
+    [qty, docs, year, hasData],
+  )
+  const docsPct = filledSources > 0 ? Math.round((sourcesWithDocs / filledSources) * 100) : 0
+  const completenessPct = Math.round((scopesPct + monthsPct + docsPct) / 3)
+
+  // Year-on-year change against the previous bilan of the site (when there is one)
+  const previousTotal = useMemo(
+    () => (previous ? Object.values(previous.kgByFactor).reduce((s, v) => s + v, 0) : 0),
+    [previous],
+  )
+  const deltaPct = previous && previousTotal > 0 && totals.total > 0
+    ? ((totals.total - previousTotal) / previousTotal) * 100
+    : null
 
   const visibleFactors = (s: SubSection) =>
     showAll && !locked ? s.factors : s.factors.filter(f => hasData(f.id) || pinned.has(f.id))
@@ -342,7 +410,119 @@ export default function AssessmentDetailClient() {
     [profile.confirmed, plan, hints, dirty, totals.total, previous, profile.notes, scope3],
   )
   const factorsById = useMemo(() => new Map(library.map(f => [f.id, f])), [library])
+  const checksOk = checks.filter(c => c.ok).length
   const openCopilot = (view: CopilotView) => { setCopilotView(view); setCopilotOpen(true) }
+
+  /* ---- Référentiel de facteurs (source principale + surcharges + PRG) ---- */
+  const refSettings = reference.settings
+  const refLibrary = useMemo(
+    () => new Map(library.map(f => [f.id, { subcategory: f.subcategory, source: f.source, factorTotal: f.factorTotal }])),
+    [library],
+  )
+  const kgByFactor = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const [fid, byMonth] of Object.entries(qty)) {
+      const f = FACTORS.get(fid)
+      if (!f) continue
+      const kg = sumMonths(byMonth) * f.factorTotal
+      if (kg > 0) map.set(fid, kg)
+    }
+    return map
+  }, [qty]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Which sources actually cover each subcategory — drives the per-subcategory expected source.
+  const factorCoverage = useMemo(() => sourceCoverage(library), [library])
+  const refCoverage = useMemo(
+    () => coverageOf(refSettings, refLibrary, kgByFactor, factorCoverage),
+    [refSettings, refLibrary, kgByFactor, factorCoverage],
+  )
+  const mismatchCount = useMemo(() => {
+    let n = 0
+    for (const fid of kgByFactor.keys()) {
+      const f = FACTORS.get(fid)
+      if (f && geographyMismatch(f.region, assessment?.site_country ?? null)) n++
+    }
+    return n
+  }, [kgByFactor, assessment]) // eslint-disable-line react-hooks/exhaustive-deps
+  const refProposals = useMemo<ProposedSwap[]>(() => {
+    const out: ProposedSwap[] = []
+    const country = assessment?.site_country ?? null
+    const candidates = library.filter(f => f.status === 'active').map(c => ({
+      id: c.id, name: c.name, nameFr: c.nameFr, subcategory: c.subcategory, source: c.source, region: c.region,
+      unit: c.unit, factorTotal: c.factorTotal, isRecommended: c.isRecommended,
+    }))
+    for (const [fid, kg] of kgByFactor) {
+      const f = FACTORS.get(fid)
+      if (!f) continue
+      const domain = domainOfSubcategory(f.subcategory)
+      if (!domain) continue
+      const target = expectedSource(refSettings, domain, f.subcategory, factorCoverage)
+      if (sourceOf(f.source) === target) continue
+      const q = sumMonths(qty[fid])
+      const swap = proposeSwap(
+        { id: f.id, name: f.name, nameFr: f.nameFr, subcategory: f.subcategory, source: f.source, region: f.region, unit: f.unit, factorTotal: f.factorTotal },
+        candidates, target, country,
+      )
+      out.push({
+        fromId: fid, fromName: f.nameFr, fromSource: f.source,
+        toId: swap?.id ?? null, toName: swap?.nameFr ?? null, toSource: swap?.source ?? null,
+        status: swap ? 'aligned' : 'no_equivalent',
+        domain,
+        beforeKg: kg, afterKg: swap ? q * swap.factorTotal : kg,
+      })
+    }
+    return out.sort((a, b) => Number(!!b.toId) - Number(!!a.toId))
+  }, [kgByFactor, qty, library, refSettings, assessment]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openReference = (tab: RefTab, highlightDomains: DomainKey[] = []) => {
+    setRefTab(tab)
+    setRefHighlight(highlightDomains)
+    setRefOpen(true)
+  }
+
+  const saveReference = async (next: FactorReferenceSettings) => {
+    try {
+      const res = await fetch(`/api/assessments/${assessmentId}/factor-reference`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok) {
+        toast.error(res.status === 409 ? 'Référentiel verrouillé' : 'Enregistrement impossible', { description: data?.error })
+        return false
+      }
+      setReference(data)
+      toast.success('Référentiel enregistré', { description: 'Les badges de source et la couverture sont à jour.' })
+      return true
+    } catch {
+      toast.error('Erreur de connexion au serveur.')
+      return false
+    }
+  }
+
+  const applyAlign = async (fromIds: string[]) => {
+    const pairs = refProposals
+      .filter(p => p.toId && fromIds.includes(p.fromId))
+      .map(p => ({ from: p.fromId, to: p.toId as string }))
+    if (!pairs.length) return false
+    try {
+      const res = await fetch('/api/emissions/align', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assessmentId: Number(assessmentId), pairs }),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok) {
+        toast.error('Remplacement impossible', { description: data?.error })
+        return false
+      }
+      toast.success('Facteurs remplacés', {
+        description: `${plural(Number(data?.moved) || pairs.length, 'ligne recalculée', 'lignes recalculées')} avec la source prévue, quantités inchangées.`,
+      })
+      await Promise.all([load(), loadDocuments()])
+      return true
+    } catch {
+      toast.error('Erreur de connexion au serveur.')
+      return false
+    }
+  }
 
   /* ---- Editing ---- */
   const setQuantity = (fid: string, month: number, value: number) =>
@@ -538,11 +718,11 @@ export default function AssessmentDetailClient() {
     return () => window.removeEventListener('keydown', onKey)
   }, [dirty, save])
 
-  /* ---- Certification request ---- */
+  /* ---- Attestation request ---- */
   const canRequest = !locked && !dirty && savedTotal > 0
   const requestBlocker = savedTotal <= 0
-    ? 'Saisissez et enregistrez au moins une donnée d’activité pour demander la certification.'
-    : dirty ? 'Enregistrez vos modifications avant de demander la certification.' : null
+    ? 'Saisissez et enregistrez au moins une donnée d’activité pour demander l’attestation.'
+    : dirty ? 'Enregistrez vos modifications avant de demander l’attestation.' : null
 
   const handleCertRequest = async () => {
     setCertSubmitting(true)
@@ -555,7 +735,7 @@ export default function AssessmentDetailClient() {
       if (res.ok) {
         setCertOpen(false)
         setCertMessage('')
-        toast.success('Demande de certification envoyée', { description: 'Un expert accrédité va être assigné à votre bilan.' })
+        toast.success('Demande d’attestation envoyée', { description: 'Hyra Carbone va planifier l’audit terrain et vous contacter.' })
         await load()
       } else {
         const data = await res.json().catch(() => null)
@@ -646,39 +826,41 @@ export default function AssessmentDetailClient() {
 
       {/* ---- CERTIFICATION / LOCK BANNER ---- */}
       <Reveal>
-        {a.certification_lock === 'certified' ? (
+        {a.certification_lock === 'attestation_issued' ? (
           <Card className="flex flex-col gap-4 border-gold-200 bg-gradient-to-r from-gold-50 to-white px-5 py-4 sm:flex-row sm:items-center sm:px-6">
             <div className="flex min-w-0 flex-1 items-start gap-4 sm:items-center">
               <span className="flex size-11 flex-shrink-0 items-center justify-center rounded-xl bg-forest-900 text-gold-300">
                 <Award className="size-5" strokeWidth={1.8} />
               </span>
               <div className="min-w-0">
-                <p className="font-display text-lg text-forest-900">Bilan certifié</p>
-                <p className="text-xs text-ink-500">Audité par un expert accrédité et certifié par la DGEPN. Ses données sont figées.</p>
+                <p className="font-display text-lg text-forest-900">Attestation de Validation délivrée</p>
+                <p className="text-xs text-ink-500">Audité sur site par Hyra Carbone et attesté. Les données du bilan sont figées : le dossier est complet.</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <CertStatusBadge status="certified" />
+              <CertStatusBadge status="attestation_issued" />
               <Button asChild variant="outline" size="sm" className="h-10 sm:h-8">
-                <Link href="/dashboard/certifications">Voir le certificat <ArrowRight /></Link>
+                <Link href="/dashboard/attestations">Voir l’attestation <ArrowRight /></Link>
               </Button>
             </div>
           </Card>
         ) : locked ? (
-          <Card className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
-            <div className="flex min-w-0 flex-1 items-start gap-4 sm:items-center">
-              <span className="flex size-11 flex-shrink-0 items-center justify-center rounded-xl bg-ivory-100 text-gold-600 ring-1 ring-ivory-300">
-                <Lock className="size-5" strokeWidth={1.8} />
+          <Card className="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <span className="flex size-8 flex-shrink-0 items-center justify-center rounded-lg bg-ivory-100 text-gold-600 ring-1 ring-ivory-300">
+                <Lock className="size-4" strokeWidth={1.9} />
               </span>
-              <div className="min-w-0">
-                <p className="font-display text-lg text-forest-900">Données verrouillées pendant la certification</p>
-                <p className="text-xs text-ink-500">L’expert audite exactement ce qui a été soumis. Vous pouvez consulter vos saisies et vos justificatifs.</p>
-              </div>
+              <p className="min-w-0 flex-1 text-[13px] font-semibold leading-snug text-forest-900">
+                Données verrouillées pendant la demande d’attestation
+                <span className="ml-1.5 hidden font-normal text-ink-500 lg:inline">
+                  L’agent Hyra Carbone audite exactement ce qui a été soumis.
+                </span>
+              </p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-shrink-0 items-center justify-between gap-2 pl-10 sm:justify-end sm:pl-0">
               <CertStatusBadge status={a.certification_lock!} />
-              <Button asChild variant="outline" size="sm" className="h-10 sm:h-8">
-                <Link href="/dashboard/certifications">Suivre <ArrowRight /></Link>
+              <Button asChild variant="outline" size="sm" className="h-8 px-3 text-[12px]">
+                <Link href="/dashboard/attestations">Suivre <ArrowRight className="size-3.5" /></Link>
               </Button>
             </div>
           </Card>
@@ -698,12 +880,12 @@ export default function AssessmentDetailClient() {
               </span>
               <div className="min-w-0">
                 <p className={cn('font-display text-lg', certStatus === 'rejected' ? 'text-forest-900' : 'text-ivory-50')}>
-                  {certStatus === 'rejected' ? 'Certification refusée' : 'Faire certifier ce bilan carbone'}
+                  {certStatus === 'rejected' ? 'Demande d’attestation refusée' : 'Demander l’Attestation de Validation'}
                 </p>
                 <p className={cn('text-xs', certStatus === 'rejected' ? 'text-ink-500' : 'text-forest-100/75')}>
                   {requestBlocker ?? (certStatus === 'rejected'
                     ? 'Corrigez vos données et vos justificatifs, puis soumettez une nouvelle demande.'
-                    : 'Audit terrain par un expert accrédité, puis dépôt de votre dossier à la DGEPN.')}
+                    : 'Audit terrain réalisé par un agent Hyra Carbone, puis délivrance de l’Attestation de Validation qui rend le dossier complet.')}
                 </p>
               </div>
             </div>
@@ -713,7 +895,7 @@ export default function AssessmentDetailClient() {
               disabled={!canRequest}
               className="h-11 sm:h-10"
             >
-              {certStatus === 'rejected' ? 'Nouvelle demande' : 'Demander la certification'} <ArrowRight />
+              {certStatus === 'rejected' ? 'Nouvelle demande' : 'Demander l’attestation'} <ArrowRight />
             </Button>
           </Card>
         )}
@@ -731,42 +913,193 @@ export default function AssessmentDetailClient() {
         </Reveal>
       )}
 
+      {archived > 0 && (
+        <Reveal>
+          <p className="flex items-start gap-2.5 rounded-2xl border border-ivory-300 bg-ivory-50 px-5 py-3 text-xs leading-relaxed text-ink-600">
+            <Info className="mt-0.5 size-4 flex-shrink-0 text-forest-600" />
+            <span>
+              {plural(archived, 'source s’appuie', 'sources s’appuient')} sur un facteur archivé, absent de la bibliothèque actuelle :
+              les valeurs d’origine sont conservées et restent comptées dans le bilan.
+            </span>
+          </p>
+        </Reveal>
+      )}
+
       {/* ---- TOTALS ---- */}
-      <Reveal className="grid grid-cols-3 gap-2.5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-        <div className="relative col-span-3 overflow-hidden rounded-2xl sm:col-span-1 bg-forest-900 bg-forest-grain p-5 text-ivory-50 shadow-lifted">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300/90">
-            {fullYear ? `Total annuel ${year}` : 'Total de la période'}
-          </p>
-          <p className="mt-2 flex items-baseline gap-2">
-            <span className="font-display text-4xl font-light tabular-nums">{total.value}</span>
-            <span className="text-sm text-forest-100/70">{total.unit}</span>
-          </p>
-          <p className="mt-1 text-[11px] text-forest-100/60">
-            {filledSources ? plural(filledSources, 'source renseignée', 'sources renseignées') : 'Aucune donnée saisie'} · {periodLabel}
-          </p>
+      <Reveal className="space-y-3">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-forest-950 text-ivory-50 shadow-lifted">
+            <div aria-hidden className="absolute inset-0 bg-forest-grain" />
+            <div aria-hidden className="absolute -right-20 -top-24 size-72 rounded-full bg-gold-400/[0.14] blur-3xl" />
+            <div aria-hidden className="absolute -bottom-28 -left-16 size-64 rounded-full bg-forest-400/25 blur-3xl" />
+
+            <div className="relative p-5 sm:p-6">
+              <div className="flex items-start justify-between gap-5">
+                <div className="min-w-0">
+                  <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-gold-300/90 sm:text-[10.5px] sm:tracking-[0.2em]">
+                    Empreinte carbone · {fullYear ? `Année ${year}` : 'Période'}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
+                    <span className="font-display text-[44px] font-light leading-none tabular-nums sm:text-[56px]">
+                      {total.value}
+                    </span>
+                    <span className="pb-1.5 text-sm font-medium text-forest-100/70">{total.unit}</span>
+                    {deltaPct !== null && (
+                      <span
+                        className={cn(
+                          'mb-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+                          deltaPct <= 0
+                            ? 'border-emerald-300/25 bg-emerald-400/10 text-emerald-200'
+                            : 'border-amber-300/25 bg-amber-400/10 text-amber-200',
+                        )}
+                      >
+                        {deltaPct <= 0 ? <ArrowDownRight className="size-3" /> : <ArrowUpRight className="size-3" />}
+                        {Math.abs(deltaPct).toFixed(1).replace('.', ',')} % vs {previous?.year}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-2.5 text-xs text-forest-100/65">
+                    {filledSources ? plural(filledSources, 'source renseignée', 'sources renseignées') : 'Aucune donnée saisie'} · {periodLabel}
+                  </p>
+                </div>
+
+                {/* Completeness ring — two objective criteria, explained in the popover */}
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={`Complétude des données : ${completenessPct} %. Voir le détail du calcul.`}
+                      className="group relative flex size-[78px] flex-shrink-0 items-center justify-center rounded-full outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-gold-300 focus-visible:ring-offset-2 focus-visible:ring-offset-forest-950"
+                    >
+                      <svg viewBox="0 0 36 36" className="absolute inset-0 size-full -rotate-90" aria-hidden>
+                        <defs>
+                          <linearGradient id="completeness-ring" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#F2E7D3" />
+                            <stop offset="55%" stopColor="#E2BE7E" />
+                            <stop offset="100%" stopColor="#C99A4A" />
+                          </linearGradient>
+                        </defs>
+                        <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="2.5" />
+                        <circle
+                          cx="18" cy="18" r="15.5" fill="none" stroke="url(#completeness-ring)" strokeWidth="2.5" strokeLinecap="round"
+                          strokeDasharray={`${(completenessPct / 100) * 97.39} 97.39`}
+                          className="transition-all duration-700"
+                        />
+                      </svg>
+                      <span className="relative text-center">
+                        <span className="block font-display text-lg leading-none tabular-nums text-gold-200">{completenessPct}%</span>
+                        <span className="mt-1 block text-[7px] font-semibold uppercase tracking-[0.05em] text-forest-100/55">complétude</span>
+                      </span>
+                      <span className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full border border-white/20 bg-forest-900 text-forest-100/70 transition-colors group-hover:text-gold-200">
+                        <Info className="size-2.5" />
+                      </span>
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" sideOffset={10} className="w-[min(350px,calc(100vw-24px))] p-4">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-600">Complétude des données</p>
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <span className="font-display text-2xl text-forest-900">{completenessPct} %</span>
+                      <span className="text-[11px] text-ink-400">moyenne de 3 critères</span>
+                    </div>
+                    <dl className="mt-3 space-y-2">
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-ivory-300 bg-ivory-50 px-3 py-2">
+                        <dt className="text-xs text-ink-600">Périmètre — scopes avec émissions</dt>
+                        <dd className="text-xs font-semibold tabular-nums text-forest-900">{activeScopes}/3 · {scopesPct} %</dd>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-ivory-300 bg-ivory-50 px-3 py-2">
+                        <dt className="text-xs text-ink-600">Périodicité — mois renseignés</dt>
+                        <dd className="text-xs font-semibold tabular-nums text-forest-900">{monthsCovered}/{months.length} · {monthsPct} %</dd>
+                      </div>
+                      <div className={cn(
+                        'flex items-center justify-between gap-3 rounded-xl border px-3 py-2',
+                        docsPct >= 100 ? 'border-forest-200 bg-forest-50' : 'border-amber-200 bg-amber-50',
+                      )}>
+                        <dt className="flex items-center gap-1.5 text-xs text-ink-600">
+                          <Paperclip className="size-3 text-ink-400" />
+                          Preuves — sources avec justificatif
+                        </dt>
+                        <dd className={cn('text-xs font-semibold tabular-nums', docsPct >= 100 ? 'text-forest-800' : 'text-amber-800')}>
+                          {sourcesWithDocs}/{filledSources} · {docsPct} %
+                        </dd>
+                      </div>
+                    </dl>
+                    <p className="mt-2.5 text-[11px] leading-relaxed text-ink-500">
+                      Chaque critère pèse un tiers. Une source compte comme prouvée dès qu’au moins un
+                      justificatif est téléversé pour elle sur l’exercice.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => openCopilot('checks')}
+                      className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl border border-ivory-300 bg-white px-3 py-2 text-left transition-colors hover:border-forest-300 hover:bg-ivory-50"
+                    >
+                      <span className="text-xs text-ink-600">Contrôles qualité</span>
+                      <span className="flex items-center gap-1 text-xs font-semibold tabular-nums text-forest-900">
+                        {checksOk}/{checks.length} <ArrowRight className="size-3.5 text-ink-400" />
+                      </span>
+                    </button>
+                  </PopoverContent>
+                </Popover>
+              </div>
+
+              <div className="mt-5 grid grid-cols-3 gap-2">
+                {[
+                  { label: 'Sources', value: String(filledSources), sub: 'renseignées', Icon: CircleDot },
+                  { label: 'Mois saisis', value: `${monthsCovered}/${months.length}`, sub: 'sur la période', Icon: CalendarRange },
+                  { label: 'Justificatifs', value: String(yearDocs), sub: yearDocs > 1 ? 'documents' : 'document', Icon: FileCheck2 },
+                ].map(k => (
+                  <div
+                    key={k.label}
+                    className="rounded-xl border border-white/10 bg-white/[0.045] px-3 py-2.5 transition-colors hover:bg-white/[0.07]"
+                  >
+                    <p className="flex items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-forest-100/55">
+                      <k.Icon className="size-3 text-gold-300/80" /> {k.label}
+                    </p>
+                    <p className="mt-1.5 font-display text-xl tabular-nums text-ivory-50">{k.value}</p>
+                    <p className="text-[10px] text-forest-100/50">{k.sub}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <Card className="flex flex-col p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">Répartition par scope</p>
+                <p className="mt-1 text-xs text-ink-500">Lecture rapide de la contribution de chaque périmètre.</p>
+              </div>
+              <span className="flex-shrink-0 whitespace-nowrap rounded-full bg-ivory-100 px-2.5 py-1 text-[11px] font-semibold text-ink-500">{periodLabel}</span>
+            </div>
+            <div className="mt-4 space-y-3.5">
+              {SCOPES.map(s => {
+                const kg = totals.scopes[s.scope - 1]
+                const pct = totals.total > 0 ? (kg / totals.total) * 100 : 0
+                return (
+                  <div key={s.scope} className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className="flex min-w-0 items-center gap-2 font-medium text-ink-700">
+                        <span className={cn('size-2.5 flex-shrink-0 rounded-full', s.bg)} />
+                        <span className="truncate">{s.label}</span>
+                        <span className="hidden text-xs text-ink-400 sm:inline">· {s.name}</span>
+                      </span>
+                      <span className="flex flex-shrink-0 items-baseline gap-2">
+                        <span className="text-[11px] tabular-nums text-ink-400">{fmtPct(kg, totals.total)}</span>
+                        <span className="font-semibold tabular-nums text-forest-900">{fmtCO2(kg, unit).value} <span className="text-[11px] font-normal text-ink-400">{fmtCO2(kg, unit).unit}</span></span>
+                      </span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-ivory-200">
+                      <div className={cn('h-full rounded-full transition-all duration-700', s.bg)} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <p className="mt-auto border-t border-ivory-200 pt-3 text-[11px] leading-relaxed text-ink-400">
+              L’amont des combustibles et de l’électricité (extraction, raffinage, transport) est compté en scope 3.
+            </p>
+          </Card>
         </div>
-        {SCOPES.map(s => {
-          const kg = totals.scopes[s.scope - 1]
-          const pct = totals.total > 0 ? (kg / totals.total) * 100 : 0
-          return (
-            <Card key={s.scope} className="p-3.5 sm:p-5">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs sm:gap-2 font-semibold text-ink-700">
-                  <span className={cn('size-2.5 rounded-full', s.bg)} />
-                  <span className={s.text}>{s.label}</span>
-                </span>
-                <span className="hidden text-xs tabular-nums text-ink-400 sm:inline">{fmtPct(kg, totals.total)}</span>
-              </div>
-              <p className="mt-2 font-display text-xl sm:text-2xl tabular-nums text-forest-900">
-                {fmtCO2(kg, unit).value} <span className="block font-sans text-[11px] text-ink-400 sm:inline sm:text-xs">{fmtCO2(kg, unit).unit}</span>
-              </p>
-              <p className="hidden text-[11px] text-ink-400 sm:block">{s.name}</p>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-ivory-200">
-                <div className={cn('h-full rounded-full transition-all duration-700', s.bg)} style={{ width: `${pct}%` }} />
-              </div>
-            </Card>
-          )
-        })}
       </Reveal>
 
       {/* ---- COPILOTE ---- */}
@@ -776,37 +1109,83 @@ export default function AssessmentDetailClient() {
         </Reveal>
       )}
 
-      {/* ---- GHG / ISO SUMMARY ---- */}
-      {showSummary && (
-        <Card className="animate-in fade-in-0 slide-in-from-top-2">
-          <CardHeader
-            eyebrow="Synthèse"
-            title="GHG Protocol · ISO 14069"
-            action={
-              <Button variant="ghost" size="icon" onClick={() => setShowSummary(false)} aria-label="Fermer la synthèse"><X /></Button>
-            }
+      {/* ---- RÉFÉRENTIEL DE FACTEURS ---- */}
+      {library.length > 0 && (
+        <Reveal>
+          <FactorReferenceCard
+            settings={refSettings}
+            saved={reference.saved}
+            frozenAt={reference.frozenAt}
+            coverage={refCoverage}
+            mismatchCount={mismatchCount}
+            proposals={refProposals}
+            locked={locked}
+            country={a.site_country}
+            onOpen={openReference}
+            onAlign={() => setAlignOpen(true)}
           />
-          <CardContent className="grid gap-8 md:grid-cols-2">
-            {([['GHG Protocol — catégories', ghgBreakdown.ghg], ['ISO 14069 — postes', ghgBreakdown.iso]] as const).map(([heading, rows]) => (
-              <div key={heading}>
-                <h3 className="mb-3 border-b border-ivory-300 pb-2 text-xs font-semibold uppercase tracking-[0.12em] text-ink-500">{heading}</h3>
-                <div className="space-y-1">
-                  {rows.map(([cat, kg]) => (
-                    <div key={cat} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-ivory-50">
-                      <span className="min-w-0 text-ink-700">{cat}</span>
-                      <span className="flex flex-shrink-0 items-baseline gap-2">
-                        <span className="text-[11px] tabular-nums text-ink-400">{fmtPct(kg, totals.total)}</span>
-                        <span className="w-28 text-right font-semibold tabular-nums text-forest-900">{co2(kg, unit)}</span>
-                      </span>
-                    </div>
-                  ))}
-                  {rows.length === 0 && <p className="text-sm text-ink-400">Aucune donnée saisie</p>}
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        </Reveal>
       )}
+
+      {/* ---- GHG / ISO SUMMARY (modal) ---- */}
+      <Dialog open={showSummary} onOpenChange={setShowSummary}>
+        <DialogContent
+          eyebrow="Synthèse"
+          title="GHG Protocol · ISO 14069"
+          description={`Répartition des émissions de ${a.name} (${periodLabel.toLowerCase()}).`}
+          size="xl"
+          meta={<Badge tone="forest">{co2(totals.total, unit)} · {periodLabel}</Badge>}
+        >
+          <div className="space-y-6">
+            <div className="grid gap-3 sm:grid-cols-3">
+              {SCOPES.map(sc => {
+                const kg = totals.scopes[sc.scope - 1]
+                const pct = totals.total > 0 ? (kg / totals.total) * 100 : 0
+                return (
+                  <div key={sc.scope} className="rounded-2xl border border-ivory-300 bg-ivory-50/80 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-xs font-semibold text-ink-700">
+                        <span className={cn('size-2.5 rounded-full', sc.bg)} />
+                        {sc.label}
+                      </span>
+                      <span className="text-[11px] tabular-nums text-ink-400">{fmtPct(kg, totals.total)}</span>
+                    </div>
+                    <p className="mt-2 font-display text-2xl tabular-nums text-forest-900">
+                      {fmtCO2(kg, unit).value} <span className="font-sans text-xs text-ink-400">{fmtCO2(kg, unit).unit}</span>
+                    </p>
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ivory-200">
+                      <div className={cn('h-full rounded-full', sc.bg)} style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            <div className="grid gap-6 md:grid-cols-2">
+              {([['GHG Protocol — catégories', ghgBreakdown.ghg], ['ISO 14069 — postes', ghgBreakdown.iso]] as const).map(([heading, rows]) => (
+                <div key={heading} className="rounded-2xl border border-ivory-300 bg-white p-4">
+                  <h3 className="mb-3 flex items-center justify-between gap-3 border-b border-ivory-200 pb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-500">
+                    <span>{heading}</span>
+                    <span className="rounded-full bg-ivory-100 px-2 py-0.5 text-[10px] tabular-nums text-ink-400">{rows.length}</span>
+                  </h3>
+                  <div className="space-y-1">
+                    {rows.map(([cat, kg]) => (
+                      <div key={cat} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-ivory-50">
+                        <span className="min-w-0 text-ink-700">{cat}</span>
+                        <span className="flex flex-shrink-0 items-baseline gap-2">
+                          <span className="text-[11px] tabular-nums text-ink-400">{fmtPct(kg, totals.total)}</span>
+                          <span className="w-28 text-right font-semibold tabular-nums text-forest-900">{co2(kg, unit)}</span>
+                        </span>
+                      </div>
+                    ))}
+                    {rows.length === 0 && <p className="py-6 text-center text-sm text-ink-400">Aucune donnée saisie</p>}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* ---- PERIOD (year fixed, months of the period) ---- */}
       <Reveal>
@@ -900,7 +1279,14 @@ export default function AssessmentDetailClient() {
               type="button"
               role="switch"
               aria-checked={showAll}
-              onClick={() => setShowAll(v => !v)}
+              onClick={() => {
+                const next = !showAll
+                setShowAll(next)
+                // With every factor displayed the page gets long: collapse the sections that hold no data.
+                setCollapsedSections(next
+                  ? new Set(tabSections.filter(s => !s.factors.some(f => hasData(f.id))).map(s => s.id))
+                  : new Set())
+              }}
               className="inline-flex min-h-10 items-center gap-2.5 rounded-xl px-2 text-xs font-semibold text-ink-600 hover:text-forest-900"
             >
               <span className={cn('relative h-5 w-9 rounded-full transition-colors', showAll ? 'bg-forest-700' : 'bg-ivory-400')}>
@@ -913,7 +1299,7 @@ export default function AssessmentDetailClient() {
         </div>
 
         {locked && tabSections.every(s => visibleFactors(s).length === 0) && (
-          <EmptyState icon={tabMeta.icon} title="Aucune donnée dans cette catégorie" description="Rien n’a été saisi ici avant la demande de certification." />
+          <EmptyState icon={tabMeta.icon} title="Aucune donnée dans cette catégorie" description="Rien n’a été saisi ici avant la demande d’attestation." />
         )}
 
         {tabSections.map(section => {
@@ -921,29 +1307,56 @@ export default function AssessmentDetailClient() {
           if (locked && rows.length === 0) return null
           const sc = scopeStyle(section.scope)
           const kg = sectionKg(section)
+          const collapsed = collapsedSections.has(section.id)
           return (
             <Card key={section.id} className="overflow-hidden">
-              {/* Section header */}
-              <div className="flex items-start justify-between gap-4 px-5 py-4 sm:px-6">
-                <div className="flex min-w-0 items-start gap-3.5">
-                  <span className={cn('flex size-9 flex-shrink-0 items-center justify-center rounded-xl text-xs font-bold', sc.bg, sc.chipText)}>
-                    S{section.scope}
+              {/* Section header — click to collapse */}
+              <button
+                type="button"
+                onClick={() => setCollapsedSections(prev => {
+                  const next = new Set(prev)
+                  if (next.has(section.id)) next.delete(section.id); else next.add(section.id)
+                  return next
+                })}
+                aria-expanded={!collapsed}
+                disabled={rows.length === 0}
+                className={cn(
+                  'flex w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors sm:px-6',
+                  rows.length > 0 && 'hover:bg-ivory-50/70',
+                )}
+              >
+                <span className="min-w-0">
+                  <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-bold tracking-[0.02em]', sc.bg, sc.chipText)}>
+                    <span aria-hidden className="size-1.5 rounded-full bg-current opacity-70" />
+                    Scope {section.scope}
                   </span>
-                  <div className="min-w-0">
-                    <h3 className="font-display text-[17px] leading-snug text-forest-900">{section.label}</h3>
-                    {section.description && <p className="mt-0.5 text-xs text-ink-400">{section.description}</p>}
-                  </div>
-                </div>
-                {kg > 0 && <span className="flex-shrink-0 pt-1 text-sm font-semibold tabular-nums text-forest-900">{co2(kg, unit)}</span>}
-              </div>
+                  <span role="heading" aria-level={3} className="mt-2 block font-display text-[17px] leading-snug text-forest-900">{section.label}</span>
+                  {section.description && <span className="mt-0.5 block text-xs text-ink-400">{section.description}</span>}
+                  {collapsed && (
+                    <span className="mt-1 block text-[11px] text-ink-400">
+                      {plural(rows.length, 'facteur masqué', 'facteurs masqués')}
+                    </span>
+                  )}
+                </span>
+                <span className="flex flex-shrink-0 items-center gap-2 pt-1">
+                  {kg > 0 && (
+                    <span className="rounded-full border border-ivory-300 bg-ivory-50 px-3 py-1 text-[12.5px] font-semibold tabular-nums text-forest-900">
+                      {co2(kg, unit)}
+                    </span>
+                  )}
+                  {rows.length > 0 && (
+                    <ChevronDown className={cn('size-4 text-ink-400 transition-transform', collapsed && '-rotate-90')} />
+                  )}
+                </span>
+              </button>
 
-              {rows.length > 0 && (
+              {rows.length > 0 && !collapsed && (
                 <div className="border-t border-ivory-300">
                   {/* Column headers (desktop) */}
-                  <div className="hidden grid-cols-[minmax(0,1fr)_200px_150px_130px_110px] gap-4 bg-ivory-100 px-6 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-400 xl:grid">
+                  <div className="hidden grid-cols-[minmax(0,1fr)_170px_130px_120px_110px] gap-4 bg-ivory-100 px-6 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-400 lg:grid xl:grid-cols-[minmax(0,1fr)_200px_150px_130px_110px]">
                     <span>Source d’émission</span>
                     <span className="text-right">Quantité · {activeMonth === 0 ? 'cumul' : MONTHS_SHORT_FR[activeMonth - 1]}</span>
-                    <span className="text-right">Facteur d’émission</span>
+                    <span className="text-right">Facteur</span>
                     <span className="text-right">Total</span>
                     <span className="text-center">Justificatifs</span>
                   </div>
@@ -952,12 +1365,14 @@ export default function AssessmentDetailClient() {
                       <FactorRow
                         key={f.id}
                         factor={f}
+                        scope={f.scope}
                         unit={unit}
                         quantity={viewQty(f.id)}
                         raw={raw[`${f.id}_${activeMonth}`]}
                         kg={rowKg(f)}
                         readOnly={readOnlyCells}
                         docCount={docsFor(f.id).length}
+                        refBadge={referenceBadge({ subcategory: f.subcategory, source: f.source, region: f.region }, refSettings, a.site_country, reference.saved, factorCoverage)}
                         removable={!locked && !hasData(f.id) && pinned.has(f.id) && !showAll}
                         onInput={v => onInput(f.id, v)}
                         onBlur={() => onBlurInput(f.id)}
@@ -969,7 +1384,7 @@ export default function AssessmentDetailClient() {
                 </div>
               )}
 
-              {!locked && !showAll && (
+              {!locked && !showAll && !collapsed && (
                 <div className={cn('flex items-center justify-between gap-3 px-5 py-3 sm:px-6', rows.length > 0 ? 'border-t border-ivory-200 bg-ivory-50/60' : 'border-t border-dashed border-ivory-300')}>
                   {rows.length === 0 && <p className="text-xs text-ink-400">Aucune source renseignée.</p>}
                   <Button
@@ -986,26 +1401,6 @@ export default function AssessmentDetailClient() {
           )
         })}
       </section>
-
-      {/* ---- Reference standards ---- */}
-      <Reveal>
-        <Card>
-          <CardHeader eyebrow="Méthodologie" title="Normes et standards de référence" />
-          <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              { name: 'ISO 14064', text: 'Spécification et lignes directrices pour la quantification et la déclaration des émissions de GES.' },
-              { name: 'ISO 14069', text: 'Lignes directrices pour l’application de l’ISO 14064-1 — catégories d’émissions.' },
-              { name: 'GHG Protocol', text: 'Corporate Standard — scopes 1, 2 et 3, catégories 1 à 15 du protocole.' },
-              { name: 'Bilan Carbone®', text: 'Méthode de l’ADEME — Base Carbone, facteurs d’émission France et Europe.' },
-            ].map(s => (
-              <div key={s.name} className="rounded-xl border border-ivory-300 bg-ivory-50 p-4">
-                <p className="font-display text-base text-forest-900">{s.name}</p>
-                <p className="mt-1 text-xs leading-relaxed text-ink-500">{s.text}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </Reveal>
 
       {/* ---- Sticky unsaved-changes bar ---- */}
       {dirty && !locked && (
@@ -1068,43 +1463,65 @@ export default function AssessmentDetailClient() {
         global
       />
 
-      {!locked && (
-        <CopilotSheet
-          open={copilotOpen}
-          onOpenChange={setCopilotOpen}
-          view={copilotView}
-          onViewChange={setCopilotView}
-          ctx={ctx}
-          siteName={a.site_name}
-          savedAnswers={profile.answers}
-          answers={answers}
-          confirmed={profile.confirmed}
-          inherited={profile.inherited}
-          locked={locked}
-          dirty={dirty}
-          plan={plan}
-          hints={hints}
-          checks={checks}
-          analysis={analysis}
-          factorsById={factorsById}
-          previousYear={previous?.year ?? null}
-          onSaveProfile={saveProfile}
-          onAddFactor={f => { setCopilotOpen(false); revealFactor(f) }}
-          onGoto={gotoHint}
-          onReplace={replaceFactor}
-          scope3={scope3}
-          scope3Saved={profile.scope3Saved}
-          onSaveScope3={saveScope3}
-          notes={profile.notes}
-          onJustify={justifyHint}
-        />
-      )}
+      {/* Rendered even when the bilan is locked: the sheet is read-only (locked prop) and the
+          quality checklist must stay consultable after the dossier is filed. */}
+      <CopilotSheet
+        open={copilotOpen}
+        onOpenChange={setCopilotOpen}
+        view={copilotView}
+        onViewChange={setCopilotView}
+        ctx={ctx}
+        siteName={a.site_name}
+        savedAnswers={profile.answers}
+        answers={answers}
+        confirmed={profile.confirmed}
+        inherited={profile.inherited}
+        locked={locked}
+        dirty={dirty}
+        plan={plan}
+        hints={hints}
+        checks={checks}
+        analysis={analysis}
+        factorsById={factorsById}
+        previousYear={previous?.year ?? null}
+        onSaveProfile={saveProfile}
+        onAddFactor={f => { setCopilotOpen(false); revealFactor(f) }}
+        onGoto={gotoHint}
+        onReplace={replaceFactor}
+        scope3={scope3}
+        scope3Saved={profile.scope3Saved}
+        onSaveScope3={saveScope3}
+        notes={profile.notes}
+        onJustify={justifyHint}
+      />
+
+      <FactorReferenceDialog
+        open={refOpen}
+        onOpenChange={setRefOpen}
+        initialTab={refTab}
+        settings={refSettings}
+        saved={reference.saved}
+        frozenAt={reference.frozenAt}
+        library={library}
+        country={a.site_country}
+        highlightDomains={refHighlight}
+        onSave={saveReference}
+      />
+
+      <FactorAlignDialog
+        open={alignOpen}
+        onOpenChange={setAlignOpen}
+        proposals={refProposals}
+        currentTotalKg={totals.total}
+        unit={unit}
+        onApply={applyAlign}
+      />
 
       <Dialog open={certOpen} onOpenChange={setCertOpen}>
         <DialogContent
-          eyebrow="Certification"
-          title="Certifier ce bilan carbone"
-          description="Demande d’audit par un expert accrédité GreenLeaves."
+          eyebrow="Attestation de validation"
+          title="Demander l’Attestation de Validation de ce bilan"
+          description="Audit terrain organisé et réalisé par Hyra Carbone."
           meta={<Badge tone="forest">{co2(savedTotal, co2UnitFor(savedTotal))} · {periodLabel}</Badge>}
           footer={
             <>
@@ -1118,13 +1535,13 @@ export default function AssessmentDetailClient() {
         >
           <div className="space-y-5">
             <div className="rounded-2xl border border-ivory-300 bg-ivory-50 p-5">
-              <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">Processus de certification</p>
+              <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">Processus d’attestation</p>
               <ol className="space-y-3">
                 {[
-                  'Votre demande est transmise à l’équipe GreenLeaves',
-                  'Un expert accrédité est assigné et fixe la date d’audit',
-                  'Audit terrain et vérification de vos données',
-                  'Dépôt du dossier à la DGEPN, puis délivrance du certificat après avis du CNC',
+                  'Votre demande est transmise à l’équipe Hyra Carbone',
+                  'Hyra Carbone fixe la date de l’audit terrain et désigne un agent',
+                  'L’agent réalise l’audit et vérifie vos données sur site',
+                  'Hyra Carbone délivre l’Attestation de Validation signée : votre dossier est complet',
                 ].map((step, i) => (
                   <li key={i} className="flex items-start gap-3 text-sm text-ink-700">
                     <span className="mt-0.5 flex size-5 flex-shrink-0 items-center justify-center rounded-full bg-forest-900 text-[10px] font-bold text-gold-200">{i + 1}</span>
@@ -1159,7 +1576,7 @@ export default function AssessmentDetailClient() {
             )}
             <p className="flex items-start gap-2 text-xs text-ink-500">
               <Lock className="mt-0.5 size-3.5 flex-shrink-0 text-gold-600" />
-              Pendant la certification, les données et justificatifs de ce bilan seront verrouillés.
+              Pendant l’instruction de la demande d’attestation, les données et justificatifs de ce bilan seront verrouillés.
             </p>
             <div>
               <label htmlFor="cert-message" className="mb-1.5 block text-[13px] font-semibold text-ink-700">
@@ -1184,16 +1601,25 @@ export default function AssessmentDetailClient() {
 /* ============================================================
    FACTOR ROW — grid on desktop, stacked card below md
    ============================================================ */
+/** Soft scope chip used on every entry line (the solid pill identifies the section) */
+const SCOPE_CHIP: Record<number, string> = {
+  1: 'bg-scope1/10 text-scope1-ink ring-scope1/15',
+  2: 'bg-scope2/10 text-scope2-ink ring-scope2/15',
+  3: 'bg-scope3/10 text-scope3-ink ring-scope3/15',
+}
+
 function FactorRow({
-  factor, unit, quantity, raw, kg, readOnly, docCount, removable, onInput, onBlur, onRemove, onDocs,
+  factor, scope, unit, quantity, raw, kg, readOnly, docCount, refBadge, removable, onInput, onBlur, onRemove, onDocs,
 }: {
   factor: EmissionFactor
+  scope: 1 | 2 | 3
   unit: CO2Unit
   quantity: number
   raw: string | undefined
   kg: number
   readOnly: boolean
   docCount: number
+  refBadge: { tone: 'forest' | 'amber' | 'sky' | 'neutral'; label: string; title: string } | null
   removable: boolean
   onInput: (v: string) => void
   onBlur: () => void
@@ -1201,6 +1627,7 @@ function FactorRow({
   onDocs: () => void
 }) {
   const u = unitLabel(factor.unit)
+  const sc = scopeStyle(scope)
   const docButton = (
     <button
       type="button"
@@ -1221,20 +1648,27 @@ function FactorRow({
 
   return (
     <li className={cn(
-      'grid grid-cols-2 items-center gap-x-4 gap-y-3 px-5 py-4 transition-colors sm:px-6 xl:grid-cols-[minmax(0,1fr)_200px_150px_130px_110px] xl:py-3',
-      quantity > 0 ? 'bg-forest-50/40' : 'hover:bg-ivory-50',
+      'group relative grid grid-cols-2 items-center gap-x-4 gap-y-3 px-5 py-4 transition-colors sm:px-6 lg:grid-cols-[minmax(0,1fr)_170px_130px_120px_110px] lg:py-3.5 xl:grid-cols-[minmax(0,1fr)_200px_150px_130px_110px]',
+      quantity > 0 ? 'bg-forest-50/40' : 'hover:bg-ivory-50/80',
     )}>
+      {quantity > 0 && <span aria-hidden className={cn('absolute inset-y-3 left-0 w-[3px] rounded-r-full', sc.bg)} />}
       {/* Source */}
-      <div className="col-span-2 flex min-w-0 items-start gap-2 xl:col-span-1">
+      <div className="col-span-2 flex min-w-0 items-start gap-2 lg:col-span-1">
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold leading-snug text-ink-800">{factor.nameFr}</p>
-          <p className="mt-0.5 truncate text-[11px] text-ink-400">{factor.region}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-ink-400">
+            <span className={cn('inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.01em] ring-1 ring-inset', SCOPE_CHIP[scope])}>
+              Scope {scope}
+            </span>
+            <span className="truncate">{factor.region}</span>
+            {refBadge && <Badge tone={refBadge.tone} title={refBadge.title}>{refBadge.label}</Badge>}
+          </p>
         </div>
         <Popover>
           <PopoverTrigger asChild>
             <button
               type="button"
-              className="flex size-10 flex-shrink-0 items-center justify-center rounded-lg text-ink-400 transition-colors hover:bg-ivory-100 hover:text-forest-800 xl:size-8"
+              className="flex size-10 flex-shrink-0 items-center justify-center rounded-lg text-ink-400 transition-colors hover:bg-ivory-100 hover:text-forest-800 lg:size-8"
               aria-label={`Détails du facteur — ${factor.nameFr}`}
             >
               <Info className="size-4" />
@@ -1261,7 +1695,7 @@ function FactorRow({
           <button
             type="button"
             onClick={onRemove}
-            className="flex size-10 flex-shrink-0 items-center justify-center rounded-lg text-ink-400 transition-colors hover:bg-ivory-100 hover:text-ink-700 xl:size-8"
+            className="flex size-10 flex-shrink-0 items-center justify-center rounded-lg text-ink-400 transition-colors hover:bg-ivory-100 hover:text-ink-700 lg:size-8"
             aria-label={`Retirer ${factor.nameFr}`}
           >
             <X className="size-4" />
@@ -1270,10 +1704,10 @@ function FactorRow({
       </div>
 
       {/* Quantity */}
-      <div className="col-span-2 xl:col-span-1">
-        <span className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-400 xl:hidden">Quantité</span>
+      <div className="col-span-2 lg:col-span-1">
+        <span className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-400 lg:hidden">Quantité</span>
         {readOnly ? (
-          <div className="flex h-11 items-center justify-end gap-1.5 rounded-xl border border-ivory-300 bg-ivory-100 px-3 text-sm tabular-nums text-ink-700 xl:h-10">
+          <div className="flex h-11 items-center justify-end gap-1.5 rounded-xl border border-ivory-300 bg-ivory-100 px-3 text-sm tabular-nums text-ink-700 lg:h-10">
             {quantity > 0 ? fmtNum(quantity, 4) : '–'}
             <span className="text-xs text-ink-400">{u}</span>
           </div>
@@ -1289,7 +1723,7 @@ function FactorRow({
               onBlur={onBlur}
               placeholder="0"
               aria-label={`Quantité en ${u} — ${factor.nameFr}`}
-              className="h-11 w-full rounded-xl border border-ivory-400 bg-white pl-3 pr-16 text-right text-sm tabular-nums text-ink-800 outline-none transition placeholder:text-ink-400 hover:border-forest-300 focus:border-forest-500 focus:ring-4 focus:ring-forest-100 xl:h-10"
+              className="h-11 w-full rounded-xl border border-ivory-400 bg-white pl-3 pr-16 text-right text-sm tabular-nums text-ink-800 outline-none transition placeholder:text-ink-400 hover:border-forest-300 focus:border-forest-500 focus:ring-4 focus:ring-forest-100 lg:h-10"
             />
             <span className="pointer-events-none absolute right-3 top-1/2 max-w-[52px] -translate-y-1/2 truncate text-xs text-ink-400">{u}</span>
           </div>
@@ -1297,18 +1731,22 @@ function FactorRow({
       </div>
 
       {/* Factor */}
-      <p className="text-xs tabular-nums text-ink-500 xl:text-right">
-        <span className="xl:hidden">FE </span>{fmtNum(factor.factorTotal, 4)}
+      <div className="text-xs tabular-nums lg:text-right">
+        <span className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-400 lg:hidden">Facteur</span>
+        <span className="font-semibold text-ink-700">{fmtNum(factor.factorTotal, 4)}</span>
         <span className="block text-[11px] text-ink-400">kgCO₂e/{u}</span>
-      </p>
+      </div>
 
       {/* Total */}
-      <p className="text-right text-sm font-semibold tabular-nums text-forest-900">
-        {kg > 0 ? co2(kg, unit) : <span className="font-normal text-ink-400">–</span>}
-      </p>
+      <div className="text-right">
+        <span className="mb-1 block text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-400 lg:hidden">Total</span>
+        <p className="text-[15px] font-semibold tabular-nums text-forest-900">
+          {kg > 0 ? co2(kg, unit) : <span className="font-normal text-ink-400">–</span>}
+        </p>
+      </div>
 
       {/* Documents */}
-      <div className="col-span-2 flex justify-end xl:col-span-1 xl:justify-center">{docButton}</div>
+      <div className="col-span-2 flex justify-end lg:col-span-1 lg:justify-center">{docButton}</div>
     </li>
   )
 }

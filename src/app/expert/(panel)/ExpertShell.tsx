@@ -44,7 +44,7 @@ export default function ExpertShell({ children }: { children: React.ReactNode })
 
   const navItems = [
     { href: '/expert', label: 'Tableau de bord', icon: LayoutDashboard },
-    { href: '/expert/certifications', label: 'Certifications', icon: Award },
+    { href: '/expert/certifications', label: 'Audits terrain', icon: Award },
   ]
 
   if (loading) return <LoadingScreen theme="dark" label="Espace Expert" />

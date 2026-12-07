@@ -6,6 +6,7 @@ import Link from 'next/link'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { ChevronRight, LogOut, Menu, User, X, type LucideIcon } from 'lucide-react'
 import NotificationBell from '@/components/NotificationBell'
+import MethodologyBadges from '@/components/MethodologyBadges'
 
 export interface StaffNavItem { href: string; label: string; icon: LucideIcon }
 
@@ -21,7 +22,7 @@ const ACCENTS = {
 export default function StaffShell({
   portal, home, subtitle, logo: Logo, accent, nav, user, onLogout, children,
 }: {
-  portal: 'admin' | 'expert'
+  portal: 'admin' | 'expert' | 'ministry'
   home: string
   subtitle: string
   logo: LucideIcon
@@ -47,7 +48,7 @@ export default function StaffShell({
           </div>
           {open && (
             <div className="min-w-0">
-              <p className={`text-sm font-bold leading-tight ${a.title}`}>CarbonTrack</p>
+              <p className={`text-sm font-bold leading-tight ${a.title}`}>Hyra Carbone</p>
               <p className="text-[11px] leading-tight text-gray-500">{subtitle}</p>
             </div>
           )}
@@ -87,6 +88,7 @@ export default function StaffShell({
             </div>
           </div>
         )}
+        <MethodologyBadges open={open} theme="gray" className="mb-1.5" />
         <button
           onClick={onLogout}
           title={!open ? 'Déconnexion' : undefined}

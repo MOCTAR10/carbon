@@ -46,22 +46,18 @@ export async function GET(request: NextRequest) {
 
     const result = await query(
       `SELECT c.id, c.name, c.rccm, c.sector, c.created_at,
+              COALESCE(c.subscription_status, 'pending') as subscription_status,
+              c.subscription_status_updated_at,
+              (SELECT COUNT(*)::int FROM company_payments p WHERE p.company_id = c.id AND p.status = 'submitted') AS pending_proofs,
               COUNT(DISTINCT u.id) as user_count,
               COUNT(DISTINCT s.id) as site_count,
-              COUNT(DISTINCT a.id) as assessment_count,
-              sub.status as sub_status, sub.plan as sub_plan, sub.expires_at as sub_expires,
-              sub.amount as sub_amount
+              COUNT(DISTINCT a.id) as assessment_count
        FROM companies c
        LEFT JOIN users u ON u.company_id = c.id
        LEFT JOIN sites s ON s.company_id = c.id
        LEFT JOIN assessments a ON a.site_id IN (SELECT id FROM sites WHERE company_id = c.id)
-       LEFT JOIN LATERAL (
-         SELECT status, plan, expires_at, amount FROM subscriptions
-         WHERE company_id = c.id AND status = 'active' AND expires_at > NOW()
-         ORDER BY expires_at DESC LIMIT 1
-       ) sub ON true
        ${whereClause}
-       GROUP BY c.id, c.name, c.rccm, c.sector, c.created_at, sub.status, sub.plan, sub.expires_at, sub.amount
+       GROUP BY c.id, c.name, c.rccm, c.sector, c.created_at, c.subscription_status, c.subscription_status_updated_at
        ORDER BY c.created_at DESC
        LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
       [...params, limit, offset]
@@ -77,12 +73,9 @@ export async function GET(request: NextRequest) {
         userCount: parseInt(c.user_count),
         siteCount: parseInt(c.site_count),
         assessmentCount: parseInt(c.assessment_count),
-        subscription: c.sub_status ? {
-          status: c.sub_status,
-          plan: c.sub_plan,
-          expiresAt: c.sub_expires,
-          amount: parseFloat(c.sub_amount),
-        } : null,
+        subscriptionStatus: c.subscription_status || 'pending',
+        subscriptionStatusUpdatedAt: c.subscription_status_updated_at,
+        pendingProofs: parseInt(c.pending_proofs || 0),
       })),
       total: parseInt(countResult.rows[0].count),
       page,

@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
-import { ORIGINAL_DELIVERY_SQL, originalDelivery } from '@/lib/dgepn'
 import { getCompanySession as getSession, parseId } from '@/lib/company'
 
 export const dynamic = 'force-dynamic'
 
-// GET: Get certification status for a specific assessment
+// GET: Get dossier status for a specific assessment
 export async function GET(
   request: NextRequest,
   { params }: { params: { assessmentId: string } }
@@ -18,8 +17,7 @@ export async function GET(
     if (!assessmentId) return NextResponse.json({ error: 'ID invalide' }, { status: 400 })
 
     const result = await query(
-      `SELECT cr.*, ${ORIGINAL_DELIVERY_SQL},
-              a.name as assessment_name
+      `SELECT cr.*, a.name as assessment_name
        FROM certification_requests cr
        JOIN assessments a ON cr.assessment_id = a.id
        JOIN sites s ON a.site_id = s.id
@@ -37,7 +35,7 @@ export async function GET(
 
     // Get documents
     const docs = await query(
-      `SELECT id, doc_type, original_name, file_size, mime_type, created_at 
+      `SELECT id, doc_type, original_name, file_size, mime_type, created_at
        FROM certification_documents WHERE certification_id = $1 ORDER BY created_at DESC`,
       [cert.id]
     )
@@ -48,19 +46,17 @@ export async function GET(
         status: cert.status,
         expertName: cert.expert_name,
         inspectionDate: cert.inspection_date,
-        certifiedAt: cert.status === 'certified' ? cert.certified_at : null,
-        certificateNumber: cert.status === 'certified' ? cert.certificate_number : null,
+        attestationAt: cert.attestation_at,
         reference: cert.reference,
-        dgepnDetails: cert.status === 'certified' ? (cert.dgepn_details ?? {}) : null,
-        original: cert.status === 'certified' ? originalDelivery(cert) : null,
+        ministryAvisNumber: cert.ministry_avis_number,
+        ministryAvisDate: cert.ministry_avis_date,
+        ministryAvisAt: cert.ministry_avis_at,
         companyMessage: cert.company_message,
         adminNotes: null, // internal admin notes are never sent to the company
         rejectionReason: cert.rejection_reason,
         requestedAt: cert.requested_at,
         auditScheduledDate: cert.audit_scheduled_date,
         auditLocation: cert.audit_location,
-        submittedToCncAt: cert.submitted_to_cnc_at,
-        cncDepositReference: cert.cnc_deposit_reference,
         documents: docs.rows.map(d => ({
           id: d.id,
           docType: d.doc_type,

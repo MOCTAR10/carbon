@@ -6,6 +6,7 @@
 //   - Node 20 + npm available on the Jenkins agent (or use a Docker agent — see commented block)
 //   - The 'jenkins' user must be in the 'deployer' group (see DEPLOYMENT.md Phase 2)
 //   - pm2 installed globally on the server (the jenkins user inherits PATH)
+//   - The shared .env.local holds DATABASE_URL / PG*: the migrate stage reads it directly
 
 pipeline {
   agent any
@@ -107,6 +108,22 @@ pipeline {
           sudo -u ${DEPLOY_USER} ln -sfn ${APP_ROOT}/shared/private-uploads ${RELEASE_DIR}/uploads
           sudo -u ${DEPLOY_USER} ln -sfn ${APP_ROOT}/shared/uploads ${RELEASE_DIR}/public/uploads 2>/dev/null || true
           sudo -u ${DEPLOY_USER} ln -sfn ${APP_ROOT}/shared/logos ${RELEASE_DIR}/public/logos 2>/dev/null || true
+        '''
+      }
+    }
+
+    stage('Deploy: migrate database') {
+      steps {
+        sh '''
+          set -eux
+          # Schema + data migrations from the staged release, before it goes live:
+          # scripts/init-db.sql then every scripts/migrate-*.sql in filename order.
+          # No version table — each script is idempotent, so re-running is a no-op.
+          # migrate.mjs loads the shared .env.local itself (DATABASE_URL / PG*).
+          # A failure aborts the deploy here: 'current' still points at the previous
+          # release, so production keeps serving the last good version.
+          cd ${RELEASE_DIR}
+          npm run db:migrate
         '''
       }
     }

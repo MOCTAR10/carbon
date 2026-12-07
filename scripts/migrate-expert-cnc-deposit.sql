@@ -10,13 +10,24 @@
 ALTER TABLE certification_requests
   ADD COLUMN IF NOT EXISTS cnc_deposit_reference VARCHAR(100);
 
--- Legacy rows certified through the old CNC portal → plain 'certified', keeping the CNC number
-UPDATE certification_requests
-SET status = 'certified',
-    certificate_number = COALESCE(cnc_certificate_number, certificate_number),
-    certified_at = COALESCE(cnc_certificate_generated_at, certified_at),
-    updated_at = NOW()
-WHERE status = 'certificate_generated';
+-- Legacy rows certified through the old CNC portal → plain 'certified', keeping the CNC number.
+-- Guarded: migrate-zz-attestation-workflow.sql later drops certificate_number (replaced by
+-- ministry_avis_number), so on a second run this UPDATE must not reference the dropped column.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'certification_requests'
+      AND column_name = 'certificate_number'
+  ) THEN
+    UPDATE certification_requests
+    SET status = 'certified',
+        certificate_number = COALESCE(cnc_certificate_number, certificate_number),
+        certified_at = COALESCE(cnc_certificate_generated_at, certified_at),
+        updated_at = NOW()
+    WHERE status = 'certificate_generated';
+  END IF;
+END $$;
 
 COMMENT ON COLUMN certification_requests.status IS
   'pending | assigned | in_progress | audit_done | submitted_to_cnc | certified | rejected';

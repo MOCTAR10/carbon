@@ -1,44 +1,67 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, type ReactNode } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import {
   Leaf, LayoutDashboard, Building2, ClipboardList, BarChart3, Settings,
-  LogOut, PanelLeftClose, PanelLeftOpen, Award, Bot, ChevronsUpDown, ShieldCheck, Menu, X, Search,
+  LogOut, PanelLeftClose, PanelLeftOpen, Award, Bot, ShieldCheck,
+  Menu, X, Search, ChevronRight, EyeOff, Pin, PinOff, AlertTriangle, CheckCircle2, Clock3,
 } from 'lucide-react'
 import NotificationBell from '@/components/NotificationBell'
+import LoadingScreen from '@/components/LoadingScreen'
 import CommandPalette from '@/components/CommandPalette'
+import MethodologyBadges from '@/components/MethodologyBadges'
+import { CompanyNavIcon, type CompanyNavIconName } from '@/components/company/CompanyNavIcon'
 import { FEATURES } from '@/lib/features'
 import { cn } from '@/lib/utils'
-import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { Skeleton } from '@/components/ui/skeleton'
-import {
-  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem,
-  DropdownMenuSeparator, DropdownMenuLabel,
-} from '@/components/ui/dropdown-menu'
 
+type SubscriptionStatus = 'pending' | 'active' | 'suspended'
 interface UserData {
   id: number
   email: string
   firstName: string
   lastName: string
   phone: string
-  company: { id: number; name: string; logoUrl: string | null }
+  company: { id: number; name: string; logoUrl: string | null; subscriptionStatus?: SubscriptionStatus }
   role: string
+  subscriptionStatus?: SubscriptionStatus
 }
 
-const NAV_ITEMS = [
-  { href: '/dashboard',                label: 'Tableau de bord', icon: LayoutDashboard },
-  { href: '/dashboard/sites',          label: 'Sites',           icon: Building2 },
-  { href: '/dashboard/assessments',    label: 'Bilans carbone',  icon: ClipboardList },
-  { href: '/dashboard/reports',        label: 'Rapports',        icon: BarChart3 },
-  { href: '/dashboard/certifications', label: 'Certifications',  icon: Award },
-  ...(FEATURES.aiAssistant ? [{ href: '/dashboard/assistant', label: 'Assistant IA', icon: Bot }] : []),
+type NavGroup = 'Pilotage' | 'Conformité' | 'Finances'
+type NavItem = {
+  href: string
+  label: string
+  icon: typeof LayoutDashboard
+  navIcon: CompanyNavIconName
+  group: NavGroup
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { href: '/dashboard',             label: 'Tableau de bord',    icon: LayoutDashboard, navIcon: 'dashboard',   group: 'Pilotage' },
+  { href: '/dashboard/sites',       label: 'Sites',              icon: Building2,       navIcon: 'sites',       group: 'Pilotage' },
+  { href: '/dashboard/assessments', label: 'Bilans carbone',     icon: ClipboardList,   navIcon: 'bilans',      group: 'Pilotage' },
+  { href: '/dashboard/reports',     label: 'Rapports',           icon: BarChart3,       navIcon: 'rapports',    group: 'Pilotage' },
+  { href: '/dashboard/attestations', label: 'Attestations',      icon: Award,           navIcon: 'attestations', group: 'Pilotage' },
+  { href: '/dashboard/conformite',  label: 'Conformité & accès', icon: ShieldCheck,     navIcon: 'conformite',  group: 'Conformité' },
+  ...(FEATURES.aiAssistant
+    ? [{ href: '/dashboard/assistant', label: 'Assistant IA', icon: Bot, navIcon: 'assistant' as const, group: 'Pilotage' as const }]
+    : []),
 ]
-const SETTINGS_ITEM = { href: '/dashboard/settings', label: 'Paramètres', icon: Settings }
-const COLLAPSE_KEY = 'ct.sidebar.collapsed'
+const SETTINGS_ITEM: NavItem = { href: '/dashboard/settings', label: 'Paramètres', icon: Settings, navIcon: 'parametres', group: 'Pilotage' }
+const ALL_NAV = [...NAV_ITEMS, SETTINGS_ITEM]
+
+const SIDEBAR_PIN_KEY = 'ct-company-sidebar-pinned'
+const SIDEBAR_HIDDEN_KEY = 'ct-company-sidebar-hidden'
+
+function readFlag(key: string, fallback: boolean) {
+  if (typeof window === 'undefined') return fallback
+  const value = window.localStorage.getItem(key)
+  return value === null ? fallback : value === '1'
+}
 
 function initials(u: UserData) {
   return `${u.firstName?.[0] ?? ''}${u.lastName?.[0] ?? ''}`.toUpperCase() || u.email[0].toUpperCase()
@@ -51,20 +74,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter()
   const pathname = usePathname()
   const [user, setUser] = useState<UserData | null>(null)
-  const [expanded, setExpanded] = useState(true)
+  const [loading, setLoading] = useState(true)
+  // Rail by default: hover previews the full menu, pin keeps it open.
+  const [pinned, setPinned] = useState(() => readFlag(SIDEBAR_PIN_KEY, false))
+  const [hidden, setHidden] = useState(() => readFlag(SIDEBAR_HIDDEN_KEY, false))
+  const [hoverOpen, setHoverOpen] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
-
-  useEffect(() => {
-    setExpanded(localStorage.getItem(COLLAPSE_KEY) !== '1')
-  }, [])
-
-  const toggleExpanded = () => {
-    setExpanded(v => {
-      localStorage.setItem(COLLAPSE_KEY, v ? '1' : '0')
-      return !v
-    })
-  }
+  const sidebarOpen = pinned || hoverOpen
 
   const loadUser = useCallback(() => {
     fetch('/api/auth/me')
@@ -78,8 +95,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         if (data.role === 'expert') return router.replace('/expert')
         if (data.role !== 'user' || !data.company) return router.replace('/login')
         setUser(data)
+        setLoading(false)
       })
-      .catch(() => router.replace('/login'))
+      .catch(() => {
+        setLoading(false)
+        router.replace('/login')
+      })
   }, [router])
 
   useEffect(() => { loadUser() }, [loadUser])
@@ -91,8 +112,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => window.removeEventListener('ct:company-updated', onUpdate)
   }, [loadUser])
 
-  // Close the mobile drawer on navigation
-  useEffect(() => { setDrawerOpen(false) }, [pathname])
+  // Close overlays on navigation and remember the rail preference.
+  useEffect(() => {
+    setDrawerOpen(false)
+    setHoverOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    window.localStorage.setItem(SIDEBAR_PIN_KEY, pinned ? '1' : '0')
+    window.localStorage.setItem(SIDEBAR_HIDDEN_KEY, hidden ? '1' : '0')
+  }, [pinned, hidden])
 
   // ⌘K / Ctrl+K opens the command palette
   useEffect(() => {
@@ -111,7 +140,112 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     router.push('/login')
   }
 
-  const current = [...NAV_ITEMS, SETTINGS_ITEM].find(i => isActive(pathname, i.href))
+  const current = ALL_NAV.find(i => isActive(pathname, i.href)) ?? ALL_NAV[0]
+
+
+  const subStatus: SubscriptionStatus = (user?.company?.subscriptionStatus || user?.subscriptionStatus || 'pending') as SubscriptionStatus
+  const subBadge = subStatus === 'active'
+    ? { label: 'Abonnement actif', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', Icon: CheckCircle2 }
+    : subStatus === 'suspended'
+      ? { label: 'Abonnement suspendu', cls: 'bg-red-50 text-red-700 border-red-200', Icon: AlertTriangle }
+      : { label: 'Abonnement en attente', cls: 'bg-gold-50 text-gold-700 border-gold-200', Icon: Clock3 }
+
+  const sidebar = (open: boolean, headerRight?: ReactNode, desktop = false) => (
+    <>
+      {/* Ivory institutional header, like the ministry panel */}
+      <div className="flex h-16 flex-shrink-0 items-center gap-2.5 border-b border-ivory-300/80 bg-ivory-50/90 px-3 backdrop-blur-xl [@media(max-height:720px)]:h-14">
+        <span className="flex size-14 flex-shrink-0 items-center justify-center rounded-xl">
+          {user?.company?.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={user.company.logoUrl} alt="" className="size-10 rounded-lg bg-white object-contain p-1 ring-1 ring-forest-200" />
+          ) : (
+            <span className="flex size-10 items-center justify-center rounded-xl bg-forest-900">
+              <Leaf className="size-[18px] text-gold-300" strokeWidth={1.8} />
+            </span>
+          )}
+        </span>
+        {open && (
+          <span className="min-w-0 flex-1">
+            <span className="block whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.12em] text-gold-700">Espace entreprise</span>
+            <span className="block truncate font-display text-[11px] leading-tight text-forest-900">{user?.company?.name ?? 'Hyra Carbone'}</span>
+          </span>
+        )}
+        {headerRight && <div className="ml-auto flex flex-shrink-0 items-center gap-0.5">{headerRight}</div>}
+      </div>
+
+      {desktop && open && (
+        <div className="flex flex-shrink-0 items-center justify-end gap-1 border-b border-white/10 bg-forest-950 px-2.5 py-1">
+          <button
+            type="button"
+            onClick={() => {
+              if (pinned) { setPinned(false); setHoverOpen(false) }
+              else setPinned(true)
+            }}
+            title={pinned ? 'Ne plus épingler' : 'Épingler le menu'}
+            aria-label={pinned ? 'Ne plus épingler' : 'Épingler le menu'}
+            className="flex size-6 items-center justify-center rounded-md text-gold-300/90 transition-colors hover:bg-white/10 hover:text-gold-200"
+          >
+            {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setPinned(false); setHoverOpen(false) }}
+            title="Réduire le menu"
+            aria-label="Réduire le menu"
+            className="flex size-6 items-center justify-center rounded-md text-forest-200/70 transition-colors hover:bg-white/10 hover:text-ivory-50"
+          >
+            <PanelLeftClose className="size-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => { setHidden(true); setHoverOpen(false) }}
+            title="Masquer le menu"
+            aria-label="Masquer le menu"
+            className="flex size-6 items-center justify-center rounded-md text-forest-200/70 transition-colors hover:bg-white/10 hover:text-ivory-50"
+          >
+            <EyeOff className="size-3.5" />
+          </button>
+        </div>
+      )}
+
+      <SidebarContent
+        open={open}
+        pathname={pathname}
+        currentGroup={current.group}
+        footer={
+          <div className="flex-shrink-0 border-t border-white/10 p-2 [@media(max-height:720px)]:p-1.5">
+            {open && user && (
+              <div className="mb-1.5 flex items-center gap-2 rounded-xl bg-white/[0.04] p-2 [@media(max-height:720px)]:hidden">
+                <span className="flex size-7 flex-shrink-0 items-center justify-center rounded-full bg-gold-500/15 font-display text-[10px] font-semibold text-gold-200 ring-1 ring-gold-400/30">
+                  {initials(user)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[11px] font-semibold text-ivory-50">{user.firstName} {user.lastName}</span>
+                  <span className="block truncate text-[10px] text-forest-300/70">{user.company?.name ?? user.email}</span>
+                </span>
+              </div>
+            )}
+            <MethodologyBadges open={open} className="mb-1.5" />
+            <button
+              type="button"
+              onClick={handleLogout}
+              title={!open ? 'Déconnexion' : undefined}
+              aria-label={!open ? 'Déconnexion' : undefined}
+              className={cn(
+                'flex min-h-9 w-full shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[12px] font-medium text-red-300/90 transition-colors hover:bg-red-500/10 hover:text-red-200 [@media(max-height:720px)]:min-h-8',
+                !open && 'justify-center px-0',
+              )}
+            >
+              <LogOut className="size-[17px] flex-shrink-0" />
+              {open && <span>Déconnexion</span>}
+            </button>
+          </div>
+        }
+      />
+    </>
+  )
+
+  if (loading) return <LoadingScreen theme="light" label="Espace entreprise" />
 
   return (
     <TooltipProvider>
@@ -120,242 +254,192 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           Aller au contenu
         </a>
 
-        {/* ── Desktop sidebar ── */}
-        <aside
-          className={cn(
-            'relative z-20 hidden h-full flex-shrink-0 flex-col overflow-hidden bg-forest-900 bg-forest-grain text-ivory-100 transition-[width] duration-300 ease-out lg:flex',
-            expanded ? 'w-[264px]' : 'w-[76px]',
-          )}
-        >
-          <SidebarContent
-            user={user}
-            expanded={expanded}
-            pathname={pathname}
-            footer={
-              <div className={cn('flex-shrink-0 border-t border-white/10 p-3', !expanded && 'flex justify-center')}>
-                <button
-                  onClick={toggleExpanded}
-                  className={cn(
-                    'flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-forest-100/80 transition-colors hover:bg-white/[0.05] hover:text-ivory-50',
-                    expanded ? 'w-full' : 'size-11 justify-center px-0',
-                  )}
-                  aria-label={expanded ? 'Réduire le menu' : 'Déplier le menu'}
-                  aria-expanded={expanded}
-                >
-                  {expanded ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
-                  {expanded && 'Réduire le menu'}
-                </button>
-              </div>
-            }
-          />
-        </aside>
+        {/* ── Desktop rail / hover preview ── */}
+        {!hidden && (
+          <aside
+            onMouseEnter={() => setHoverOpen(true)}
+            onMouseLeave={() => setHoverOpen(false)}
+            onFocusCapture={() => setHoverOpen(true)}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHoverOpen(false)
+            }}
+            className={cn(
+              'relative z-20 hidden h-full flex-shrink-0 flex-col overflow-hidden bg-forest-950 bg-forest-grain transition-[width] duration-300 ease-out lg:flex',
+              sidebarOpen ? 'w-[280px]' : 'w-[72px]',
+            )}
+          >
+            <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-gold-400/30 to-transparent" />
+            {sidebar(sidebarOpen, undefined, true)}
+          </aside>
+        )}
 
         {/* ── Mobile drawer ── */}
         <DialogPrimitive.Root open={drawerOpen} onOpenChange={setDrawerOpen}>
           <DialogPrimitive.Portal>
-            <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-forest-950/50 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 lg:hidden" />
-            <DialogPrimitive.Content
-              className="fixed inset-y-0 left-0 z-50 flex w-[86vw] max-w-[300px] flex-col bg-forest-900 bg-forest-grain font-sans text-ivory-100 shadow-lifted outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left lg:hidden"
-            >
+            <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-forest-950/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 lg:hidden" />
+            <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex w-[86vw] max-w-[300px] flex-col bg-forest-950 bg-forest-grain font-sans text-ivory-100 outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left lg:hidden">
               <DialogPrimitive.Title className="sr-only">Menu de navigation</DialogPrimitive.Title>
               <DialogPrimitive.Description className="sr-only">Accès aux sections de votre espace entreprise</DialogPrimitive.Description>
-              <DialogPrimitive.Close className="absolute right-3 top-4 flex size-10 items-center justify-center rounded-xl text-forest-100/80 hover:bg-white/10 hover:text-ivory-50" aria-label="Fermer le menu">
-                <X className="size-5" />
-              </DialogPrimitive.Close>
-              <SidebarContent
-                user={user}
-                expanded
-                pathname={pathname}
-                footer={
-                  <div className="flex-shrink-0 border-t border-white/10 p-3">
-                    <button onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-forest-100/80 hover:bg-white/[0.05] hover:text-ivory-50">
-                      <LogOut className="size-4" /> Déconnexion
-                    </button>
-                  </div>
-                }
-              />
+              {sidebar(true, (
+                <DialogPrimitive.Close className="ml-auto flex size-9 flex-shrink-0 items-center justify-center rounded-lg text-forest-700 hover:bg-ivory-200 hover:text-forest-900" aria-label="Fermer le menu">
+                  <X className="size-5" />
+                </DialogPrimitive.Close>
+              ))}
             </DialogPrimitive.Content>
           </DialogPrimitive.Portal>
         </DialogPrimitive.Root>
 
         {/* ── Main ── */}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="z-30 flex h-16 flex-shrink-0 items-center justify-between gap-3 border-b border-ivory-300/70 bg-ivory-100/90 px-4 backdrop-blur-md sm:px-6 lg:px-10">
-            <div className="flex min-w-0 items-center gap-2">
+        <main id="main" className="flex min-w-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+          <header className="sticky top-0 z-30 flex flex-shrink-0 items-center justify-between gap-3 border-b border-ivory-300/80 bg-ivory-50/90 px-3 py-2 backdrop-blur-xl sm:px-5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {hidden && (
+                <button
+                  onClick={() => { setHidden(false); setPinned(true) }}
+                  className="hidden h-8 items-center gap-1.5 rounded-lg border border-forest-200 bg-white px-2.5 text-[11px] font-semibold text-forest-800 shadow-soft transition-colors hover:border-gold-400/60 hover:bg-ivory-50 lg:inline-flex"
+                  aria-label="Afficher le menu"
+                >
+                  <PanelLeftOpen className="size-3.5" /> Afficher le menu
+                </button>
+              )}
               <button
                 onClick={() => setDrawerOpen(true)}
-                className="-ml-1 flex size-10 items-center justify-center rounded-xl text-forest-900 hover:bg-white lg:hidden"
+                className="-ml-1.5 flex size-9 flex-shrink-0 items-center justify-center rounded-xl text-forest-700 transition-colors hover:bg-ivory-200 lg:hidden"
                 aria-label="Ouvrir le menu"
               >
                 <Menu className="size-5" />
               </button>
-              <Link href="/dashboard" className="flex items-center gap-2 lg:hidden" aria-label="CarbonTrack — tableau de bord">
-                <span className="flex size-8 items-center justify-center rounded-lg bg-forest-900">
-                  <Leaf className="size-4 text-gold-300" strokeWidth={1.8} />
-                </span>
-              </Link>
-              <p className="hidden truncate text-sm font-semibold text-forest-900 sm:block lg:text-[15px]">
-                {current?.label ?? 'Tableau de bord'}
-              </p>
+              <p className="truncate text-[12px] font-semibold text-forest-900">{current.label}</p>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex flex-shrink-0 items-center gap-1.5 sm:gap-2">
               <button
                 onClick={() => setPaletteOpen(true)}
-                className="hidden h-10 items-center gap-2 rounded-xl border border-ivory-300 bg-white/70 pl-3 pr-2 text-sm text-ink-400 transition-colors hover:border-forest-300 hover:text-ink-700 md:flex"
+                className="hidden h-9 items-center gap-2 rounded-xl border border-ivory-300 bg-white/70 pl-3 pr-2 text-[12px] text-ink-400 transition-colors hover:border-forest-300 hover:text-ink-700 md:flex"
                 aria-label="Rechercher (Ctrl+K)"
               >
                 <Search className="size-4" />
-                <span className="w-40 text-left">Rechercher…</span>
+                <span className="w-32 text-left">Rechercher…</span>
                 <kbd className="rounded-md border border-ivory-300 bg-ivory-100 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-ink-500">Ctrl K</kbd>
               </button>
               <button
                 onClick={() => setPaletteOpen(true)}
-                className="flex size-10 items-center justify-center rounded-xl text-ink-500 hover:bg-white hover:text-forest-900 md:hidden"
+                className="flex size-9 items-center justify-center rounded-xl text-forest-700 transition-colors hover:bg-ivory-200 md:hidden"
                 aria-label="Rechercher"
               >
-                <Search className="size-5" strokeWidth={1.8} />
+                <Search className="size-[18px]" strokeWidth={1.8} />
               </button>
+              <span className={cn('hidden sm:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold', subBadge.cls)}>
+                <subBadge.Icon className="size-3.5" /> {subBadge.label}
+              </span>
               <NotificationBell portal="user" theme="light" />
               {user ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button className="flex items-center gap-2.5 rounded-xl border border-transparent py-1 pl-1 pr-1 transition-colors hover:border-ivory-300 hover:bg-white data-[state=open]:border-ivory-300 data-[state=open]:bg-white sm:pr-2" aria-label="Menu du compte">
-                      <span className="flex size-8 items-center justify-center rounded-lg bg-forest-900 text-xs font-semibold text-gold-200">
-                        {initials(user)}
-                      </span>
-                      <span className="hidden text-left leading-tight sm:block">
-                        <span className="block max-w-[160px] truncate text-[13px] font-semibold text-ink-800">{user.firstName} {user.lastName}</span>
-                        <span className="block max-w-[160px] truncate text-[11px] text-ink-400">{user.company?.name}</span>
-                      </span>
-                      <ChevronsUpDown className="hidden size-3.5 text-ink-400 sm:block" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>
-                      <p className="text-sm font-semibold text-ink-800">{user.firstName} {user.lastName}</p>
-                      <p className="truncate text-xs font-normal text-ink-400">{user.email}</p>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => router.push('/dashboard/settings')}>
-                      <Settings /> Paramètres du compte
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => router.push('/dashboard/certifications')}>
-                      <Award /> Mes certifications
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem destructive onSelect={handleLogout}>
-                      <LogOut /> Déconnexion
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <div className="flex items-center gap-2 rounded-xl py-[3px] pl-0.5 pr-1 sm:pr-2" aria-label="Compte entreprise">
+                  <span className="flex size-8 items-center justify-center rounded-full bg-forest-900 font-display text-[11px] font-semibold text-gold-100 ring-1 ring-gold-400/30">
+                    {initials(user)}
+                  </span>
+                  <span className="hidden min-w-0 text-left leading-tight sm:block">
+                    <span className="block max-w-[200px] break-words text-[12px] font-semibold text-ink-800 xl:max-w-[260px]">{user.firstName} {user.lastName}</span>
+                    <span className="block max-w-[200px] break-words text-[10px] text-ink-400 xl:max-w-[260px]">{user.company?.name}</span>
+                  </span>
+                </div>
               ) : (
-                <Skeleton className="size-10 rounded-xl" />
+                <Skeleton className="size-8 rounded-full" />
               )}
             </div>
           </header>
 
-          <main id="main" className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden">
-            <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+          <div className="min-w-0 flex-1 p-3 sm:p-5 lg:p-6">
+            <div className="mx-auto w-full max-w-[1400px] animate-fade-up">
               {children}
             </div>
-          </main>
-        </div>
+          </div>
+        </main>
 
-        <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} navItems={[...NAV_ITEMS, SETTINGS_ITEM]} />
+        <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} navItems={ALL_NAV} />
       </div>
     </TooltipProvider>
   )
 }
 
 function SidebarContent({
-  user, expanded, pathname, footer,
-}: { user: UserData | null; expanded: boolean; pathname: string; footer: React.ReactNode }) {
+  open, pathname, currentGroup, note, footer,
+}: {
+  open: boolean
+  pathname: string
+  currentGroup: NavGroup
+  note?: ReactNode
+  footer: ReactNode
+}) {
   return (
     <>
-      {/* Brand */}
-      <div className={cn('flex h-[72px] flex-shrink-0 items-center gap-3 px-5', !expanded && 'justify-center px-0')}>
-        <Link href="/dashboard" className="flex min-w-0 items-center gap-3">
-          <div className="flex size-9 flex-shrink-0 items-center justify-center rounded-xl bg-gold-500/15 ring-1 ring-gold-400/40">
-            <Leaf className="size-[18px] text-gold-300" strokeWidth={1.8} />
-          </div>
-          {expanded && (
-            <div className="min-w-0 leading-tight">
-              <p className="font-display text-[19px] font-medium tracking-tight text-ivory-50">CarbonTrack</p>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-300">Espace entreprise</p>
+    <nav
+      aria-label="Navigation principale"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-2.5 py-2 [scrollbar-color:rgba(216,180,106,0.35)_transparent] [scrollbar-width:thin] [@media(max-height:720px)]:py-1"
+    >
+      {(['Pilotage', 'Conformité', 'Finances'] as const).map(group => {
+        const items = ALL_NAV.filter(item => item.group === group)
+        if (items.length === 0) return null
+        const groupActive = currentGroup === group
+        return (
+          <div
+            key={group}
+            className={cn(
+              'mb-1.5 shrink-0 [@media(max-height:720px)]:mb-1',
+              groupActive && 'rounded-xl bg-gold-400/[0.05] pb-1.5 ring-1 ring-gold-400/10',
+            )}
+          >
+            {open ? (
+              <p className={cn(
+                'mb-1 flex items-center gap-1.5 px-2 text-[9px] font-semibold uppercase tracking-[0.18em] transition-colors',
+                groupActive ? 'text-gold-300' : 'text-forest-300/50',
+              )}>
+                {groupActive && <span aria-hidden className="size-1 rounded-full bg-gold-300" />}
+                {group}
+              </p>
+            ) : (
+              groupActive && <span aria-hidden className="mx-auto mb-1 block h-px w-6 rounded-full bg-gold-400/70" />
+            )}
+            <div className="space-y-0.5">
+              {items.map(item => {
+                const active = isActive(pathname, item.href)
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    title={item.label}
+                    aria-label={item.label}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'relative flex min-h-9 shrink-0 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-[12px] font-medium transition-all [@media(max-height:720px)]:min-h-8 [@media(max-height:720px)]:py-1',
+                      active
+                        ? 'bg-white/10 text-ivory-50 shadow-soft ring-1 ring-gold-400/15'
+                        : 'text-forest-200/70 hover:bg-white/[0.06] hover:text-ivory-50',
+                      !open && 'justify-center px-0',
+                    )}
+                  >
+                    {active && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-gold-400" />}
+                    <CompanyNavIcon
+                      name={item.navIcon}
+                      className={cn(
+                        'size-[18px] flex-shrink-0 transition-colors',
+                        active ? 'text-gold-300' : 'text-forest-300/70',
+                      )}
+                    />
+                    {open && <span className="flex-1 truncate">{item.label}</span>}
+                    {open && active && <ChevronRight className="size-3.5 text-gold-300/80" />}
+                  </Link>
+                )
+              })}
             </div>
-          )}
-        </Link>
-      </div>
-
-      {/* Company */}
-      {expanded && (
-        <div className="mx-4 mb-4 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
-          {user?.company ? (
-            <>
-              <div className="flex size-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-ivory-50">
-                {user.company.logoUrl
-                  // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={user.company.logoUrl} alt="" className="h-full w-full object-contain p-1" />
-                  : <Building2 className="size-4 text-forest-700" />}
-              </div>
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-semibold text-ivory-50">{user.company.name}</p>
-                <p className="text-[11px] text-forest-100/80">Organisation</p>
-              </div>
-            </>
-          ) : (
-            <div className="h-9 w-full animate-pulse rounded-lg bg-white/[0.06]" />
-          )}
-        </div>
-      )}
-
-      {/* Nav */}
-      <nav className={cn('flex flex-1 flex-col gap-1 overflow-y-auto', expanded ? 'px-3' : 'items-center px-2')} aria-label="Navigation principale">
-        {expanded && (
-          <p className="px-3 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-forest-100/70">Navigation</p>
-        )}
-        {[...NAV_ITEMS, SETTINGS_ITEM].map((item, i) => {
-          const active = isActive(pathname, item.href)
-          const isSettings = item.href === SETTINGS_ITEM.href
-          return (
-            <Tooltip key={item.href} content={item.label} disabled={expanded}>
-              <Link
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={cn(
-                  'group relative flex items-center gap-3 rounded-xl text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-400',
-                  expanded ? 'px-3 py-2.5' : 'size-11 justify-center',
-                  isSettings && i > 0 && 'mt-3',
-                  active ? 'bg-white/[0.08] text-ivory-50' : 'text-forest-100/80 hover:bg-white/[0.05] hover:text-ivory-50',
-                )}
-              >
-                {active && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-gold-400" />}
-                <item.icon
-                  className={cn('size-[18px] flex-shrink-0', active ? 'text-gold-300' : 'text-forest-200/80 group-hover:text-ivory-100')}
-                  strokeWidth={1.8}
-                />
-                {expanded && <span className="truncate">{item.label}</span>}
-              </Link>
-            </Tooltip>
-          )
-        })}
-      </nav>
-
-      {/* Trust mark */}
-      {expanded && (
-        <div className="mx-4 mb-3 rounded-xl border border-gold-400/20 bg-gradient-to-br from-gold-500/10 to-transparent p-3.5">
-          <div className="mb-1.5 flex items-center gap-2">
-            <ShieldCheck className="size-4 text-gold-300" strokeWidth={1.8} />
-            <p className="text-xs font-semibold text-ivory-50">Parcours de certification</p>
           </div>
-          <p className="text-[11px] leading-relaxed text-forest-100/80">
-            Audit terrain par un expert accrédité GreenLeaves, dépôt du dossier à la DGEPN et certificat délivré par la DGEPN après avis du CNC.
-          </p>
-        </div>
-      )}
-
-      {footer}
+        )
+      })}
+    </nav>
+    {note}
+    {footer}
     </>
   )
 }
+
+

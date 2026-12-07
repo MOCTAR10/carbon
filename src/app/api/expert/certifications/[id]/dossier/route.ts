@@ -1,12 +1,12 @@
 /**
  * GET /api/expert/certifications/[id]/dossier
  *
- * Full certification dossier (ZIP) that the accredited expert submits to the DGEPN:
+ * Full validation dossier (ZIP) for a dossier:
  *   01_Dossier_certification.pdf   — summary (company, emissions, checklist, opinion)
- *   02_Rapport_audit_expert.pdf    — detailed expert audit report
+ *   02_Rapport_audit_expert.pdf    — detailed field-audit report
  *   03_Detail_emissions.csv        — every emission entry of the assessment
  *   04_Pieces_justificatives/...   — supporting documents uploaded by the company
- * Accessible to: the assigned expert, or any admin.
+ * Accessible to: the assigned agent, or any admin.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -17,7 +17,7 @@ import { zipSync, strToU8, Zippable } from 'fflate'
 import { getSession } from '@/lib/auth'
 import { query } from '@/lib/db'
 import { PRIVATE_UPLOAD_DIR } from '@/lib/certification'
-import { buildCertificationDossier } from '@/lib/documents/build-certification-dossier'
+import { buildBilanPdf } from '@/lib/documents/build-bilan-pdf'
 import { buildExpertReport, ReportUnavailableError } from '@/lib/documents/build-expert-report'
 import { splitUpstream } from '@/lib/scope-split'
 
@@ -66,7 +66,8 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 
     const files: Zippable = {}
 
-    files['01_Dossier_certification.pdf'] = new Uint8Array(await buildCertificationDossier(certId))
+    const bilan = await buildBilanPdf(certId)
+    files['01_Bilan_GES_complet.pdf'] = new Uint8Array(bilan.buffer)
     const report = await buildExpertReport(certId)
     files['02_Rapport_audit_expert.pdf'] = new Uint8Array(report.buffer)
 
@@ -111,7 +112,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
 
     // Store without compression: PDFs/images are already compressed, and it keeps generation fast
     const zip = zipSync(files, { level: 0 })
-    const filename = `Dossier_DGEPN_${safe(cert.company_name)}_${cert.assessment_year}_${certId}.zip`
+    const filename = `Dossier_validation_${safe(cert.company_name)}_${cert.assessment_year}_${certId}.zip`
 
     return new NextResponse(zip, {
       headers: {

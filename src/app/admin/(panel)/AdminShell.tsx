@@ -49,7 +49,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     { href: '/admin', label: 'Tableau de bord', icon: LayoutDashboard },
     { href: '/admin/companies', label: 'Entreprises', icon: Building2 },
     { href: '/admin/users', label: 'Utilisateurs', icon: Users },
-    { href: '/admin/certifications', label: 'Certifications', icon: Award },
+    { href: '/admin/certifications', label: 'Attestations', icon: Award },
     { href: '/admin/inspections',   label: 'Inspections',    icon: CalendarDays },
     { href: '/admin/experts', label: 'Experts', icon: UserCheck },
     { href: '/admin/factors', label: 'Facteurs d’émission', icon: Library },

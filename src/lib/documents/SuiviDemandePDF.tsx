@@ -1,8 +1,9 @@
 import React from 'react'
 import { Document, Page, Text, View, Image, StyleSheet, pdf } from '@react-pdf/renderer'
 
-// "Fiche de suivi" — tracking sheet for a company's certification request.
-// Not a certificate: the official certificate is issued by the DGEPN (after the CNC's avis) and uploaded by the expert.
+// "Fiche de suivi" — tracking sheet for a company's Attestation de Validation request.
+// Not the official document: the Attestation is issued by Hyra Carbone after the field audit
+// and uploaded to the dossier. The reference is the only dossier number.
 
 export interface SuiviStep {
   label: string
@@ -13,7 +14,7 @@ export interface SuiviStep {
 
 export interface SuiviDemandeData {
   certId: number
-  /** CarbonTrack dossier number (CT-YYYY-NNNNN) */
+  /** Hyra Carbone dossier number (CT-YYYY-NNNNN) */
   reference: string
   statusLabel: string
   rejected: boolean
@@ -29,7 +30,6 @@ export interface SuiviDemandeData {
   scope2: number
   scope3: number
   expertName: string | null
-  certificateNumber: string | null
   steps: SuiviStep[]
   generatedAt: string
   greenLeavesLogoDataUrl: string | null
@@ -87,15 +87,15 @@ function Row({ label, value }: { label: string; value: string }) {
 
 function SuiviDemandeDocument({ d }: { d: SuiviDemandeData }) {
   return (
-    <Document title={`Suivi de demande de certification ${d.reference}`} author="GreenLeaves — CarbonTrack">
+    <Document title={`Suivi du dossier ${d.reference}`} author="Hyra Carbone — GreenLeaves">
       <Page size="A4" style={s.page}>
         <View style={s.header}>
           {/* react-pdf <Image> has no alt attribute */}
           {/* eslint-disable-next-line jsx-a11y/alt-text */}
-          {d.greenLeavesLogoDataUrl ? <Image src={d.greenLeavesLogoDataUrl} style={s.logo} /> : <Text style={s.brand}>GreenLeaves</Text>}
+          {d.greenLeavesLogoDataUrl ? <Image src={d.greenLeavesLogoDataUrl} style={s.logo} /> : <Text style={s.brand}>Hyra Carbone</Text>}
           <View>
-            <Text style={s.title}>Fiche de suivi de demande</Text>
-            <Text style={s.subtitle}>Certification du bilan carbone — Dossier CarbonTrack {d.reference}</Text>
+            <Text style={s.title}>Fiche de suivi du dossier</Text>
+            <Text style={s.subtitle}>Bilan carbone — N° de dossier {d.reference}</Text>
           </View>
         </View>
 
@@ -103,7 +103,6 @@ function SuiviDemandeDocument({ d }: { d: SuiviDemandeData }) {
           <Text style={s.statusLabel}>Statut actuel</Text>
           <Text style={s.statusValue}>{d.statusLabel}</Text>
           {d.rejected && d.rejectionReason ? <Text style={s.stepMeta}>Motif : {d.rejectionReason}</Text> : null}
-          {d.certificateNumber ? <Text style={s.stepMeta}>Certificat DGEPN n° {d.certificateNumber}</Text> : null}
         </View>
 
         <View style={s.section}>
@@ -115,7 +114,7 @@ function SuiviDemandeDocument({ d }: { d: SuiviDemandeData }) {
           <Row label="Site" value={d.siteName} />
           <Row label="Émissions totales déclarées" value={fmtT(d.totalCo2eq)} />
           <Row label="Scope 1 / 2 / 3" value={`${fmtT(d.scope1)} / ${fmtT(d.scope2)} / ${fmtT(d.scope3)}`} />
-          <Row label="Expert accrédité" value={d.expertName ?? 'Non encore assigné'} />
+          <Row label="Agent auditeur Hyra Carbone" value={d.expertName ?? 'Non encore assigné'} />
         </View>
 
         <View style={s.section}>
@@ -135,14 +134,13 @@ function SuiviDemandeDocument({ d }: { d: SuiviDemandeData }) {
         </View>
 
         <Text style={s.notice}>
-          {'Ce document atteste uniquement de l’état d’avancement de la demande de certification sur la plateforme ' +
-            'CarbonTrack. Il ne constitue pas un certificat. Le certificat officiel est délivré par la DGEPN, après avis ' +
-            'du Conseil National Climat (CNC), à l’issue de l’examen du dossier déposé par l’expert accrédité, puis mis à disposition ' +
-            'sur la plateforme.'}
+          {'Ce document atteste uniquement de l’état d’avancement du dossier sur la plateforme Hyra Carbone. ' +
+            'Il ne constitue pas l’Attestation de Validation, délivrée par Hyra Carbone à l’issue de l’audit terrain, ' +
+            'signée et téléversée au dossier. Le dossier est complet dès la délivrance de cette attestation.'}
         </Text>
 
         <Text style={s.footer} fixed>
-          GreenLeaves — CarbonTrack · Document généré le {fmtDate(d.generatedAt)}
+          Hyra Carbone — GreenLeaves · Document généré le {fmtDate(d.generatedAt)}
         </Text>
       </Page>
     </Document>

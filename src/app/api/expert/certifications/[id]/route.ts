@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { query } from '@/lib/db'
-import { ORIGINAL_DELIVERY_SQL, originalDelivery } from '@/lib/dgepn'
 import { notifyAllAdmins, notifyCompanyUsers } from '@/lib/notifications'
 import { splitUpstream } from '@/lib/scope-split'
 import { copilotReview } from '@/lib/copilot-review'
@@ -19,14 +18,14 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
     const result = await query(
       `SELECT
          cr.id, cr.status, cr.requested_at, cr.updated_at,
-         cr.inspection_notes, cr.inspection_checklist, cr.certified_at, cr.certificate_number,
+         cr.inspection_notes, cr.inspection_checklist, cr.attestation_at,
          cr.rejection_reason, cr.admin_notes, cr.inspection_date,
          cr.company_message,
          cr.audit_checklist, cr.audit_scheduled_date, cr.audit_location,
          cr.inspection_confirmed, cr.inspection_proposed_date, cr.inspection_proposed_by,
          cr.expert_report_pdf_url,
-         cr.submitted_to_cnc_at, cr.cnc_deposit_reference,
-         cr.reference, cr.dgepn_details, ${ORIGINAL_DELIVERY_SQL},
+         cr.reference,
+         cr.ministry_avis_number, cr.ministry_avis_date, cr.ministry_avis_at, cr.ministry_avis_notes,
          a.id as assessment_id, a.name as assessment_name, a.year as assessment_year,
          a.total_co2eq, a.scope1_co2eq, a.scope2_co2eq, a.scope3_co2eq,
          a.approach,
@@ -158,13 +157,12 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
       inspectionProposedDate: r.inspection_proposed_date,
       inspectionProposedBy: r.inspection_proposed_by,
       expertReportPdfUrl: r.expert_report_pdf_url,
-      submittedToCncAt: r.submitted_to_cnc_at,
-      cncDepositReference: r.cnc_deposit_reference,
-      certifiedAt: r.certified_at,
-      certificateNumber: r.certificate_number,
+      attestationAt: r.attestation_at,
+      ministryAvisNumber: r.ministry_avis_number,
+      ministryAvisDate: r.ministry_avis_date,
+      ministryAvisAt: r.ministry_avis_at,
+      ministryAvisNotes: r.ministry_avis_notes,
       reference: r.reference,
-      dgepnDetails: r.dgepn_details ?? {},
-      original: originalDelivery(r),
       rejectionReason: r.rejection_reason,
       adminNotes: r.admin_notes,
       companyMessage: r.company_message,
@@ -252,13 +250,13 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         cert.company_id,
         'cert_comment',
         "Date d'audit terrain fixée",
-        `L'expert a fixé l'audit terrain de "${cert.assessment_name}" au ${dateStr}${auditLocation?.trim() ? ` (${auditLocation.trim()})` : ''}.`,
-        `/dashboard/certifications`
+        `L'agent a fixé l'audit terrain de "${cert.assessment_name}" au ${dateStr}${auditLocation?.trim() ? ` (${auditLocation.trim()})` : ''}.`,
+        `/dashboard/attestations`
       )
       await notifyAllAdmins(
         'cert_comment',
         "Date d'audit terrain fixée",
-        `L'expert a fixé l'audit terrain de "${cert.assessment_name}" au ${dateStr}.`,
+        `L'agent a fixé l'audit terrain de "${cert.assessment_name}" au ${dateStr}.`,
         `/admin/certifications/${certId}`
       )
 
@@ -350,43 +348,13 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         `/admin/certifications/${certId}`
       )
 
-    } else if (action === 'submit_to_cnc') {
-      // Expert has physically deposited the dossier at the DGEPN
-      if (cert.status !== 'audit_done') {
-        return NextResponse.json({ error: "Finalisez l'audit avant de déclarer le dépôt à la DGEPN" }, { status: 400 })
-      }
-      const { depositDate, depositReference } = body
-      if (!depositDate) return NextResponse.json({ error: 'Date de dépôt requise' }, { status: 400 })
-      await query(
-        `UPDATE certification_requests
-         SET status = 'submitted_to_cnc',
-             submitted_to_cnc_at = $1,
-             cnc_deposit_reference = $2,
-             updated_at = NOW()
-         WHERE id = $3`,
-        [depositDate, depositReference?.trim() || null, certId]
-      )
-      await notifyCompanyUsers(
-        cert.company_id,
-        'cert_comment',
-        'Dossier déposé à la DGEPN',
-        `Votre dossier "${cert.assessment_name}" a été déposé à la DGEPN par l'expert. La DGEPN recueille l'avis du CNC puis délivre le certificat.`,
-        `/dashboard/certifications`
-      )
-      await notifyAllAdmins(
-        'cert_comment',
-        'Dossier déposé à la DGEPN',
-        `L'expert a déposé le dossier "${cert.assessment_name}" à la DGEPN.`,
-        `/admin/certifications/${certId}`
-      )
-
     } else if (action === 'reject') {
-      if (['certified', 'rejected'].includes(cert.status)) {
-        return NextResponse.json({ error: 'Cette demande est déjà clôturée' }, { status: 400 })
+      if (['attestation_issued', 'rejected'].includes(cert.status)) {
+        return NextResponse.json({ error: 'Ce dossier est déjà clôturé' }, { status: 400 })
       }
       const { rejectionReason } = body
       if (!rejectionReason?.trim()) {
-        return NextResponse.json({ error: 'Le motif de rejet est obligatoire' }, { status: 400 })
+        return NextResponse.json({ error: 'Le motif de refus est obligatoire' }, { status: 400 })
       }
       await query(
         `UPDATE certification_requests SET status = 'rejected', rejection_reason = $1, updated_at = NOW() WHERE id = $2`,
@@ -395,15 +363,13 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
       await notifyCompanyUsers(
         cert.company_id,
         'cert_rejected',
-        'Demande de certification refusée',
-        cert.status === 'submitted_to_cnc'
-          ? `La DGEPN a refusé la certification de "${cert.assessment_name}".`
-          : `L'expert a refusé la certification de "${cert.assessment_name}".`,
-        `/dashboard/certifications`
+        'Demande d’attestation refusée',
+        `L’agent Hyra Carbone a refusé la demande d’attestation de "${cert.assessment_name}".`,
+        `/dashboard/attestations`
       )
       await notifyAllAdmins(
         'cert_rejected',
-        'Certification refusée',
+        'Demande d’attestation refusée',
         `"${cert.assessment_name}" : ${rejectionReason.trim()}`,
         `/admin/certifications/${certId}`
       )

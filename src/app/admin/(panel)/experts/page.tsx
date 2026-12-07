@@ -192,7 +192,7 @@ export default function AdminExperts() {
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-white">Créer un expert</h2>
-                  <p className="text-xs text-gray-500">Compte expert certifieur CarbonTrack</p>
+                  <p className="text-xs text-gray-500">Compte expert certifieur Hyra Carbone</p>
                 </div>
               </div>
               <button onClick={resetForm} className="p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-gray-800">

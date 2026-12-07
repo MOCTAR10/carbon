@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
 import { getCompanySession as getSession, parseId } from '@/lib/company'
 import { splitUpstream } from '@/lib/scope-split'
+import { getReference } from '@/lib/factor-reference-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,7 +12,7 @@ export async function GET(
 ) {
   try {
     const session = await getSession()
-    if (!session) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 })
+    if (!session) return NextResponse.json({ error: 'Non authentifi?' }, { status: 401 })
 
     const assessmentId = parseId(params.assessmentId)
     if (!assessmentId) return NextResponse.json({ error: 'ID invalide' }, { status: 400 })
@@ -28,7 +29,7 @@ export async function GET(
     )
 
     if (assessmentResult.rows.length === 0) {
-      return NextResponse.json({ error: 'Bilan non trouvé' }, { status: 404 })
+      return NextResponse.json({ error: 'Bilan non trouv?' }, { status: 404 })
     }
 
     const assessment = assessmentResult.rows[0]
@@ -41,7 +42,7 @@ export async function GET(
     // GHG Protocol: the upstream part of scope 1/2 sources is reported as scope 3 category 3
     const entries = splitUpstream(entriesResult.rows)
 
-    // Single pass over all entries — builds every grouping at once
+    // Single pass over all entries ? builds every grouping at once
     const ghgProtocol: { scope1: unknown[]; scope2: unknown[]; scope3: unknown[] } = { scope1: [], scope2: [], scope3: [] }
     const byGhgCategory: Record<string, { entries: unknown[]; total: number }> = {}
     const byCategory: Record<string, number> = {}
@@ -124,6 +125,18 @@ export async function GET(
       return { year: y, total: a.total, scope1: a.s1, scope2: a.s2, scope3: a.s3 }
     })
 
+    // Dossier reference (for the QR on the public /verify page)
+    const certRes = await query(
+      `SELECT status, reference FROM certification_requests WHERE assessment_id = $1 ORDER BY requested_at DESC NULLS LAST, id DESC LIMIT 1`,
+      [assessmentId]
+    )
+    const cert = certRes.rows[0]
+    const trackingReference = cert?.status === 'attestation_issued' ? (cert.reference || null) : null
+
+    // Factor reference settings (dynamic methodology). Tolerates missing migration.
+    let factorReference = null
+    try { factorReference = await getReference(assessmentId) } catch { factorReference = null }
+
     return NextResponse.json({
       assessment,
       entries,
@@ -136,6 +149,8 @@ export async function GET(
       byIsoCategory,
       byMonth,
       byYear,
+      trackingReference,
+      factorReference,
       summary: {
         total: parseFloat(assessment.total_co2eq) || 0,
         scope1: parseFloat(assessment.scope1_co2eq) || 0,

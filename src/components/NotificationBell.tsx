@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bell, CheckCheck, Award, ShieldCheck, CreditCard, FileText, Info, Loader2, XCircle, MessageSquare } from 'lucide-react'
+import { Bell, CheckCheck, Award, ShieldCheck, CreditCard, FileText, Info, Loader2, XCircle, MessageSquare, AlertTriangle } from 'lucide-react'
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 
@@ -17,7 +17,7 @@ interface Notification {
 }
 
 interface Props {
-  portal?: 'user' | 'admin' | 'expert'
+  portal?: 'user' | 'admin' | 'expert' | 'ministry'
   theme?: 'light' | 'dark'
 }
 
@@ -29,6 +29,8 @@ const TYPE_ICON: Record<string, React.ElementType> = {
   cert_comment:          MessageSquare,
   new_subscription:      CreditCard,
   subscription_expiring: CreditCard,
+  payment_recorded:      CreditCard,
+  compliance_warning:    AlertTriangle,
   assessment_saved:      FileText,
   system:                Info,
 }
@@ -39,6 +41,8 @@ const TYPE_TONE_LIGHT: Record<string, string> = {
   cert_rejected:  'bg-red-50 text-red-600',
   cert_assigned:  'bg-forest-50 text-forest-700',
   cert_request:   'bg-forest-50 text-forest-700',
+  payment_recorded:    'bg-forest-50 text-forest-700',
+  compliance_warning:  'bg-amber-50 text-amber-600',
 }
 
 const stripEmoji = (s: string) => s.replace(/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[☀-➿️\s])+/, '')
@@ -161,7 +165,7 @@ export default function NotificationBell({ portal = 'user', theme = 'light' }: P
                 <Bell className={cn('size-5', isDark ? 'text-gray-600' : 'text-forest-400')} strokeWidth={1.6} />
               </span>
               <p className={cn('text-sm font-semibold', isDark ? 'text-gray-400' : 'text-ink-700')}>Vous êtes à jour</p>
-              <p className={cn('text-xs', isDark ? 'text-gray-500' : 'text-ink-400')}>Les étapes de vos certifications apparaîtront ici.</p>
+              <p className={cn('text-xs', isDark ? 'text-gray-500' : 'text-ink-400')}>Attestations, paiements et signalements apparaîtront ici.</p>
             </div>
           ) : (
             <ul>

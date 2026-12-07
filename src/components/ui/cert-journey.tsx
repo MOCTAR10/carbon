@@ -1,23 +1,24 @@
 import { Check, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-/** Canonical certification journey — the only label set used in the company portal. */
+/** Canonical Attestation de Validation journey — the only label set used in the company portal. */
 export const JOURNEY_STEPS = [
-  { status: 'pending',          label: 'Demande envoyée',  short: 'Demande' },
-  { status: 'assigned',         label: 'Expert assigné',   short: 'Expert' },
-  { status: 'in_progress',      label: 'Audit terrain',    short: 'Audit' },
-  { status: 'audit_done',       label: 'Audit validé',     short: 'Validé' },
-  { status: 'submitted_to_cnc', label: 'Déposé à la DGEPN', short: 'DGEPN' },
-  { status: 'certified',        label: 'Certificat DGEPN', short: 'Certificat' },
+  { status: 'pending',            label: 'Demande reçue',         short: 'Demande' },
+  { status: 'assigned',           label: 'Audit planifié',        short: 'Planifié' },
+  { status: 'in_progress',        label: 'Audit en cours',        short: 'Audit' },
+  { status: 'audit_done',         label: 'Audit réalisé',         short: 'Réalisé' },
+  { status: 'attestation_issued', label: 'Attestation délivrée',  short: 'Attestation' },
 ] as const
 
 type StepState = 'done' | 'active' | 'todo' | 'refused'
 
 export function journeyStates(status: string): StepState[] {
   const idx = JOURNEY_STEPS.findIndex(s => s.status === status)
+  // Legacy statuses that predate attestation_issued are treated as complete dossiers.
+  const complete = status === 'attestation_issued'
   return JOURNEY_STEPS.map((_, i) => {
     if (status === 'rejected') return i === 0 ? 'refused' : 'todo'
-    if (status === 'certified') return 'done'
+    if (complete) return 'done'
     return i < idx ? 'done' : i === idx ? 'active' : 'todo'
   })
 }
@@ -39,7 +40,7 @@ function Dot({ state, n }: { state: StepState; n: number }) {
   )
 }
 
-/** Six-step journey. `vertical` for cards/dialogs; horizontal collapses to vertical below `md`. */
+/** Five-step journey. `vertical` for cards/dialogs; horizontal collapses to vertical below `md`. */
 export function CertJourney({
   status, orientation = 'horizontal', dates, className,
 }: {
@@ -53,7 +54,7 @@ export function CertJourney({
   const currentIdx = states.findIndex(s => s === 'active')
   const label = status === 'rejected'
     ? 'Demande refusée'
-    : status === 'certified' ? 'Certification obtenue' : `Étape ${currentIdx + 1} sur ${JOURNEY_STEPS.length} : ${JOURNEY_STEPS[currentIdx]?.label}`
+    : status === 'attestation_issued' ? 'Attestation délivrée' : `Étape ${currentIdx + 1} sur ${JOURNEY_STEPS.length} : ${JOURNEY_STEPS[currentIdx]?.label}`
 
   const vertical = (
     <ol className={cn('space-y-0', orientation === 'horizontal' && 'md:hidden', className)} aria-label={label}>

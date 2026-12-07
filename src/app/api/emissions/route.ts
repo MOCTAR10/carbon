@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { query, withTransaction } from '@/lib/db'
 import { getCompanySession, unauthorized, parseId, certificationLock, lockedResponse } from '@/lib/company'
 import { getFactorMap } from '@/lib/factor-library'
+import type { LibraryFactor } from '@/lib/factor-library'
+import { factorFromStoredEntry } from '@/lib/legacy-factor'
 import { upstreamPerUnit, UPDATE_ASSESSMENT_TOTALS_SQL } from '@/lib/scope-split'
 
 export const dynamic = 'force-dynamic'
@@ -65,9 +67,24 @@ export async function POST(request: NextRequest) {
     // Rebuild every row from the factor library (DB): the client only chooses factor, period and quantity.
     // Retired factors are still accepted so a bilan that already uses one can be re-saved.
     const FACTORS = await getFactorMap()
+
+    // Factors that left the library but are still stored on this bilan (old id scheme, purged factor):
+    // rebuilding them from the stored rows keeps data the company could not re-enter after the save.
+    const archived = new Map<string, LibraryFactor>()
+    if (entries.some(e => !FACTORS.has(String(e.emissionFactorId)))) {
+      const stored = await query('SELECT * FROM emission_entries WHERE assessment_id = $1', [assessmentId])
+      for (const row of stored.rows) {
+        const id = String(row.emission_factor_id ?? '')
+        if (!id || FACTORS.has(id) || archived.has(id)) continue
+        const rebuilt = factorFromStoredEntry(row)
+        if (rebuilt) archived.set(id, rebuilt)
+      }
+    }
+
     const rows: unknown[][] = []
     for (const e of entries) {
-      const factor = FACTORS.get(String(e.emissionFactorId))
+      const factorId = String(e.emissionFactorId)
+      const factor = FACTORS.get(factorId) ?? archived.get(factorId)
       const quantity = Number(e.quantity)
       const month = Number(e.month)
       const year = Number(e.year)
@@ -82,10 +99,11 @@ export async function POST(request: NextRequest) {
       }
       if (quantity === 0) continue
       const up = upstreamPerUnit(factor)
+      const description = archived.has(factorId) ? factor.nameFr : `${factor.nameFr} - ${factor.source}`
       rows.push([
         factor.category, factor.subcategory, factor.id, factor.nameFr, quantity, factor.unit,
         factor.factorTotal, quantity * factor.factorTotal, factor.scope, factor.ghgCategory, factor.isoCategory,
-        `${factor.nameFr} - ${factor.source}`, factor.region || null, month, year, up, quantity * up,
+        description, factor.region || null, month, year, up, quantity * up,
       ])
     }
 

@@ -221,7 +221,7 @@ function IssueForm({ onClose, onIssued }: IssueFormProps) {
       </div>
 
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800">
-        <strong>Rappel :</strong> CarbonTrack enregistre ici ce que le registre officiel a émis.
+        <strong>Rappel :</strong> Hyra Carbone enregistre ici ce que le registre officiel a émis.
         Si le numéro de série Verra n&apos;est pas encore disponible, laissez le champ vide — vous pourrez le renseigner plus tard via &quot;Lier au registre Verra&quot;.
       </div>
 

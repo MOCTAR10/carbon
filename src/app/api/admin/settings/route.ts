@@ -4,6 +4,12 @@ import { query } from '@/lib/db'
 
 export const dynamic = 'force-dynamic'
 
+/** V1 settings only: annual platform access and activation/renewal behaviour. */
+const ALLOWED_KEYS = new Set([
+  'default_plan_cycle', 'annual_price', 'annual_duration_days', 'currency',
+  'activation_window_days', 'activation_reminder_hours', 'renewal_grace_days',
+])
+
 export async function GET() {
   try {
     const session = await getSession('admin')
@@ -30,16 +36,16 @@ export async function PATCH(request: NextRequest) {
     }
     const body = await request.json()
     const updates = Object.entries(body as Record<string, string>)
-      .filter(([, v]) => typeof v === 'string' || typeof v === 'number')
+      .filter(([k, v]) => ALLOWED_KEYS.has(k) && (typeof v === 'string' || typeof v === 'number'))
 
     if (updates.length > 0) {
-      // Single query with unnest — avoids N round-trips
+      // Single upsert query — avoids N round-trips and persists newly introduced keys.
       const keys   = updates.map(([k]) => k)
       const values = updates.map(([, v]) => String(v))
       await query(
-        `UPDATE platform_settings SET value = u.value, updated_at = NOW()
-         FROM (SELECT unnest($1::text[]) AS key, unnest($2::text[]) AS value) AS u
-         WHERE platform_settings.key = u.key`,
+        `INSERT INTO platform_settings (key, value)
+         SELECT unnest($1::text[]), unnest($2::text[])
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
         [keys, values]
       )
     }

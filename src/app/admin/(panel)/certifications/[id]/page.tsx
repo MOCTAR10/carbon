@@ -9,8 +9,7 @@ import {
   User, Clock, X, Download, FileCheck, Landmark,
 } from 'lucide-react'
 import InspectionCard from '@/components/InspectionCard'
-import CncDepositCard from '@/components/CncDepositCard'
-import type { DgepnDetails, OriginalDelivery } from '@/lib/dgepn'
+import AttestationCard from '@/components/AttestationCard'
 import CertEmissionCharts from '@/components/CertEmissionCharts'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -49,14 +48,10 @@ interface CertDetail {
   auditChecklist: AuditChecklistData | null
   auditScheduledDate: string | null; auditLocation: string | null
   inspectionConfirmed: boolean; inspectionProposedDate: string | null; inspectionProposedBy: string | null
-  submittedToOgecAt: string | null; ogecReference: string | null
-  avisNumber: string | null; avisDate: string | null; avisPdfUrl: string | null
-  avisPeriodStart: number | null; avisPeriodEnd: number | null; avisTotalCo2eq: number | null
-  expertReportPdfUrl: string | null; dossierCompiledAt: string | null
-  submittedToCncAt: string | null
-  cncDepositReference: string | null
-  reference: string | null; dgepnDetails: DgepnDetails; original: OriginalDelivery
-  certifiedAt: string | null; certificateNumber: string | null
+  attestationAt: string | null
+  expertReportPdfUrl: string | null
+  ministryAvisNumber: string | null; ministryAvisDate: string | null; ministryAvisAt: string | null; ministryAvisNotes: string | null
+  reference: string | null
   rejectionReason: string | null; adminNotes: string | null; companyMessage: string | null
   expertName: string | null; expertEmail: string | null; expertUserId: number | null
   assessmentId: number; assessmentName: string; assessmentYear: number; approach: string | null
@@ -92,22 +87,20 @@ const CAT_LABELS: Record<string, string> = {
 }
 
 const STATUS_LABELS: Record<string, { label: string; cls: string; icon: React.ReactNode }> = {
-  pending:          { label: 'En attente',       cls: 'bg-yellow-500/20 text-yellow-400',  icon: <Clock className="w-3.5 h-3.5" /> },
-  assigned:         { label: 'Expert assigné',   cls: 'bg-blue-500/20 text-blue-400',      icon: <User className="w-3.5 h-3.5" /> },
-  in_progress:      { label: 'Audit en cours',   cls: 'bg-violet-500/20 text-violet-400',  icon: <AlertCircle className="w-3.5 h-3.5" /> },
-  audit_done:       { label: 'Audit finalisé',   cls: 'bg-teal-500/20 text-teal-400',      icon: <FileCheck className="w-3.5 h-3.5" /> },
-  submitted_to_cnc: { label: 'Déposé à la DGEPN', cls: 'bg-amber-500/20 text-amber-400',    icon: <Landmark className="w-3.5 h-3.5" /> },
-  certified:        { label: 'Certifié DGEPN',   cls: 'bg-green-500/20 text-green-400',    icon: <CheckCircle className="w-3.5 h-3.5" /> },
-  rejected:         { label: 'Rejeté',           cls: 'bg-red-500/20 text-red-400',        icon: <XCircle className="w-3.5 h-3.5" /> },
+  pending:            { label: 'Demande reçue',       cls: 'bg-yellow-500/20 text-yellow-400',  icon: <Clock className="w-3.5 h-3.5" /> },
+  assigned:           { label: 'Audit planifié',      cls: 'bg-blue-500/20 text-blue-400',      icon: <User className="w-3.5 h-3.5" /> },
+  in_progress:        { label: 'Audit en cours',      cls: 'bg-violet-500/20 text-violet-400',  icon: <AlertCircle className="w-3.5 h-3.5" /> },
+  audit_done:         { label: 'Audit réalisé',       cls: 'bg-teal-500/20 text-teal-400',      icon: <FileCheck className="w-3.5 h-3.5" /> },
+  attestation_issued: { label: 'Attestation délivrée', cls: 'bg-green-500/20 text-green-400',   icon: <CheckCircle className="w-3.5 h-3.5" /> },
+  rejected:           { label: 'Refusé',              cls: 'bg-red-500/20 text-red-400',        icon: <XCircle className="w-3.5 h-3.5" /> },
 }
 
 const WORKFLOW_STEPS = [
-  { key: 'pending',          label: 'Demande' },
-  { key: 'assigned',         label: 'Expert' },
-  { key: 'in_progress',      label: 'Audit' },
-  { key: 'audit_done',       label: 'Audit finalisé' },
-  { key: 'submitted_to_cnc', label: 'Dépôt DGEPN' },
-  { key: 'certified',        label: 'Certificat' },
+  { key: 'pending',            label: 'Demande' },
+  { key: 'assigned',           label: 'Planifié' },
+  { key: 'in_progress',        label: 'Audit' },
+  { key: 'audit_done',         label: 'Réalisé' },
+  { key: 'attestation_issued', label: 'Attestation' },
 ]
 
 // ─── Pre-validation ───────────────────────────────────────────────────────────
@@ -218,13 +211,16 @@ export default function AdminCertDetailPage() {
   const [openScope, setOpenScope] = useState<number | null>(null)
 
   // Modal state
-  const [modalMode, setModalMode] = useState<'assign' | 'reject' | 'notes' | null>(null)
+  const [modalMode, setModalMode] = useState<'assign' | 'audit_done' | 'reject' | 'notes' | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [modalError, setModalError] = useState('')
   const [generatingPdf, setGeneratingPdf] = useState<string | null>(null)
   const [experts, setExperts] = useState<{ id: number; firstName: string; lastName: string; email: string }[]>([])
   const [expertUserId, setExpertUserId] = useState('')
   const [inspectionDate, setInspectionDate] = useState('')
+  const [auditLocationInput, setAuditLocationInput] = useState('')
+  const [auditDoneDate, setAuditDoneDate] = useState('')
+  const [inspectionNotesInput, setInspectionNotesInput] = useState('')
   const [adminNotes, setAdminNotes] = useState('')
   const [rejectionReason, setRejectionReason] = useState('')
 
@@ -246,8 +242,11 @@ export default function AdminCertDetailPage() {
   const openModal = (mode: typeof modalMode) => {
     setModalMode(mode)
     setModalError('')
-    setExpertUserId('')
-    setInspectionDate(cert?.inspectionDate ? cert.inspectionDate.slice(0, 10) : '')
+    setExpertUserId(cert?.expertUserId ? String(cert.expertUserId) : '')
+    setInspectionDate(cert?.auditScheduledDate ? cert.auditScheduledDate.slice(0, 10) : '')
+    setAuditLocationInput(cert?.auditLocation ?? '')
+    setAuditDoneDate(cert?.inspectionDate ? cert.inspectionDate.slice(0, 10) : new Date().toISOString().slice(0, 10))
+    setInspectionNotesInput('')
     setAdminNotes(cert?.adminNotes || '')
     setRejectionReason('')
   }
@@ -258,7 +257,15 @@ export default function AdminCertDetailPage() {
     setModalError('')
     let body: object = { action: modalMode }
     if (modalMode === 'assign') {
-      body = { action: 'assign', expertUserId: parseInt(expertUserId), inspectionDate: inspectionDate || null, adminNotes }
+      body = {
+        action: 'assign',
+        expertUserId: parseInt(expertUserId),
+        inspectionDate: inspectionDate || null,
+        auditLocation: auditLocationInput || null,
+        adminNotes,
+      }
+    } else if (modalMode === 'audit_done') {
+      body = { action: 'audit_done', auditDate: auditDoneDate || null, inspectionNotes: inspectionNotesInput }
     } else if (modalMode === 'reject') {
       if (!rejectionReason.trim()) { setSubmitting(false); setModalError('Le motif du rejet est obligatoire.'); return }
       body = { action: 'reject', rejectionReason: rejectionReason.trim(), adminNotes }
@@ -283,15 +290,6 @@ export default function AdminCertDetailPage() {
     }
   }
 
-  const quickAction = async (action: string, extra?: object) => {
-    if (!cert) return
-    await fetch(`/api/admin/certifications/${cert.id}`, {
-      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, ...extra }),
-    })
-    loadCert()
-  }
-
   const downloadExpertReport = async () => {
     setGeneratingPdf('expert-report')
     try {
@@ -314,12 +312,12 @@ export default function AdminCertDetailPage() {
   }
 
   if (loading) return <div className="text-center py-20 text-gray-500">Chargement...</div>
-  if (!cert)   return <div className="text-center py-20 text-gray-500">Certification introuvable.</div>
+  if (!cert)   return <div className="text-center py-20 text-gray-500">Dossier introuvable.</div>
 
   const s = STATUS_LABELS[cert.status] || { label: cert.status, cls: 'bg-gray-700 text-gray-400', icon: null }
   const total = Number(cert.totalCo2eq) || 0
   const workflowStepIndex = WORKFLOW_STEPS.findIndex(st => st.key === cert.status)
-  const isTerminal = ['certified', 'rejected'].includes(cert.status)
+  const isTerminal = ['attestation_issued', 'rejected'].includes(cert.status)
   const entriesByScope: Record<number, Entry[]> = { 1: [], 2: [], 3: [] }
   for (const e of cert.entries) { if (entriesByScope[e.scope]) entriesByScope[e.scope].push(e) }
   const activeMonths = cert.byMonth.filter(m => m.total > 0)
@@ -346,9 +344,9 @@ export default function AdminCertDetailPage() {
       </div>
 
       {/* ── Workflow progress bar ──────────────────────────────────────────── */}
-      {!['rejected', 'certified'].includes(cert.status) && (
+      {!['rejected', 'attestation_issued'].includes(cert.status) && (
         <div className="bg-gray-800 border border-gray-700 rounded-xl p-4">
-          <p className="text-xs text-gray-500 mb-3 uppercase tracking-wider font-medium">Progression de la certification</p>
+          <p className="text-xs text-gray-500 mb-3 uppercase tracking-wider font-medium">Progression du dossier d’attestation</p>
           <div className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]"><div className="flex min-w-[420px] items-center gap-0">
             {WORKFLOW_STEPS.map((step, i) => {
               const done  = workflowStepIndex > i
@@ -378,14 +376,23 @@ export default function AdminCertDetailPage() {
       )}
 
       {/* ── Result banners ────────────────────────────────────────────────── */}
-      {cert.status === 'certified' && (
+      {cert.status === 'attestation_issued' && (
         <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4 flex items-center gap-3">
           <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0" />
           <div>
-            <p className="text-sm font-bold text-green-400">Bilan certifié par la DGEPN</p>
+            <p className="text-sm font-bold text-green-400">Attestation de Validation délivrée — dossier complet</p>
             <p className="text-xs text-green-500 mt-0.5">
-              {fmtDate(cert.certifiedAt)}{cert.certificateNumber && ` · Certificat n° ${cert.certificateNumber}`}{cert.expertName && ` · Par ${cert.expertName}`}
+              {fmtDate(cert.attestationAt)}{cert.reference && ` · N° de dossier ${cert.reference}`}{cert.expertName && ` · Agent ${cert.expertName}`}
             </p>
+          </div>
+        </div>
+      )}
+      {cert.ministryAvisNumber && (
+        <div className="bg-gold-500/10 border border-gold-500/30 rounded-xl p-4 flex items-center gap-3">
+          <Landmark className="w-5 h-5 text-gold-400 flex-shrink-0" />
+          <div>
+            <p className="text-sm font-bold text-gold-300">Avis de Conformité du Ministère</p>
+            <p className="text-xs text-gold-400/80 mt-0.5">N° {cert.ministryAvisNumber} · {fmtDate(cert.ministryAvisDate)}</p>
           </div>
         </div>
       )}
@@ -393,7 +400,7 @@ export default function AdminCertDetailPage() {
         <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 flex items-center gap-3">
           <XCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
           <div>
-            <p className="text-sm font-bold text-red-400">Bilan rejeté</p>
+            <p className="text-sm font-bold text-red-400">Demande refusée</p>
             {cert.rejectionReason && <p className="text-xs text-red-400/80 mt-0.5">{cert.rejectionReason}</p>}
           </div>
         </div>
@@ -401,20 +408,27 @@ export default function AdminCertDetailPage() {
 
       {/* ── Admin actions ─────────────────────────────────────────────────── */}
       <div className="bg-gray-800 border border-gray-700 rounded-xl p-4">
-        <p className="text-xs text-gray-500 mb-3 uppercase tracking-wider font-medium">Actions administrateur</p>
+        <p className="text-xs text-gray-500 mb-3 uppercase tracking-wider font-medium">Actions Hyra Carbone</p>
         <div className="flex flex-wrap gap-2">
-          {/* Assign expert */}
+          {/* Schedule the field audit */}
           {['pending', 'assigned', 'in_progress'].includes(cert.status) && (
             <button onClick={() => openModal('assign')}
               className="text-xs text-blue-400 hover:text-blue-300 bg-blue-500/10 hover:bg-blue-500/20 px-3 py-1.5 rounded-lg transition-colors">
-              {cert.status === 'pending' ? 'Assigner un expert' : "Changer d'expert"}
+              {cert.status === 'pending' ? 'Planifier l’audit terrain' : "Changer d'agent / de date"}
+            </button>
+          )}
+          {/* Close the field audit */}
+          {['assigned', 'in_progress'].includes(cert.status) && (
+            <button onClick={() => openModal('audit_done')}
+              className="text-xs text-teal-300 hover:text-teal-200 bg-teal-500/10 hover:bg-teal-500/20 px-3 py-1.5 rounded-lg transition-colors">
+              Clôturer l’audit terrain
             </button>
           )}
           {/* Expert report PDF */}
           {cert.expertName && (
             <button onClick={downloadExpertReport} disabled={generatingPdf === 'expert-report'}
               className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-white bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50">
-              <Download className="w-3.5 h-3.5" />{generatingPdf === 'expert-report' ? '…' : 'Rapport expert PDF'}
+              <Download className="w-3.5 h-3.5" />{generatingPdf === 'expert-report' ? '…' : 'Rapport d’audit PDF'}
             </button>
           )}
           {/* Reject */}
@@ -444,7 +458,7 @@ export default function AdminCertDetailPage() {
             <User className="w-4 h-4 text-blue-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-xs text-gray-500 mb-0.5">Expert assigné</p>
+            <p className="text-xs text-gray-500 mb-0.5">Agent auditeur Hyra Carbone</p>
             <p className="text-sm font-medium text-white">{cert.expertName}</p>
             {cert.expertEmail && <p className="text-xs text-gray-400">{cert.expertEmail}</p>}
           </div>
@@ -470,9 +484,9 @@ export default function AdminCertDetailPage() {
         />
       )}
 
-      {/* ── DGEPN deposit & certificate — handled by the expert, followed by the admin ── */}
-      {['audit_done', 'submitted_to_cnc', 'certified'].includes(cert.status) && (
-        <CncDepositCard cert={cert} role="admin" onRefresh={loadCert} />
+      {/* ── Attestation de Validation — the dossier is complete once uploaded ── */}
+      {['audit_done', 'attestation_issued'].includes(cert.status) && (
+        <AttestationCard cert={cert} role="admin" onRefresh={loadCert} />
       )}
 
       {/* ── CO₂ Summary ─────────────────────────────────────────────────── */}
@@ -792,7 +806,7 @@ export default function AdminCertDetailPage() {
           <div className="bg-gray-800 border border-gray-700 rounded-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-gray-700 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-gray-300 flex items-center gap-2">
-                <ListChecks className="w-4 h-4" />Rapport d&apos;audit — résumé expert
+                <ListChecks className="w-4 h-4" />Rapport d&apos;audit — résumé de l&apos;agent
               </h2>
               {cert.inspectionDate && (
                 <span className="text-xs text-gray-500">Inspection du {fmtDate(cert.inspectionDate)}</span>
@@ -824,12 +838,12 @@ export default function AdminCertDetailPage() {
 
               {/* Opinion */}
               <div className="border border-gray-700/50 rounded-xl p-4">
-                <p className="text-xs font-semibold text-gray-300 mb-3">6 — Avis motivé de l&apos;expert</p>
+                <p className="text-xs font-semibold text-gray-300 mb-3">6 — Conclusion de l&apos;agent auditeur</p>
                 <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-medium mb-3 ${OPINION_CLS[cl.opinion.overall_opinion] ?? 'bg-gray-700/40 text-gray-400 border-gray-700'}`}>
                   {OPINION_LABEL[cl.opinion.overall_opinion] ?? cl.opinion.overall_opinion}
                 </div>
                 <p className={`text-xs font-medium mb-2 ${cl.opinion.certification_recommended ? 'text-emerald-400' : 'text-red-400'}`}>
-                  {cl.opinion.certification_recommended ? '✓ Certification recommandée' : '✗ Certification non recommandée'}
+                  {cl.opinion.certification_recommended ? '✓ Attestation recommandée' : '✗ Attestation non recommandée'}
                 </p>
                 {cl.opinion.reservations.length > 0 && (
                   <div className="space-y-1 mb-2">
@@ -881,7 +895,8 @@ export default function AdminCertDetailPage() {
           <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-5 border-b border-gray-700 sticky top-0 bg-gray-900 z-10">
               <h2 className="text-lg font-bold text-white">
-                {modalMode === 'assign'       && 'Assigner un expert'}
+                {modalMode === 'assign'       && 'Planifier l’audit terrain'}
+                {modalMode === 'audit_done'   && 'Clôturer l’audit terrain'}
                 {modalMode === 'reject'       && 'Rejeter la demande'}
                 {modalMode === 'notes'        && 'Notes administrateur'}
               </h2>
@@ -901,7 +916,7 @@ export default function AdminCertDetailPage() {
               {modalMode === 'assign' && (
                 <>
                   <div>
-                    <label className="block text-sm text-gray-300 mb-1.5">Expert certifieur *</label>
+                    <label className="block text-sm text-gray-300 mb-1.5">Agent auditeur Hyra Carbone *</label>
                     {experts.length === 0 ? (
                       <p className="text-sm text-yellow-400 bg-yellow-500/10 border border-yellow-500/20 rounded-lg px-3 py-2.5">
                         Aucun expert enregistré. Créez-en un dans la section <strong>Experts</strong>.
@@ -916,10 +931,18 @@ export default function AdminCertDetailPage() {
                       </select>
                     )}
                   </div>
-                  <div>
-                    <label className="block text-sm text-gray-300 mb-1.5">Date d&apos;inspection prévue</label>
-                    <input type="date" value={inspectionDate} onChange={e => setInspectionDate(e.target.value)}
-                      className="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-brand-500" />
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-sm text-gray-300 mb-1.5">Date de l’audit terrain</label>
+                      <input type="date" value={inspectionDate} onChange={e => setInspectionDate(e.target.value)}
+                        className="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-brand-500" />
+                    </div>
+                    <div>
+                      <label className="block text-sm text-gray-300 mb-1.5">Lieu de l’audit</label>
+                      <input type="text" value={auditLocationInput} onChange={e => setAuditLocationInput(e.target.value)}
+                        placeholder="Ex. : site principal, Libreville"
+                        className="w-full bg-gray-800 border border-gray-700 text-white placeholder-gray-600 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-brand-500" />
+                    </div>
                   </div>
                   <div>
                     <label className="block text-sm text-gray-300 mb-1.5">Notes admin (internes)</label>
@@ -927,6 +950,25 @@ export default function AdminCertDetailPage() {
                       className="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-brand-500 resize-none"
                       placeholder="Notes internes..." />
                   </div>
+                </>
+              )}
+
+              {modalMode === 'audit_done' && (
+                <>
+                  <div>
+                    <label className="block text-sm text-gray-300 mb-1.5">Date de réalisation de l’audit *</label>
+                    <input type="date" value={auditDoneDate} onChange={e => setAuditDoneDate(e.target.value)}
+                      className="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-brand-500" />
+                  </div>
+                  <div>
+                    <label className="block text-sm text-gray-300 mb-1.5">Notes de terrain (facultatif)</label>
+                    <textarea value={inspectionNotesInput} onChange={e => setInspectionNotesInput(e.target.value)} rows={4}
+                      className="w-full bg-gray-800 border border-gray-700 text-white placeholder-gray-600 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-brand-500 resize-none"
+                      placeholder="Constats, réserves, documents complémentaires demandés…" />
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    L’audit clôturé, l’Attestation de Validation pourra être générée, imprimée, signée puis téléversée.
+                  </p>
                 </>
               )}
 
@@ -965,13 +1007,15 @@ export default function AdminCertDetailPage() {
                 disabled={
                   submitting ||
                   (modalMode === 'assign' && !expertUserId) ||
+                  (modalMode === 'audit_done' && !auditDoneDate) ||
                   (modalMode === 'reject' && !rejectionReason)
                 }
                 className={`flex-1 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-white
                   ${modalMode === 'reject' ? 'bg-red-600 hover:bg-red-700' : 'bg-brand-600 hover:bg-brand-700'}`}
               >
                 {submitting ? 'En cours...' :
-                  modalMode === 'assign'       ? 'Assigner' :
+                  modalMode === 'assign'       ? 'Planifier' :
+                  modalMode === 'audit_done'   ? 'Clôturer l’audit' :
                   modalMode === 'reject'       ? 'Rejeter' :
                   'Sauvegarder'}
               </button>

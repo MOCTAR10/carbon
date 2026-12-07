@@ -77,20 +77,20 @@ export function CopilotCard({
 
   return (
     <Card className="overflow-hidden border-transparent bg-forest-950 bg-forest-grain text-ivory-50 shadow-lifted">
-      <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center">
-        <div className="flex min-w-0 flex-1 items-center gap-4">
-          <Ring value={confirmed && plan.length ? covered / plan.length : 0} label={`Plan de collecte : ${covered} postes sur ${plan.length}`} />
+      <div className="flex flex-col gap-3 p-4 sm:px-5 sm:py-3.5 lg:flex-row lg:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+          <Ring size={50} value={confirmed && plan.length ? covered / plan.length : 0} label={`Plan de collecte : ${covered} postes sur ${plan.length}`} />
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300/90">
-              <Sparkles className="size-3.5" /> Copilote carbone
+            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-gold-300/90">
+              <Sparkles className="size-3" /> Copilote carbone
             </p>
             {confirmed ? (
               <>
-                <p className="mt-1 font-display text-lg leading-snug">
+                <p className="mt-0.5 font-display text-[15px] leading-snug">
                   {covered === plan.length ? 'Tous vos postes attendus sont renseignés' : `${covered} poste${covered > 1 ? 's' : ''} renseigné${covered > 1 ? 's' : ''} sur ${plan.length}`}
                 </p>
                 {next.length > 0 ? (
-                  <ul className="mt-1.5 space-y-0.5 text-xs text-forest-100/80">
+                  <ul className="mt-1 space-y-0.5 text-[11px] text-forest-100/80">
                     {next.map(h => (
                       <li key={h.id} className="flex items-start gap-1.5">
                         {h.severity === 'warning' ? <AlertTriangle className="mt-0.5 size-3 flex-shrink-0 text-gold-300" /> : <CircleDot className="mt-0.5 size-3 flex-shrink-0 text-forest-300" />}
@@ -99,14 +99,14 @@ export function CopilotCard({
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-1 text-xs text-forest-100/75">Aucun point d’attention : votre bilan est cohérent.</p>
+                  <p className="mt-0.5 text-[11px] text-forest-100/75">Aucun point d’attention : votre bilan est cohérent.</p>
                 )}
               </>
             ) : (
               <>
-                <p className="mt-1 font-display text-lg leading-snug">Établissons le périmètre de votre bilan</p>
-                <p className="mt-1 text-xs text-forest-100/75">
-                  Quelques questions sur vos activités : le Copilote en déduit les postes à renseigner, les justificatifs à réunir et les contrôles avant certification.
+                <p className="mt-0.5 font-display text-[15px] leading-snug">Établissons le périmètre de votre bilan</p>
+                <p className="mt-0.5 line-clamp-2 text-[11px] leading-relaxed text-forest-100/75">
+                  Quelques questions sur vos activités : le Copilote en déduit les postes à renseigner, les justificatifs à réunir et les contrôles avant la demande d’attestation.
                 </p>
               </>
             )}
@@ -115,15 +115,15 @@ export function CopilotCard({
 
         <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-stretch">
           {confirmed && (
-            <div className="flex gap-2 text-[11px] lg:justify-end">
-              <button type="button" onClick={() => onOpen('checks')} className="rounded-lg bg-forest-900 px-2.5 py-1.5 text-left ring-1 ring-forest-700 hover:ring-gold-400/60">
+            <div className="flex gap-2 text-[10.5px] lg:justify-end">
+              <button type="button" onClick={() => onOpen('checks')} className="rounded-lg bg-forest-900 px-2 py-1 text-left ring-1 ring-forest-700 hover:ring-gold-400/60">
                 <span className="block text-forest-100/60">Prêt pour l’audit</span>
                 <span className="font-semibold tabular-nums">{ready}/{checks.length}</span>
               </button>
             </div>
           )}
-          <Button variant="gold" onClick={() => onOpen(confirmed ? (warnings.length ? 'checks' : 'plan') : 'profile')} className="h-11 sm:h-10">
-            {confirmed ? 'Ouvrir le Copilote' : 'Démarrer (2 min)'} <ArrowRight />
+          <Button variant="gold" onClick={() => onOpen(confirmed ? (warnings.length ? 'checks' : 'plan') : 'profile')} className="h-9 px-3.5 text-xs">
+            {confirmed ? 'Ouvrir le Copilote' : 'Démarrer (2 min)'} <ArrowRight className="size-3.5" />
           </Button>
         </div>
       </div>
@@ -175,7 +175,7 @@ export function CopilotSheet({
   const siteLabel = ctx.siteType ? SITE_LABELS[ctx.siteType] ?? ctx.siteType : 'site'
   const site = siteLabel.charAt(0).toUpperCase() + siteLabel.slice(1)
   const sector = ctx.sector ? SECTOR_LABELS[ctx.sector] ?? ctx.sector : null
-  // The four steps to a certifiable bilan; Analyse is a reading aid, outside the path
+  // The four steps to a bilan ready for its Attestation de Validation; Analyse is a reading aid, outside the path
   const steps: { id: CopilotView; label: string; done: boolean }[] = [
     { id: 'profile', label: 'Profil', done: confirmed },
     { id: 'plan', label: 'Collecte', done: confirmed && plan.length > 0 && covered === plan.length },
@@ -237,7 +237,7 @@ export function CopilotSheet({
           <TabsContent value="checks" className="mt-5 space-y-6">
             <section>
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">Prêt pour l’audit de certification</h3>
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-gold-600">Prêt pour l’audit de validation</h3>
                 <Badge tone={ready === checks.length ? 'forest' : 'amber'}>{ready}/{checks.length}</Badge>
               </div>
               <ul className="space-y-1.5">

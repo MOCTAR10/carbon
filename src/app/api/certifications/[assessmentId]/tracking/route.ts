@@ -1,7 +1,7 @@
 /**
  * GET|POST /api/certifications/[id]/tracking
  *
- * Streams the "Fiche de suivi" PDF of a certification request for the owning company.
+ * Streams the "Fiche de suivi" PDF of a dossier for the owning company.
  * Note: the dynamic segment is named [assessmentId] because it shares the folder with the
  * per-assessment status route, but here it carries the certification request id.
  */
@@ -16,7 +16,7 @@ import { generateSuiviDemandePDF } from '@/lib/documents/SuiviDemandePDF'
 
 export const dynamic = 'force-dynamic'
 
-const ORDER: CertStatus[] = ['pending', 'assigned', 'in_progress', 'audit_done', 'submitted_to_cnc', 'certified']
+const ORDER: CertStatus[] = ['pending', 'assigned', 'in_progress', 'audit_done', 'attestation_issued']
 
 export async function GET(_request: NextRequest, { params }: { params: { assessmentId: string } }) {
   try {
@@ -37,7 +37,7 @@ export async function GET(_request: NextRequest, { params }: { params: { assessm
       [certId, session.companyId]
     )
     if (result.rows.length === 0) {
-      return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 })
+      return NextResponse.json({ error: 'Dossier introuvable' }, { status: 404 })
     }
     const r = result.rows[0]
     const status = r.status as CertStatus
@@ -68,12 +68,16 @@ export async function GET(_request: NextRequest, { params }: { params: { assessm
       scope2: parseFloat(r.scope2_co2eq) || 0,
       scope3: parseFloat(r.scope3_co2eq) || 0,
       expertName: r.expert_name,
-      certificateNumber: status === 'certified' ? r.certificate_number : null,
       steps: [
-        { label: 'Demande déposée', done: true, date: r.requested_at },
-        { label: 'Expert accrédité assigné', done: !!r.expert_user_id && reached('assigned'), date: null, detail: r.expert_name },
+        { label: 'Demande d’Attestation de Validation reçue', done: true, date: r.requested_at },
         {
-          label: 'Audit terrain',
+          label: 'Audit terrain planifié par Hyra Carbone',
+          done: reached('assigned') || !!r.audit_scheduled_date,
+          date: r.audit_scheduled_date,
+          detail: r.expert_name ? `Agent : ${r.expert_name}` : null,
+        },
+        {
+          label: 'Audit terrain réalisé',
           done: reached('audit_done'),
           date: reached('audit_done') ? auditDate : null,
           detail: !reached('audit_done') && auditDate
@@ -81,22 +85,16 @@ export async function GET(_request: NextRequest, { params }: { params: { assessm
             : r.audit_location,
         },
         {
-          label: 'Dossier déposé à la DGEPN par l\'expert',
-          done: reached('submitted_to_cnc'),
-          date: r.submitted_to_cnc_at,
-          detail: r.cnc_deposit_reference ? `Réf. ${r.cnc_deposit_reference}` : null,
+          label: 'Attestation de Validation délivrée — dossier complet',
+          done: status === 'attestation_issued',
+          date: status === 'attestation_issued' ? r.attestation_at : null,
+          detail: status === 'attestation_issued' ? 'Document signé et tamponné disponible au téléchargement' : null,
         },
         {
-          label: 'Certificat DGEPN délivré',
-          done: status === 'certified',
-          date: status === 'certified' ? r.certified_at : null,
-          detail: status === 'certified' && r.certificate_number ? `N° ${r.certificate_number}` : null,
-        },
-        {
-          label: 'Original remis à l’entreprise par GreenLeaves',
-          done: status === 'certified' && !!r.original_delivered_at,
-          date: status === 'certified' ? r.original_delivered_at : null,
-          detail: status === 'certified' && r.original_delivered_to ? `À ${r.original_delivered_to}` : null,
+          label: 'Avis de Conformité du Ministère (sceau national)',
+          done: !!r.ministry_avis_at,
+          date: r.ministry_avis_at,
+          detail: r.ministry_avis_number ? `N° ${r.ministry_avis_number}` : null,
         },
       ],
       generatedAt: new Date().toISOString(),
@@ -106,7 +104,7 @@ export async function GET(_request: NextRequest, { params }: { params: { assessm
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="suivi-demande-certification-${certId}.pdf"`,
+        'Content-Disposition': `attachment; filename="suivi-dossier-${r.reference ?? certId}.pdf"`,
         'Content-Length': String(buffer.length),
         'Cache-Control': 'no-store',
       },

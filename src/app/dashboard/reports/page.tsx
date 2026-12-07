@@ -23,7 +23,7 @@ import { periodMonths, monthShort, type AssessmentListItem, type ReportData } fr
 import { co2For, KpiRow, OverviewPanel, MonthlyPanel, GhgPanel, IsoPanel, DetailPanel } from './report-panels'
 
 type LoadState = 'loading' | 'ready' | 'error' | 'notfound'
-type Cert = { assessmentId: number; status: string; certificateNumber: string | null }
+type Cert = { assessmentId: number; status: string; reference: string | null }
 
 const TABS = [
   { id: 'overview', label: 'Vue d’ensemble', icon: LayoutDashboard },
@@ -49,7 +49,7 @@ function Reports() {
 
   const [list, setList] = useState<AssessmentListItem[] | null>(null)
   const [listState, setListState] = useState<LoadState>('loading')
-  const [certNumbers, setCertNumbers] = useState<Record<number, string>>({})
+  const [trackingRefs, setTrackingRefs] = useState<Record<number, string>>({})
   const [selectedId, setSelectedId] = useState('')
   const [report, setReport] = useState<ReportData | null>(null)
   const [reportState, setReportState] = useState<LoadState>('loading')
@@ -69,13 +69,17 @@ function Reports() {
     } catch {
       setListState('error')
     }
-    // Certificate numbers power the verification QR in the PDF — optional, never blocks the page
+    // Dossier references power the verification QR in generated PDFs
     fetch('/api/certifications')
       .then(r => (r.ok ? r.json() : []))
       .then((certs: Cert[]) => {
         const map: Record<number, string> = {}
-        if (Array.isArray(certs)) for (const c of certs) if (c.status === 'certified' && c.certificateNumber) map[c.assessmentId] = c.certificateNumber
-        setCertNumbers(map)
+        if (Array.isArray(certs)) for (const c of certs) {
+          if (c.status !== 'attestation_issued') continue
+          const number = c.reference
+          if (number) map[c.assessmentId] = number
+        }
+        setTrackingRefs(map)
       })
       .catch(() => {})
   }, [])
@@ -121,7 +125,7 @@ function Reports() {
 
   const unit = co2UnitFor(report?.summary.total ?? 0)
   const co2 = useMemo(() => co2For(unit), [unit])
-  const certificateNumber = report ? certNumbers[report.assessment.id] ?? null : null
+  const trackingReference = report ? trackingRefs[report.assessment.id] ?? null : null
   const ready = reportState === 'ready' && report
 
   const generate = async (mode: 'yearly' | 'monthly') => {
@@ -129,7 +133,7 @@ function Reports() {
     setPdfMode(mode)
     try {
       const { generateReportPdf } = await import('./report-pdf')
-      await generateReportPdf(report, { mode, certificateNumber })
+      await generateReportPdf(report, { mode, trackingReference })
       toast.success('Rapport PDF téléchargé')
       setPdfOpen(false)
     } catch (err) {
@@ -198,7 +202,7 @@ function Reports() {
                     {period.start === 1 && period.end === 12 ? `Année ${report.assessment.year}` : `${monthShort(period.start)} – ${monthShort(period.end)} ${report.assessment.year}`}
                     {' · '}{plural(report.entries?.length || 0, 'poste')}
                   </span>
-                  {certificateNumber && <Badge tone="forest" dot><Award className="size-3" /> Certifié DGEPN</Badge>}
+                  {trackingReference && <Badge tone="forest" dot><Award className="size-3" /> Attestation délivrée</Badge>}
                 </div>
               )}
             </Card>
@@ -271,9 +275,9 @@ function Reports() {
           </div>
           <p className="mt-5 flex items-start gap-2 border-t border-ivory-200 pt-4 text-xs text-ink-500">
             <QrCode className="mt-0.5 size-3.5 flex-shrink-0 text-gold-600" />
-            {certificateNumber
-              ? <span>Le rapport inclut un QR code de vérification du certificat DGEPN n° {certificateNumber}.</span>
-              : <span>Une fois le bilan certifié, le rapport inclura un QR code de vérification du certificat.</span>}
+            {trackingReference
+              ? <span>Le rapport inclut un QR code de vérification de l’Attestation de Validation (N° de dossier {trackingReference}).</span>
+              : <span>Une fois l’attestation délivrée, le rapport inclura un QR code de vérification.</span>}
           </p>
         </DialogContent>
       </Dialog>

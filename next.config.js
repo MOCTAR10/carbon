@@ -19,6 +19,12 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['@react-pdf/renderer', 'qrcode'],
   },
+
+  async redirects() {
+    return [
+      { source: '/dashboard/certifications', destination: '/dashboard/avis', permanent: false },
+    ]
+  },
 };
 
 module.exports = nextConfig;

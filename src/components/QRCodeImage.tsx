@@ -38,11 +38,11 @@ export default function QRCodeImage({ certNumber, size = 64, showLabel = true }:
       target="_blank"
       rel="noopener noreferrer"
       className="group relative flex flex-col items-center gap-1 p-1.5 bg-white rounded-xl border border-gray-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all duration-200"
-      title="Scanner pour vérifier le certificat"
+      title="Scanner pour vérifier l’attestation"
     >
       <img
         src={dataUrl}
-        alt={`QR code certificat ${certNumber}`}
+        alt={`QR code attestation ${certNumber}`}
         width={size}
         height={size}
         className="rounded-lg"

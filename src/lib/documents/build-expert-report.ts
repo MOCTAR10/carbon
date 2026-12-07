@@ -21,7 +21,7 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
        cr.audit_scheduled_date, cr.audit_location,
        cr.inspection_date, cr.inspection_notes,
        cr.expert_name, cr.expert_email,
-       cr.certified_at, cr.certificate_number, cr.reference,
+       cr.attestation_at, cr.reference,
        a.id as assessment_id,
        a.name as assessment_name,
        a.year as assessment_year,
@@ -147,7 +147,7 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
 
   // ── QR code + company logo ───────────────────────────────────────────────
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://carbontrack.greenleaves.ga'
-  const verifyUrl = r.certificate_number ? `${appUrl}/verify/${encodeURIComponent(r.certificate_number)}` : appUrl
+  const verifyUrl = `${appUrl}/verify/${encodeURIComponent(r.reference ?? `CT-${certId}`)}`
   let qrCodeDataUrl: string | undefined
   try {
     qrCodeDataUrl = await QRCode.toDataURL(verifyUrl, {
@@ -179,7 +179,7 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
   // ── Generate PDF ─────────────────────────────────────────────────────────
   const pdfBuffer = await generateExpertReportPDF({
     certId,
-    // Stable across regenerations: the CarbonTrack dossier number
+    // Stable across regenerations: the Hyra Carbone dossier number
     missionNumber:  r.reference ?? `CT-${certId}`,
     expertName:     r.expert_name,
     expertEmail:    r.expert_email ?? '',
@@ -203,8 +203,8 @@ export async function buildExpertReport(certId: number): Promise<{ buffer: Buffe
     entries,
     byMonth,
     status:            r.status ?? null,
-    certifiedAt:       r.certified_at ?? null,
-    certificateNumber: r.certificate_number ?? null,
+    certifiedAt:       r.attestation_at ?? null,
+    certificateNumber: r.reference ?? null,
   })
 
   const filename = `rapport-expert-certification-${certId}.pdf`

@@ -17,6 +17,7 @@ export async function GET() {
       assessmentsRes,
       certRes,
       subRes,
+      complianceRes,
     ] = await Promise.all([
       // Company info + logo
       query(
@@ -45,11 +46,11 @@ export async function GET() {
          ORDER BY a.created_at DESC`,
         [companyId]
       ),
-      // Certification requests with status
+      // Dossier requests with status
       query(
         `SELECT cr.id, cr.assessment_id, cr.status, cr.requested_at,
-                CASE WHEN cr.status = 'certified' THEN cr.certified_at END AS certified_at,
-                CASE WHEN cr.status = 'certified' THEN cr.certificate_number END AS certificate_number,
+                CASE WHEN cr.status = 'attestation_issued' THEN cr.attestation_at END AS attestation_at,
+                cr.reference, cr.audit_scheduled_date, cr.ministry_avis_number,
                 cr.expert_name,
                 a.name AS assessment_name, a.year AS assessment_year
          FROM certification_requests cr
@@ -65,6 +66,16 @@ export async function GET() {
          FROM subscriptions
          WHERE company_id = $1 AND status = 'active' AND expires_at > NOW()
          ORDER BY expires_at DESC LIMIT 1`,
+        [companyId]
+      ),
+      // Compact compliance summary for the dashboard banner (detail lives in /dashboard/conformite)
+      query(
+        `SELECT c.access_status, c.payment_status,
+                (COUNT(e.id) FILTER (WHERE e.status = 'open'))::int AS open_events
+         FROM companies c
+         LEFT JOIN compliance_events e ON e.company_id = c.id
+         WHERE c.id = $1
+         GROUP BY c.id`,
         [companyId]
       ),
     ])
@@ -104,12 +115,12 @@ export async function GET() {
       byCountry[c] = (byCountry[c] || 0) + (parseFloat(a.total_co2eq) || 0)
     }
 
-    // Certification counts
+    // Dossier counts
     const certCounts = {
       pending:    certifications.filter(c => c.status === 'pending').length,
       inProgress: certifications.filter(c => ['assigned', 'in_progress', 'audit_done'].includes(c.status)).length,
-      atCnc:      certifications.filter(c => c.status === 'submitted_to_cnc').length,
-      certified:  certifications.filter(c => c.status === 'certified').length,
+      atCnc:      0,
+      certified:  certifications.filter(c => c.status === 'attestation_issued').length,
       rejected:   certifications.filter(c => c.status === 'rejected').length,
     }
 
@@ -128,6 +139,14 @@ export async function GET() {
         status: subscription.status,
         expiresAt: subscription.expires_at,
       } : null,
+      compliance: {
+        // Same derivation as /api/company/compliance: suspended stays, otherwise access needs a live subscription.
+        accessStatus: complianceRes.rows[0]?.access_status === 'suspended'
+          ? 'suspended'
+          : (subscription ? 'active' : 'pending'),
+        paymentStatus: complianceRes.rows[0]?.payment_status ?? 'unpaid',
+        openEvents: Number(complianceRes.rows[0]?.open_events ?? 0),
+      },
       totals: { totalCo2eq, totalScope1, totalScope2, totalScope3 },
       byYear,
       byCountry,

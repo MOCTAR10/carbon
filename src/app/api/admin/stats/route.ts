@@ -26,14 +26,14 @@ export async function GET() {
       recentCompaniesResult,
       recentCertsResult,
       expertWorkloadResult,
-      cncStatsResult,
+      ministryStatsResult,
     ] = await Promise.all([
       query(`SELECT COUNT(*) AS count FROM companies`),
       query(`SELECT COUNT(*) AS count FROM users WHERE role = 'user'`),
       query(`SELECT COUNT(*) AS count FROM assessments`),
       query(`SELECT COALESCE(SUM(total_co2eq), 0) AS total FROM assessments`),
       query(`SELECT COUNT(*) AS count FROM certification_requests`),
-      query(`SELECT COUNT(*) AS count FROM certification_requests WHERE status = 'certified'`),
+      query(`SELECT COUNT(*) AS count FROM certification_requests WHERE status = 'attestation_issued'`),
       query(`SELECT status, COUNT(*) AS count FROM certification_requests GROUP BY status`),
       query(`SELECT COUNT(*) AS count FROM users WHERE role = 'expert'`),
       // Recent companies
@@ -49,10 +49,10 @@ export async function GET() {
         ORDER BY c.created_at DESC
         LIMIT 8
       `),
-      // Recent certification requests
+      // Recent dossier requests
       query(`
         SELECT cr.id, cr.status, cr.requested_at, cr.updated_at,
-               cr.certificate_number, cr.expert_name,
+               cr.attestation_at, cr.reference, cr.expert_name,
                a.name AS assessment_name, a.year AS assessment_year,
                c.name AS company_name, c.sector AS company_sector
         FROM certification_requests cr
@@ -74,12 +74,12 @@ export async function GET() {
         ORDER BY active DESC
         LIMIT 5
       `),
-      // DGEPN deposit workflow stats
+      // National seal pipeline (Avis de Conformité uploaded by the Ministry)
       query(`
         SELECT
-          COUNT(*) FILTER (WHERE cr.status = 'submitted_to_cnc')        AS cnc_pending,
-          COUNT(*) FILTER (WHERE cr.status = 'certified' AND cr.submitted_to_cnc_at IS NOT NULL) AS cnc_completed,
-          COUNT(*) FILTER (WHERE cr.submitted_to_cnc_at IS NOT NULL)    AS cnc_total
+          COUNT(*) FILTER (WHERE cr.status = 'attestation_issued' AND cr.ministry_avis_number IS NULL) AS ministry_pending,
+          COUNT(*) FILTER (WHERE cr.ministry_avis_number IS NOT NULL)                                    AS ministry_completed,
+          COUNT(*) FILTER (WHERE cr.status = 'attestation_issued')                                       AS ministry_total
         FROM certification_requests cr
       `),
     ])
@@ -108,7 +108,8 @@ export async function GET() {
         status:          r.status,
         requestedAt:     r.requested_at,
         updatedAt:       r.updated_at,
-        certificateNumber: r.certificate_number,
+        attestationAt:   r.attestation_at,
+        reference:       r.reference,
         expertName:      r.expert_name,
         assessmentName:  r.assessment_name,
         assessmentYear:  r.assessment_year,
@@ -116,10 +117,10 @@ export async function GET() {
         companySector:   r.company_sector,
       })),
       expertWorkload: expertWorkloadResult.rows,
-      cncStats: {
-        pending:   parseInt(cncStatsResult.rows[0].cnc_pending),
-        completed: parseInt(cncStatsResult.rows[0].cnc_completed),
-        total:     parseInt(cncStatsResult.rows[0].cnc_total),
+      ministryStats: {
+        pending:   parseInt(ministryStatsResult.rows[0].ministry_pending),
+        completed: parseInt(ministryStatsResult.rows[0].ministry_completed),
+        total:     parseInt(ministryStatsResult.rows[0].ministry_total),
       },
     })
   } catch (error) {

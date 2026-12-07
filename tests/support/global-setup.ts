@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs'
 import { db } from './db'
-import { ADMIN, EXPERT } from './data'
+import { ADMIN, EXPERT, MINISTRY } from './data'
 import { deleteStaleQaData } from './cleanup'
 
 // Seeds the staff accounts the certification flow needs and clears leftovers from previous runs.
@@ -8,7 +8,7 @@ import { deleteStaleQaData } from './cleanup'
 export default async function globalSetup() {
   await deleteStaleQaData()
   const hash = await bcrypt.hash(ADMIN.password, 10)
-  for (const [u, role] of [[ADMIN, 'admin'], [EXPERT, 'expert']] as const) {
+  for (const [u, role] of [[ADMIN, 'admin'], [EXPERT, 'expert'], [MINISTRY, 'ministry_admin']] as const) {
     await db.query(
       `INSERT INTO users (email, password_hash, first_name, last_name, role)
        VALUES ($1, $2, $3, $4, $5)
