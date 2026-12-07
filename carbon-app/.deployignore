@@ -1,0 +1,19 @@
+# Files deliberately kept out of the VPS release.
+# Applied by the deploy workflow when rsyncing carbon-app/ to incoming/<sha>/.
+node_modules/
+.next/
+.git/
+.env
+.env*.local
+uploads/
+public/uploads/
+public/logos/
+docs/
+tests/
+playwright-report/
+test-results/
+blob-report/
+*.tsbuildinfo
+next-env.d.ts
+*.log
+.DS_Store

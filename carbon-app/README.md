@@ -71,8 +71,17 @@ npm run build
 TEST_PROD_SERVER=1 TEST_SERVER_CMD="npx next start -p 3100" npx playwright test
 ```
 
+## Déploiement
+
+Un merge sur `main` déclenche **Web CI**, puis **Deploy production** si la CI est verte :
+le commit exact est envoyé sur le VPS, sauvegardé, buildé, migré, basculé et vérifié via
+`/api/health`, avec rollback automatique en cas d’échec après bascule.
+
+Guide complet (bootstrap du VPS, secrets GitHub, sauvegardes, rollback) :
+[`DEPLOYMENT.md`](DEPLOYMENT.md).
+
 ## Documentation
 
 - [`AGENTS.md`](AGENTS.md) — conventions et architecture détaillées
 - [`tests/README.md`](tests/README.md) — suite de régression
-- [`DEPLOYMENT.md`](DEPLOYMENT.md) — déploiement PM2 / Jenkins / nginx
+- [`DEPLOYMENT.md`](DEPLOYMENT.md) — VPS, CI/CD, sauvegardes et rollback
