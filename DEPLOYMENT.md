@@ -127,12 +127,14 @@ Le SHA doit avoir une exécution **Web CI** verte.
    (`NEXT_PUBLIC_*` est figé au build, d’où le build sur le VPS) ;
 5. **`npm prune --omit=dev`** ;
 6. **migrations** (`init-db.sql` + `migrate-*.sql`, ordre alphabétique) ;
-7. **bascule atomique** du symlink `current` ;
-8. **PM2 reload** avec `APP_COMMIT=<sha>` ;
-9. **smoke test** : `/api/health` doit répondre 200 avec `status=ok`, `db=ok` et le bon commit,
+7. **smoke pré-bascule** : la release est démarrée sur `127.0.0.1:3101` et doit répondre
+   (`/api/health` + `/login`) avant de toucher à la production — indispensable au premier déploiement ;
+8. **bascule atomique** du symlink `current` ;
+9. **PM2 reload** avec `APP_COMMIT=<sha>` ;
+10. **smoke test** post-bascule : `/api/health` doit répondre 200 avec `status=ok`, `db=ok` et le bon commit,
    puis `/login` doit répondre 200 ;
-10. **rollback automatique** vers la release précédente si une étape 7–9 échoue ;
-11. purge des releases au-delà de 5 et des sources `incoming` anciennes.
+11. **rollback automatique** vers la release précédente si une étape 8–10 échoue ;
+12. purge des releases au-delà de 5 et des sources `incoming` anciennes.
 
 Le journal complet est dans `shared/logs/deploy-<release>.log` et en artefact GitHub Actions.
 
