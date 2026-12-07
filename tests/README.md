@@ -7,7 +7,7 @@ Aucun mock : chaque test crée sa propre entreprise via les fixtures (insertion 
 
 | Projet | Dossier | Couvre |
 |---|---|---|
-| `api` | `tests/api/` | Demande d’ajout publique (validation, doublons, limitation), connexion, cloisonnement des portails, isolation entre entreprises, moteur de calcul (les 139 facteurs), validation des saisies, justificatifs et logo (types, taille, en-têtes), sites, paramètres du compte, **parcours complet de l'Attestation de Validation** (demande → planification de l'audit → agent terrain → attestation délivrée → vérification publique), refus et déverrouillage |
+| `api` | `tests/api/` | Demande d’ajout publique (validation, doublons, limitation), connexion, cloisonnement des portails, isolation entre entreprises, moteur de calcul (les 139 facteurs), validation des saisies, justificatifs et logo (types, taille, en-têtes), sites, paramètres du compte, **parcours complet de l'Attestation de Validation** (demande → planification de l'audit → agent terrain → attestation délivrée → vérification publique), refus et déverrouillage, **santé du service** (`/api/health`) |
 | `desktop` | `tests/e2e/` | Parcours dans le navigateur à 1440 px |
 | `mobile` | `tests/e2e/` | Les mêmes parcours à 390 px (sauf tests marqués `@desktop-only`) |
 

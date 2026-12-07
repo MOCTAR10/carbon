@@ -48,5 +48,12 @@ Routes under `src/app/api/` (21 groups): `admin/*`, `assessments`, `auth`, `cert
 - `scripts/` contains DB init/migrations/seeds.
 
 ## Production
-- PM2 fork on :3000 (`ecosystem.config.js`), Jenkins (`Jenkinsfile`) does rsync → atomic symlink → PM2 reload.
-- Uploads: `public/logos/` and `public/uploads/` are gitignored and **symlinked to `shared/` in prod**. Adding a new upload dir requires: (1) adding a symlink in Jenkinsfile (Deploy stage), (2) adding a `location` block in `deploy/nginx-carbontrack.conf`. These dirs do not exist in fresh clones.
+- VPS Ubuntu : PM2 fork sur `127.0.0.1:3000` (`ecosystem.config.js`), nginx TLS, PostgreSQL 16.
+- Déploiement : GitHub Actions **Deploy production**, uniquement après **Web CI** verte sur `main`.
+  `scripts/deploy/deploy.sh` : sauvegarde → build → migrations → bascule atomique → PM2 → smoke → rollback.
+  `Jenkinsfile` est déprécié (pointeur historique uniquement).
+- Dossiers partagés : `/var/www/carbontrack/shared/` (`.env.local`, `uploads`, `logos`, `private-uploads`, `backups`).
+- Santé : `GET /api/health` (public, sans cache) vérifie la base et expose le commit déployé.
+- Uploads : `public/logos/` et `public/uploads/` sont gitignored et **symlinked to `shared/` in prod**.
+  Ajouter un nouveau dossier d’upload exige : (1) un symlink dans `scripts/deploy/deploy.sh`,
+  (2) un `location` dans `deploy/nginx-carbontrack.conf`.
